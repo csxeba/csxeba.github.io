@@ -1,0 +1,20 @@
+title: Csaba Gór
+email: csabagor@gmail.com
+description: Deep Learning Expert, AI Enthusiast & Certified SAFe Scrum Master
+github_username: csxeba
+theme: minima
+header_pages:
+  - cv.md
+  - blog/index.md
+
+plugins:
+  - jekyll-feed
+  - jekyll-seo-tag
+
+exclude:
+  - _notebooks/
+  - scripts/
+  - Gemfile
+  - Gemfile.lock
+  - README.md
+  - vendor/
