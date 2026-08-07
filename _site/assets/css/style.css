@@ -1,0 +1,287 @@
+@charset "UTF-8";
+/* ==========================================================================
+   Custom Styling Enhancements for Csaba Gór's Personal Website
+   ========================================================================== */
+/* Variables & Color Palette */
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: #1e293b;
+  line-height: 1.65;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: #0f172a;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Header & Navigation Styling */
+.site-header {
+  border-top: 4px solid #4f46e5;
+  border-bottom: 1px solid #e2e8f0;
+  background-color: #ffffff;
+}
+.site-header .site-title {
+  font-weight: 700;
+  color: #0f172a !important;
+}
+.site-header .site-title:hover {
+  color: #4f46e5 !important;
+}
+.site-header .site-nav .page-link {
+  font-weight: 600;
+  color: #334155;
+  transition: color 0.2s ease;
+}
+.site-header .site-nav .page-link:hover {
+  color: #4f46e5;
+}
+
+/* Hero & Bio Section */
+.hero-section {
+  padding: 2.5rem 0 1.5rem 0;
+  text-align: left;
+}
+.hero-section h1 {
+  font-size: 2.5rem;
+  margin-bottom: 0.5rem;
+}
+.hero-section .hero-subtitle {
+  font-size: 1.25rem;
+  color: #64748b;
+  font-weight: 500;
+  margin-bottom: 1rem;
+}
+
+.bio-section {
+  font-size: 1.1rem;
+  margin-bottom: 2rem;
+}
+.bio-section p {
+  margin-bottom: 1rem;
+}
+
+/* Button Component Styles */
+.btn {
+  display: inline-block;
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 8px;
+  text-decoration: none !important;
+  transition: all 0.2s ease-in-out;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.btn-primary {
+  background-color: #4f46e5;
+  color: #ffffff !important;
+  border: 1px solid #4f46e5;
+}
+.btn-primary:hover {
+  background-color: #4338ca;
+  border-color: #4338ca;
+}
+
+.btn-secondary {
+  background-color: #ffffff;
+  color: #4f46e5 !important;
+  border: 1px solid #4f46e5;
+}
+.btn-secondary:hover {
+  background-color: #eef2ff;
+}
+
+.btn-download {
+  background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+  color: #ffffff !important;
+  font-size: 1.1rem;
+  padding: 0.85rem 1.75rem;
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
+}
+.btn-download:hover {
+  box-shadow: 0 6px 20px rgba(79, 70, 229, 0.4);
+}
+
+.btn-link {
+  color: #4f46e5;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-block;
+  margin-top: 0.5rem;
+}
+.btn-link:hover {
+  text-decoration: underline;
+}
+
+.cta-buttons {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+/* Projects Grid Layout */
+.projects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  margin: 1.5rem 0 2.5rem 0;
+}
+
+.project-card {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1.5rem;
+  transition: all 0.25s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.project-card:hover {
+  border-color: #4f46e5;
+  transform: translateY(-4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+.project-card h3 {
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+  font-size: 1.3rem;
+}
+.project-card h3 a {
+  color: #0f172a;
+  text-decoration: none;
+}
+.project-card h3 a:hover {
+  color: #4f46e5;
+}
+.project-card p {
+  color: #64748b;
+  font-size: 0.95rem;
+  margin-bottom: 1rem;
+  flex-grow: 1;
+}
+
+/* CV Page Custom Styles */
+.cv-header {
+  margin-bottom: 2rem;
+}
+.cv-header .cv-subtitle {
+  font-size: 1.2rem;
+  color: #64748b;
+  font-weight: 500;
+}
+.cv-header .cv-contact {
+  margin-top: 0.5rem;
+  font-size: 1rem;
+}
+.cv-header .download-container {
+  margin-top: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+/* Blog Styles */
+.blog-header {
+  margin-bottom: 2rem;
+}
+.blog-header p {
+  font-size: 1.1rem;
+  color: #64748b;
+}
+
+.post-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.5rem;
+  list-style: none;
+  transition: border-color 0.2s ease;
+}
+.post-card:hover {
+  border-color: #4f46e5;
+}
+.post-card .post-meta {
+  font-size: 0.85rem;
+  color: #64748b;
+  display: block;
+  margin-bottom: 0.25rem;
+}
+.post-card h2 {
+  margin-top: 0.25rem;
+  margin-bottom: 0.5rem;
+  font-size: 1.4rem;
+}
+.post-card h2 .post-link {
+  color: #0f172a;
+  text-decoration: none;
+}
+.post-card h2 .post-link:hover {
+  color: #4f46e5;
+}
+.post-card .post-tags {
+  margin-bottom: 0.75rem;
+}
+.post-card .post-tags .tag {
+  display: inline-block;
+  background-color: #eef2ff;
+  color: #4f46e5;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 20px;
+  margin-right: 0.4rem;
+}
+.post-card .post-excerpt {
+  color: #475569;
+  font-size: 0.95rem;
+}
+
+/* Code & Pre Block Enhancements */
+pre, code {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+}
+
+code {
+  background-color: #f1f5f9;
+  color: #0f172a;
+  padding: 0.2em 0.4em;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+pre {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+  padding: 1.25rem;
+  border-radius: 8px;
+  overflow-x: auto;
+}
+pre code {
+  background-color: transparent !important;
+  color: inherit !important;
+  padding: 0;
+}
+
+/* Responsive Tweaks */
+@media (max-width: 600px) {
+  .hero-section h1 {
+    font-size: 2rem;
+  }
+  .cta-buttons {
+    flex-direction: column;
+  }
+  .btn {
+    text-align: center;
+    width: 100%;
+  }
+}
+
+/*# sourceMappingURL=style.css.map */
