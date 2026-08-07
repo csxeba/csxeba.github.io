@@ -6,11 +6,11 @@ categories: [AI, Deep Learning]
 tags: [introduction, jupyter, machine-learning, research]
 ---
 
-Welcome to my personal blog! I created this platform to share my technical explorations in **Deep Learning**, **Computer Vision**, and **Agile Engineering practices**.
+Welcome to my personal blog! I created this platform to share my technical explorations in **Deep Learning**, **Computer Vision**, and **AI Engineering research**.
 
 ### 💡 Why This Blog?
 
-As a Deep Learning Engineer and Scrum Master, my daily work sits at the intersection of mathematical theory and practical software execution. Every week, hundreds of papers hit [arXiv](https://arxiv.org), presenting groundbreaking techniques in model distillation, neural architecture search, and robust keypoint estimation.
+As a Senior Machine Learning Engineer and AI Researcher, my daily work sits at the intersection of mathematical theory and practical software execution. Every week, hundreds of papers hit [arXiv](https://arxiv.org), presenting groundbreaking techniques in model distillation, neural architecture search, and robust keypoint estimation.
 
 This blog serves three key goals:
 1. **Documenting Notebook Experiments**: Converting interactive Jupyter notebooks into readable post formats automatically.

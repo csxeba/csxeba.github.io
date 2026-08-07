@@ -1,51 +1,41 @@
 ---
-layout: default
-title: Home
+layout: about
+title: About
+permalink: /
+subtitle: Senior Machine Learning Engineer & AI Researcher
+
+profile:
+  align: right
+  image: prof_pic.jpg
+  image_circular: false
+
+news: false
+latest_posts: true
+selected_papers: false
+social: true
 ---
 
-<div class="hero-section">
-  <h1>Hi, I'm Csaba Gór 👋</h1>
-  <p class="hero-subtitle">Deep Learning Expert | AI Enthusiast | Certified SAFe® 5.0 Scrum Master</p>
-</div>
+# Csaba Gór
+**Senior Machine Learning Engineer & AI Researcher**
 
-<div class="bio-section">
-  <p>
-    Welcome to my personal site! I am a passionate Deep Learning Engineer specializing in data science, deep neural networks, and agile software development. With a background bridging molecular biology and autonomous driving AI, I bring a unique analytical perspective to solving complex machine learning problems.
-  </p>
-  <p>
-    I am constantly reading the latest research on <a href="https://arxiv.org" target="_blank" rel="noopener">arXiv</a>, experimenting with innovative neural architectures, mentoring engineers, and facilitating agile team execution as a Scrum Master.
-  </p>
-</div>
-
----
-
-<h2>🌟 Featured AI Projects</h2>
-
-<div class="projects-grid">
-  <div class="project-card">
-    <h3><a href="https://github.com/csxeba/Trickster" target="_blank" rel="noopener">Trickster</a></h3>
-    <p>Reference implementation of Reinfocement Learning algorithms.</p>
-    <a class="btn-link" href="https://github.com/csxeba/Trickster" target="_blank" rel="noopener">Explore on GitHub →</a>
-  </div>
-
-  <div class="project-card">
-    <h3><a href="https://github.com/csxeba/Evolute" target="_blank" rel="noopener">Evolute</a></h3>
-    <p>Evolutionary Algorithms and NeuroEvolution weight optimization.</p>
-    <a class="btn-link" href="https://github.com/csxeba/Evolute" target="_blank" rel="noopener">Explore on GitHub →</a>
-  </div>
-
-  <div class="project-card">
-    <h3><a href="https://github.com/csxeba/Brainforge" target="_blank" rel="noopener">Brainforge</a></h3>
-    <p>Modular deep learning experimentation playground, architectures implemented in pure NumPy.</p>
-    <a class="btn-link" href="https://github.com/csxeba/Brainforge" target="_blank" rel="noopener">Explore on GitHub →</a>
-  </div>
-</div>
+📧 csabagor@gmail.com | 📍 Budapest, HUN
 
 ---
 
-<h2>📌 Quick Links</h2>
+### About Me
 
-<div class="cta-buttons">
-  <a class="btn btn-primary" href="{{ '/cv.html' | relative_url }}">📄 View Curriculum Vitae</a>
-  <a class="btn btn-secondary" href="{{ '/blog/' | relative_url }}">✍️ Read Blog Posts</a>
-</div>
+I am that AI guy in the team, who is always up-to-date with the latest papers on arXiv, always curious about what your new idea is and who won’t shut up about the latest methods we should try to use. I love to teach and mentor and I also thrive to learn and be mentored.
+
+### Professional Highlights
+
+- **Senior Machine Learning Engineer & Researcher at Turbine Ltd.** (2023 – Present): Working on multiple Virtual Lab Projects including target discovery, clinical positioning, and ADC modeling. Participating in major Virtual Cell Model architectural pivots and performing end-to-end ML engineering in the biomedical domain.
+- **Senior Deep Learning Engineer at Continental Deep Machine Learning Competence Center** (2018 – 2023): Led development of AI and Computer Vision components for front-facing smart camera systems. Co-inventor on patent for keypoint detection (optimizations achieved 2.5x runtime speedup and +15% accuracy on target hardware). Mentored students including 1st place winner in 2021 AI Driving Olympics RL contest, resulting in published paper ([arXiv:2012.07461](https://arxiv.org/abs/2012.07461)).
+- **Core ML Interests**: Deep Neural Networks, Computer Vision, Deep Reinforcement Learning, Neuroevolution, and Open Source AI Tooling.
+
+---
+
+### Featured AI Projects
+
+- **[Trickster](https://github.com/csxeba/trickster)**: Reference implementations of Deep Reinforcement Learning agents in TensorFlow 2.x
+- **[Evolute](https://github.com/csxeba/evolute)**: Highly flexible and simple to use evolutionary algorithm toolbox with an emphasis on Neuroevolution usecases.
+- **[Brainforge](https://github.com/csxeba/brainforge)**: Open source Deep Learning library with explicit derivatives implemented in pure Python and NumPy.

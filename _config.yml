@@ -1,16 +1,27 @@
 title: Csaba Gór
+first_name: Csaba
+last_name: Gór
 email: csabagor@gmail.com
-description: Deep Learning Expert, AI Enthusiast & Certified SAFe Scrum Master
+location: Budapest, HUN
+description: Senior Machine Learning Engineer & AI Researcher specializing in deep neural networks, computer vision, and neuroevolution.
 github_username: csxeba
-theme: minima
+
+remote_theme: alshedivat/al-folio
+
+# al-folio navigation & settings
 header_pages:
-  - cv.md
-  - blog/index.md
+  - _pages/about.md
+  - _pages/cv.md
+  - _pages/projects.md
+  - _pages/blog.md
 
-plugins:
-  - jekyll-feed
-  - jekyll-seo-tag
+# Enable collections for al-folio projects
+collections:
+  projects:
+    output: true
+    permalink: /projects/:path/
 
+# Exclude unnecessary files
 exclude:
   - _notebooks/
   - scripts/
@@ -18,3 +29,8 @@ exclude:
   - Gemfile.lock
   - README.md
   - vendor/
+
+plugins:
+  - jekyll-remote-theme
+  - jekyll-feed
+  - jekyll-seo-tag

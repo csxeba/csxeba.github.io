@@ -1,76 +1,99 @@
 ---
-layout: default
+layout: cv
 title: CV
-permalink: /cv.html
+permalink: /cv/
+nav: true
+nav_order: 1
 ---
 
-<div class="cv-header">
-  <h1>Csaba Gór</h1>
-  <p class="cv-subtitle">Deep Learning Expert | AI Enthusiast | Certified SAFe® 5.0 Scrum Master</p>
-  <p class="cv-contact">📧 Email: <a href="mailto:csabagor@gmail.com">csabagor@gmail.com</a> | 🌐 GitHub: <a href="https://github.com/csxeba" target="_blank" rel="noopener">csxeba</a></p>
-  
-  <div class="download-container">
-    <a class="btn btn-download" href="{{ '/assets/Csaba_Gor_CV_v2023.05.pdf' | relative_url }}" target="_blank" rel="noopener">📄 Download CV (PDF)</a>
-  </div>
-</div>
+# CSABA GÓR
+**Deep Learning Expert & AI Enthusiast**
+
+📧 csabagor@gmail.com | 📍 Budapest, HUN
 
 ---
 
-### 👨‍💻 About Me
-Deep Learning Engineer and AI researcher with extensive experience in Computer Vision, Deep Neural Architecture Design, and Embedded AI for Autonomous Driving systems. Dual background in biological science and machine learning, combining systematic scientific inquiry with software engineering principles. Experienced Agile practitioner and certified SAFe® 5.0 Scrum Master committed to technical excellence, team mentoring, and rapid prototyping.
+## EXPERIENCE
+
+### Senior Machine Learning Engineer & Researcher
+**Turbine Ltd.**  
+📅 2023 – Present | 📍 Budapest, HUN
+
+- Worked on multiple Virtual Lab Projects: Target discovery, Clinical Positioning, ADC modeling.
+- Parttook in major Virtual Cell Model architectural pivots.
+- End-to-end ML work, including data ingestion, pipeline development, model training, evaluation and handover.
+- Built expertise around the biomedical domain.
+
+### Senior Deep Learning Engineer
+**Continental Deep Machine Learning Competence Center**  
+📅 Feb 2018 – 2023 | 📍 HUN, Budapest
+
+- **2021-2023**: Senior Deep Learning Engineer in a CNN team. Responsible for the development of the AI/Computer Vision component of a front-facing smart camera system. Organized and oversaw IP Sprints exploring higher-risk ideas for innovation.
+- **2020-2023**: Oversee thesis works and mentor interns. Mentored student who finished 1st place in the international AI Driving Olympics Reinforcement Learning Contest in 2021. Resulting paper featured at 23rd ISMCR conference and published in peer-reviewed journal ([arXiv:2012.07461](https://arxiv.org/abs/2012.07461)).
+- **2018-2021**: Following state-of-the-art Deep Learning for Computer Vision. Patent application for original work in keypoint detection. Optimization for target Deep Learning accelerator hardware resulted in 2.5x increase in method runtime, along with a 15% increase in accuracy.
+
+### Molecular Biologist
+**Forensic Institute of the National Tax and Customs Administration**  
+📅 Mar 2014 – Feb 2018 | 📍 HUN, Budapest
+
+- Development of DNA-based Forensic Analytic Methods for Biochemistry Laboratory. Research and installation of DNA-fingerprinting based method for tobacco cultivar identification.
+- Processing of Institution's spectrography databases. Development of method to determine biological origin (species) of ethanol content of fruit spirits based on isotope ratio features (NMR, IR-MS).
+- Coordination of biological and chemical sample processing workflows.
 
 ---
 
-### 💼 Experience
+## AI PROJECTS
 
-#### **Deep Learning Engineer & Scrum Master** | *Continental Automotive*
-*2018 – Present*
-- Engineered state-of-the-art computer vision models for automated driving systems, specializing in object detection, semantic segmentation, and keypoint detection.
-- Led cross-functional Agile development as a SAFe® 5.0 Scrum Master, facilitating sprint planning, retrospectives, and cross-team alignment.
-- Researched and prototyped novel deep learning architectures based on recent arXiv literature.
-- Mentored junior engineers, established best practices for model training, and automated ML pipeline integration.
+### Trickster
+https://github.com/csxeba/trickster  
+Reference implementations of Deep Reinforcement Learning agents in TensorFlow 2.x
 
-#### **Molecular Biologist & Researcher** | *Forensic Institute*
-*2014 – 2018*
-- Conducted complex genetic analysis, statistical modeling, and experimental data processing in forensic science.
-- Developed automated data extraction scripts and biological sample processing workflows.
-- Authored scientific documentation and presented analytical research findings.
+### Evolute
+https://github.com/csxeba/evolute  
+Highly flexible and simple to use evolutionary algorithm toolbox with an emphasis on Neuroevolution usecases.
 
----
-
-### 🎓 Education & Certifications
-
-- **MSc in Biology**  
-  *Eötvös Loránd University / University Science Faculty*  
-  Focus on Molecular Genetics, Bioinformatics, and Quantitative Data Analysis.
-
-- **Certified SAFe® 5.0 Scrum Master (SSM)**  
-  *Scaled Agile, Inc.*  
-  Certified in agile framework execution, team coaching, and enterprise-scale value delivery.
+### Brainforge
+https://github.com/csxeba/brainforge  
+Open source Deep Learning library with explicit derivatives implemented in pure Python and NumPy.
 
 ---
 
-### 📚 Publications & Patents
+## STRENGTHS
 
-- **Publication**: *Deep Learning for Keypoint Detection and Structural Analysis*  
-  arXiv preprint: [arXiv:2012.07461](https://arxiv.org/abs/2012.07461)
-- **Patent**: *Method and System for Automated Keypoint Detection in Image Sequences*  
-  Co-inventor of patented keypoint detection methodology for automotive computer vision applications.
+**Professional & Technical:**  
+`Deep Learning` | `Reinforcement learning` | `Evolutionary algorithms` | `Linux` | `Mentoring` | `Critical thinking` | `Science` | `Molecular Biology` | `Agile`
 
----
-
-### 🛠️ Technical Skills
-
-- **Deep Learning & Frameworks**: PyTorch, TensorFlow, Keras, OpenCV, NumPy, SciPy
-- **Programming & Scripting**: Python, C++, Bash, Git, SQL, Markdown, Jupyter
-- **Specializations**: Computer Vision, Object Detection, Keypoint Detection, Neural Architecture Search, Adversarial Robustness
-- **Agile & Methodology**: SAFe® 5.0, Scrum, Kanban, JIRA, CI/CD, Automated Testing, Team Mentoring
+**Personal:**  
+`Father of 3` | `Open minded` | `Creative` | `Motivator` | `Amateur cook` | `Guitar player`
 
 ---
 
-### 🌟 Personal Strengths & Interests
+## TECHNICAL SKILLS
 
-- **Continuous Learning**: Avid reader of arXiv papers across CV, NLP, and reinforcement learning.
-- **Problem Solving**: Methodical, data-driven approach to complex algorithmic and architectural challenges.
-- **Mentorship & Teaching**: Enthusiastic about sharing knowledge, running internal seminars, and guiding team growth.
-- **Interests**: Open-source development, algorithm design, science outreach, and algorithmic art.
+- **Python**: ●●●●○ (4/5)
+- **TensorFlow**: ●●●●● (5/5)
+- **PyTorch**: ●●●●● (5/5)
+- **NumPy**: ●●●●● (5/5)
+- **OpenCV**: ●●●●○ (4/5)
+- **Docker**: ●●●○○ (3/5)
+- **Scientific communication**: ●●●●○ (4/5)
+- **Scaled Agile**: ●●●●○ (4/5)
+
+---
+
+## EDUCATION
+
+### Certified SAFe ® 5.0 Scaled Agile
+**Scrum Master**  
+📅 Graduated: 2022
+
+### MSc in Biology
+**Science University of Debrecen**  
+📅 Graduated: 2016  
+*Thesis:* Dynamic Modeling of Tumour Cell Cultures With Artificial Neural Networks
+
+---
+
+## ABOUT ME
+
+I am that AI guy in the team, who is always up-to-date with the latest papers on arXiv, always curious about what your new idea is and who won’t shut up about the latest methods we should try to use. I love to teach and mentor and I also thrive to learn and be mentored.
