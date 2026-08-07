@@ -1,0 +1,321 @@
+---
+---
+
+@import "minima";
+
+/* ==========================================================================
+   Custom Styling Enhancements for Csaba Gór's Personal Website
+   ========================================================================== */
+
+/* Variables & Color Palette */
+$accent-color: #4f46e5;
+$accent-hover: #4338ca;
+$accent-light: #eef2ff;
+$text-dark: #1e293b;
+$text-muted: #64748b;
+$bg-card: #f8fafc;
+$border-color: #e2e8f0;
+$shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+$shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: $text-dark;
+  line-height: 1.65;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: #0f172a;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Header & Navigation Styling */
+.site-header {
+  border-top: 4px solid $accent-color;
+  border-bottom: 1px solid $border-color;
+  background-color: #ffffff;
+
+  .site-title {
+    font-weight: 700;
+    color: #0f172a !important;
+    &:hover {
+      color: $accent-color !important;
+    }
+  }
+
+  .site-nav .page-link {
+    font-weight: 600;
+    color: #334155;
+    transition: color 0.2s ease;
+    &:hover {
+      color: $accent-color;
+    }
+  }
+}
+
+/* Hero & Bio Section */
+.hero-section {
+  padding: 2.5rem 0 1.5rem 0;
+  text-align: left;
+
+  h1 {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .hero-subtitle {
+    font-size: 1.25rem;
+    color: $text-muted;
+    font-weight: 500;
+    margin-bottom: 1rem;
+  }
+}
+
+.bio-section {
+  font-size: 1.1rem;
+  margin-bottom: 2rem;
+  p {
+    margin-bottom: 1rem;
+  }
+}
+
+/* Button Component Styles */
+.btn {
+  display: inline-block;
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 8px;
+  text-decoration: none !important;
+  transition: all 0.2s ease-in-out;
+  cursor: pointer;
+  box-shadow: $shadow-sm;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: $shadow-md;
+  }
+}
+
+.btn-primary {
+  background-color: $accent-color;
+  color: #ffffff !important;
+  border: 1px solid $accent-color;
+
+  &:hover {
+    background-color: $accent-hover;
+    border-color: $accent-hover;
+  }
+}
+
+.btn-secondary {
+  background-color: #ffffff;
+  color: $accent-color !important;
+  border: 1px solid $accent-color;
+
+  &:hover {
+    background-color: $accent-light;
+  }
+}
+
+.btn-download {
+  background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+  color: #ffffff !important;
+  font-size: 1.1rem;
+  padding: 0.85rem 1.75rem;
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
+
+  &:hover {
+    box-shadow: 0 6px 20px rgba(79, 70, 229, 0.4);
+  }
+}
+
+.btn-link {
+  color: $accent-color;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-block;
+  margin-top: 0.5rem;
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.cta-buttons {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+/* Projects Grid Layout */
+.projects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  margin: 1.5rem 0 2.5rem 0;
+}
+
+.project-card {
+  background-color: $bg-card;
+  border: 1px solid $border-color;
+  border-radius: 12px;
+  padding: 1.5rem;
+  transition: all 0.25s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+
+  &:hover {
+    border-color: $accent-color;
+    transform: translateY(-4px);
+    box-shadow: $shadow-md;
+  }
+
+  h3 {
+    margin-top: 0;
+    margin-bottom: 0.75rem;
+    font-size: 1.3rem;
+    a {
+      color: #0f172a;
+      text-decoration: none;
+      &:hover {
+        color: $accent-color;
+      }
+    }
+  }
+
+  p {
+    color: $text-muted;
+    font-size: 0.95rem;
+    margin-bottom: 1rem;
+    flex-grow: 1;
+  }
+}
+
+/* CV Page Custom Styles */
+.cv-header {
+  margin-bottom: 2rem;
+
+  .cv-subtitle {
+    font-size: 1.2rem;
+    color: $text-muted;
+    font-weight: 500;
+  }
+
+  .cv-contact {
+    margin-top: 0.5rem;
+    font-size: 1rem;
+  }
+
+  .download-container {
+    margin-top: 1.25rem;
+    margin-bottom: 1rem;
+  }
+}
+
+/* Blog Styles */
+.blog-header {
+  margin-bottom: 2rem;
+  p {
+    font-size: 1.1rem;
+    color: $text-muted;
+  }
+}
+
+.post-card {
+  background: #ffffff;
+  border: 1px solid $border-color;
+  border-radius: 10px;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.5rem;
+  list-style: none;
+  transition: border-color 0.2s ease;
+
+  &:hover {
+    border-color: $accent-color;
+  }
+
+  .post-meta {
+    font-size: 0.85rem;
+    color: $text-muted;
+    display: block;
+    margin-bottom: 0.25rem;
+  }
+
+  h2 {
+    margin-top: 0.25rem;
+    margin-bottom: 0.5rem;
+    font-size: 1.4rem;
+
+    .post-link {
+      color: #0f172a;
+      text-decoration: none;
+      &:hover {
+        color: $accent-color;
+      }
+    }
+  }
+
+  .post-tags {
+    margin-bottom: 0.75rem;
+
+    .tag {
+      display: inline-block;
+      background-color: $accent-light;
+      color: $accent-color;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      margin-right: 0.4rem;
+    }
+  }
+
+  .post-excerpt {
+    color: #475569;
+    font-size: 0.95rem;
+  }
+}
+
+/* Code & Pre Block Enhancements */
+pre, code {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+}
+
+code {
+  background-color: #f1f5f9;
+  color: #0f172a;
+  padding: 0.2em 0.4em;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+pre {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+  padding: 1.25rem;
+  border-radius: 8px;
+  overflow-x: auto;
+  code {
+    background-color: transparent !important;
+    color: inherit !important;
+    padding: 0;
+  }
+}
+
+/* Responsive Tweaks */
+@media (max-width: 600px) {
+  .hero-section h1 {
+    font-size: 2rem;
+  }
+  .cta-buttons {
+    flex-direction: column;
+  }
+  .btn {
+    text-align: center;
+    width: 100%;
+  }
+}
