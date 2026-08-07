@@ -31,10 +31,13 @@ jobs:
           python scripts/convert_notebooks.py
 
       - name: Setup Ruby
-        uses: actions/setup-ruby@v1
+        uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.2'
+          ruby-version: '3.3'
           bundler-cache: true
+
+      - name: Install dependencies
+        run: bundle install
 
       - name: Setup Pages
         id: pages
