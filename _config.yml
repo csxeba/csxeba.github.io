@@ -5,32 +5,37 @@ email: csabagor@gmail.com
 location: Budapest, HUN
 description: Senior Machine Learning Engineer & AI Researcher specializing in deep neural networks, computer vision, and neuroevolution.
 github_username: csxeba
+url: "https://csxeba.github.io"
+baseurl: ""
 
-remote_theme: alshedivat/al-folio
+markdown: kramdown
+highlighter: rouge
+kramdown:
+  input: GFM
+  syntax_highlighter: rouge
+  math_engine: mathjax
 
-# al-folio navigation & settings
-header_pages:
-  - _pages/about.md
-  - _pages/cv.md
-  - _pages/projects.md
-  - _pages/blog.md
+include:
+  - _pages
 
-# Enable collections for al-folio projects
 collections:
   projects:
     output: true
     permalink: /projects/:path/
 
-# Exclude unnecessary files
+permalink: /blog/:year/:month/:day/:title/
+
 exclude:
   - _notebooks/
   - scripts/
   - Gemfile
   - Gemfile.lock
   - README.md
+  - specification.md
   - vendor/
+  - raw/
+  - GEMINI.md
 
 plugins:
-  - jekyll-remote-theme
   - jekyll-feed
   - jekyll-seo-tag
