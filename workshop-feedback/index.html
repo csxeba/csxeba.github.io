@@ -35,6 +35,13 @@ h1 em { font-style: normal; color: var(--accent); }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .pills span { font-family: var(--f-mono); font-size: 12.5px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
 .pills b { color: var(--fg); font-weight: 500; }
+.intro { font-size: clamp(17px, 2.2vw, 21px); max-width: 40em; }
+.lead { color: var(--muted); }
+.offer .opts { gap: 10px; }
+.opt.go { background: var(--k); border-color: var(--k); color: var(--surface); font-weight: 600; }
+.offer.decided { padding: 14px 22px; gap: 0; }
+.offer.decided h2 { font-size: 20px; }
+.moveon { display: flex; gap: 10px; justify-content: flex-end; align-items: baseline; margin-top: -10px; }
 .welcome { font-family: var(--f-mono); font-size: 13px; color: var(--ok); }
 
 /* cards */
@@ -90,8 +97,9 @@ footer .row { display: flex; justify-content: space-between; gap: 10px; }
     <div class="kicker">Workshop feedback · anonymous</div>
     <h1>Agentic AI <em>Workshop</em></h1>
     <div class="bar"></div>
+    <p class="intro">Thanks for attending the Agentic AI presentation. It would help me out a lot if you would fill out this survey form.</p>
     <div class="pills">
-      <span><b>~5 min</b></span>
+      <span><b>~3 min</b> · +2 min per day</span>
       <span><b>no name, no login</b> · no email collected</span>
       <span><b>autosaves</b> · come back any time</span>
     </div>
@@ -179,39 +187,99 @@ const SECTIONS = [
   ]},
 ];
 
+/* ---------------- stages ---------------- */
+// The page unfolds by topic: general block → offer Day 1 → offer Day 2 → wrap-up.
+const STAGES = [
+  { id: 'general', title: 'General', sections: ['you', 'presenter', 'format'] },
+  { id: 'day1', title: 'Day 1', offer: 'Continue with Day 1?', k: 'var(--c2)', sections: ['day1'], show: a => has(a, 'attended', 'Day 1') },
+  { id: 'day2', title: 'Day 2', offer: 'Continue with Day 2?', k: 'var(--c3)', sections: ['day2'], show: a => has(a, 'attended', 'Day 2') },
+  { id: 'wrap', title: 'Looking ahead', sections: ['ahead'] },
+];
+const SEC = Object.fromEntries(SECTIONS.map(s => [s.id, s]));
+
 /* ---------------- state ---------------- */
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'r' + Math.random().toString(36).slice(2) + Date.now().toString(36));
 let S;
 try { S = JSON.parse(localStorage.getItem(LS)); } catch {}
 const returning = !!(S && S.id && Object.keys(S.a || {}).length);
-if (!S || !S.id) S = { id: uid(), a: {}, skipped: [], status: 'draft' };
-S.a ||= {}; S.skipped ||= [];
+if (!S || !S.id) S = { id: uid(), a: {}, status: 'draft' };
+S.a ||= {}; S.choice ||= {}; S.pass ||= [];
 const persist = () => localStorage.setItem(LS, JSON.stringify(S));
 persist();
 
 const A = () => S.a;
 const visQs = sec => sec.qs.filter(q => !q.show || q.show(A()));
-const visSections = () => SECTIONS.filter(s => !s.show || s.show(A()));
 const answered = q => q.multi ? (A()[q.id] || []).length > 0 : A()[q.id] != null;
-const secDone = sec => S.skipped.includes(sec.id) || visQs(sec).every(answered);
+const secDone = sec => visQs(sec).every(answered);
+const visStages = () => STAGES.filter(st => !st.show || st.show(A()));
+const stageOpen = st => !st.offer || S.choice[st.id] === 'yes';           // its questions are showing
+const stageDone = st => S.choice[st.id] === 'no' || S.pass.includes(st.id) || (stageOpen(st) && st.sections.every(id => secDone(SEC[id])));
+const activeSections = () => visStages().filter(stageOpen).flatMap(st => st.sections.map(id => SEC[id]));
+const declined = () => visStages().filter(st => S.choice[st.id] === 'no').map(st => st.id);
 
 /* ---------------- render ---------------- */
 const $sections = document.getElementById('sections');
 const el = (t, p = {}, ...kids) => { const e = Object.assign(document.createElement(t), p); kids.forEach(k => k != null && e.append(k)); return e; };
 const rendered = new Set();
+let shownStages = 0;
+
+function revealed() {
+  // reveal stages up to and including the first unfinished one
+  const out = [];
+  for (const st of visStages()) { out.push(st); if (!stageDone(st)) break; }
+  return out;
+}
 
 function render() {
-  const secs = visSections();
-  // reveal up to and including the first unfinished section
-  const out = [];
-  for (const s of secs) { out.push(s); if (!secDone(s)) break; }
-  const allDone = out.length === secs.length && secs.every(secDone);
-
+  const stages = revealed();
+  const allDone = stages.length === visStages().length && stages.every(stageDone);
   $sections.innerHTML = '';
-  for (const s of out) $sections.append(renderSection(s));
+  let firstNew = null;
+  stages.forEach((st, i) => {
+    const nodes = renderStage(st);
+    if (i >= shownStages && i > 0 && !firstNew) firstNew = nodes[0];
+    nodes.forEach(n => $sections.append(n));
+  });
   $sections.append(renderFinal(allDone));
   if (S.status === 'final' && S.showThanks) $sections.append(renderThanks());
-  renderFooter(secs, out);
+  renderFooter(stages);
+  if (firstNew && shownStages) setTimeout(() => firstNew.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  shownStages = stages.length;
+}
+
+function renderStage(st) {
+  const nodes = [];
+  if (st.offer && S.choice[st.id] !== 'yes') nodes.push(renderOffer(st));
+  if (stageOpen(st)) st.sections.forEach(id => nodes.push(renderSection(SEC[id])));
+  // let people move on without answering everything
+  if (stageOpen(st) && !stageDone(st)) {
+    const left = st.sections.flatMap(id => visQs(SEC[id])).filter(q => !answered(q)).length;
+    const blocking = st.id === 'general' && !(A().attended || []).length;
+    nodes.push(el('div', { className: 'note moveon' }, `${left} question${left > 1 ? 's' : ''} left in this part`,
+      blocking ? ' · tell me which days you attended to continue' : ' · ',
+      blocking ? null : el('button', { className: 'skip', textContent: 'continue anyway →', onclick: () => { S.pass.push(st.id); change(); } })));
+  }
+  return nodes;
+}
+
+function renderOffer(st) {
+  const c = S.choice[st.id];
+  const card = el('section', { className: 'card offer' + (c ? ' decided' : '') });
+  card.style.setProperty('--k', st.k);
+  if (rendered.has('offer:' + st.id)) card.style.animation = 'none';
+  rendered.add('offer:' + st.id);
+  if (!c) {
+    card.append(el('header', {}, el('h2', { textContent: st.offer }), el('small', { textContent: '~2 more minutes' })),
+      el('p', { className: 'lead', textContent: `A few questions about the ${st.title} topics and demos. Please do, it helps a lot.` }),
+      el('div', { className: 'opts' },
+        el('button', { className: 'opt go', type: 'button', textContent: 'Sure, let\'s go →', onclick: () => { S.choice[st.id] = 'yes'; change(); } }),
+        el('button', { className: 'opt', type: 'button', textContent: `Skip ${st.title}`, onclick: () => { S.choice[st.id] = 'no'; change(); } })));
+  } else {
+    card.append(el('header', {}, el('h2', { textContent: st.title }),
+      el('small', {}, c === 'yes' ? 'answering below · ' : 'skipped · ',
+        el('button', { className: 'skip', textContent: 'change', onclick: () => { delete S.choice[st.id]; S.pass = S.pass.filter(x => x !== st.id); change(); } }))));
+  }
+  return card;
 }
 
 function renderSection(s) {
@@ -223,15 +291,8 @@ function renderSection(s) {
   if (!first) card.style.animation = 'none';
   const n = qs.filter(answered).length;
   card.append(el('header', {}, el('h2', { textContent: s.title }),
-    el('small', { textContent: S.skipped.includes(s.id) ? 'skipped' : done ? '✓ done' : `${n}/${qs.length} · ${s.note}` })));
-  // within a section, reveal questions one by one
-  for (const q of qs) {
-    card.append(renderQ(q, first || !rendered.has(s.id + ':' + q.id)));
-    rendered.add(s.id + ':' + q.id);
-    if (!answered(q) && !S.skipped.includes(s.id)) break;
-  }
-  if (!done && s.id !== 'you') card.append(el('button', { className: 'skip', textContent: 'skip this section →', onclick: () => { S.skipped.push(s.id); change(); } }));
-  if (S.skipped.includes(s.id)) card.append(el('button', { className: 'skip', textContent: '← answer this section after all', onclick: () => { S.skipped = S.skipped.filter(x => x !== s.id); change(); } }));
+    el('small', { textContent: done ? '✓ done' : `${n}/${qs.length} · ${s.note}` })));
+  for (const q of qs) card.append(renderQ(q, false));
   return card;
 }
 
@@ -295,19 +356,19 @@ function renderThanks() {
       ' (profile → More → Recommend).') : null);
 }
 
-function renderFooter(secs, out) {
+function renderFooter(out) {
   const track = document.getElementById('track'); track.innerHTML = '';
-  secs.forEach(s => track.append(el('i', { className: secDone(s) ? 'd' : out.includes(s) ? 'c' : '' })));
-  const cur = out.find(s => !secDone(s));
-  document.getElementById('where').textContent = cur ? cur.title : S.status === 'final' ? 'sent ✓' : 'all sections done · hit send';
+  visStages().forEach(st => track.append(el('i', { className: stageDone(st) ? 'd' : out.includes(st) ? 'c' : '' })));
+  const cur = out.find(st => !stageDone(st));
+  document.getElementById('where').textContent = cur ? cur.title : S.status === 'final' ? 'sent ✓' : 'all done · hit send';
 }
 
 /* ---------------- saving ---------------- */
 function payload() {
   const answers = {};
-  for (const s of visSections()) for (const q of visQs(s)) if (answered(q)) answers[q.id] = A()[q.id];
+  for (const s of activeSections()) for (const q of visQs(s)) if (answered(q)) answers[q.id] = A()[q.id];
   if (A().free) answers.free = A().free;
-  answers.skipped = S.skipped.filter(id => visSections().some(s => s.id === id));
+  answers.skipped = declined();
   return { kind: 'response', survey: CFG.SURVEY_ID, id: S.id, status: S.status, answers };
 }
 const $saved = document.getElementById('saved');
