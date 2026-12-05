@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agentic AI Workshop · Testimonial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root { --bg:#eef0f5; --surface:#fff; --surface-2:#e3e7ef; --fg:#141925; --muted:#586176; --line:#cfd4e0; --accent:#9a5b00; --ok:#2f8a3a; --danger:#cc3326;
+  --c1:#2c68d4; --c3:#c93a72; --c4:#6a56d2; --f-display:"Chakra Petch",system-ui,sans-serif; --f-body:"IBM Plex Sans",system-ui,sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,monospace; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0d111a; --surface:#151b28; --surface-2:#1e2637; --fg:#e7eaf3; --muted:#8e98ae; --line:#2a3347; --accent:#f3b64a; --ok:#5cc46a; --danger:#ff6b5e; --c1:#6c9cff; --c3:#ff6fa6; --c4:#a594ff; }}
+* { box-sizing:border-box; margin:0; }
+[hidden] { display:none !important; }
+body { background:var(--bg); color:var(--fg); font-family:var(--f-body); line-height:1.45; }
+main { max-width:680px; margin:0 auto; padding:6vh 20px; display:grid; gap:20px; }
+.kicker { font-family:var(--f-mono); color:var(--muted); font-size:13px; letter-spacing:.12em; text-transform:uppercase; }
+h1 { font-family:var(--f-display); font-size:clamp(34px,6vw,58px); line-height:.95; }
+h1 em { font-style:normal; color:var(--accent); }
+h2 { font-family:var(--f-display); font-size:20px; }
+.bar { height:8px; width:45%; background:linear-gradient(90deg,var(--c1),var(--c4),var(--c3)); border-radius:4px; }
+.card { background:var(--surface); border:1px solid var(--line); border-top:6px solid var(--k, var(--accent)); border-radius:14px; padding:22px; display:grid; gap:16px; }
+label.f { font-weight:600; display:grid; gap:6px; }
+small { font-family:var(--f-mono); font-weight:400; color:var(--muted); font-size:12px; }
+input[type=text], input[type=url], textarea { font:inherit; font-weight:400; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--surface-2); color:var(--fg); width:100%; }
+textarea { min-height:120px; resize:vertical; }
+fieldset { border:none; padding:0; display:grid; gap:8px; }
+legend { font-weight:600; margin-bottom:6px; }
+.check { display:flex; gap:10px; align-items:flex-start; font-weight:400; cursor:pointer; }
+.check input { margin-top:4px; accent-color:var(--accent); }
+.check.dim { opacity:.45; pointer-events:none; }
+.preview { border:1px dashed var(--line); border-radius:12px; padding:16px; display:grid; gap:8px; }
+.preview q { font-size:17px; font-style:italic; }
+.preview .who { font-family:var(--f-mono); font-size:13px; color:var(--muted); }
+.send { font-family:var(--f-display); font-weight:700; font-size:19px; padding:11px 24px; border-radius:12px; border:none; cursor:pointer; color:#fff; background:linear-gradient(90deg,var(--c1),var(--c4),var(--c3)); justify-self:start; }
+.send:disabled { opacity:.45; cursor:not-allowed; }
+.note { font-family:var(--f-mono); font-size:12px; color:var(--muted); }
+.err { color:var(--danger); }
+.ok { color:var(--ok); font-family:var(--f-mono); }
+a { color:var(--accent); }
+.li { --k: var(--c1); }
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">Testimonial · optional · you choose what's shown</div>
+  <h1>Say it <em>out loud</em></h1>
+  <div class="bar"></div>
+  <p>This form is separate from the anonymous survey and not linked to it. You decide how you appear, from full name with photo to fully anonymous.</p>
+
+  <section class="card li" id="li" hidden>
+    <h2>Even better: a LinkedIn recommendation</h2>
+    <p>Verified by LinkedIn and visible on my profile. Open my profile → <b>More</b> → <b>Recommend</b>.</p>
+    <a id="liLink" target="_blank" rel="noopener">Open my LinkedIn profile ↗</a>
+  </section>
+
+  <form class="card" id="f">
+    <label class="f">Your quote <small>a sentence or two</small><textarea name="quote" required maxlength="1000"></textarea></label>
+
+    <fieldset>
+      <legend>Show me as…</legend>
+      <label class="check"><input type="radio" name="display" value="full" checked> Full name</label>
+      <label class="check"><input type="radio" name="display" value="initial"> First name + initial <small>e.g. "Anna K."</small></label>
+      <label class="check"><input type="radio" name="display" value="anonymous"> Anonymous <small>role & company only</small></label>
+    </fieldset>
+
+    <label class="f" id="nameF">Your name <small>always needed for my records, so I can send you the final version · shown only as chosen above</small><input type="text" name="name" required maxlength="80"></label>
+    <label class="f">Role & company <small>as you'd like it shown, e.g. "Senior Programmer, Acme Studio"</small><input type="text" name="role" maxlength="120"></label>
+
+    <label class="f" id="liF">LinkedIn profile <small>optional</small><input type="url" name="linkedin" maxlength="200" placeholder="https://www.linkedin.com/in/…"></label>
+    <fieldset id="liPerms">
+      <label class="check"><input type="checkbox" name="link_profile"> You may link my LinkedIn profile next to the quote</label>
+      <label class="check"><input type="checkbox" name="use_photo"> You may use my LinkedIn profile photo</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Where may it be used? <small>tick at least one</small></legend>
+      <label class="check"><input type="checkbox" name="use_web"> Csaba's website</label>
+      <label class="check"><input type="checkbox" name="use_linkedin"> LinkedIn posts</label>
+      <label class="check"><input type="checkbox" name="use_offers"> Sales offers & presentations</label>
+    </fieldset>
+
+    <div class="preview"><small>preview</small><q id="pq">Your quote appears here.</q><div class="who" id="pw"></div></div>
+
+    <fieldset>
+      <label class="check"><input type="checkbox" name="consent" required> I agree to the above. Csaba may shorten the quote slightly and will send me the final version before publishing.</label>
+    </fieldset>
+    <p class="note" id="withdraw"></p>
+
+    <button class="send" type="submit">Send testimonial</button>
+    <div class="note err" id="msg"></div>
+  </form>
+  <p class="note"><a href="./">← back to the anonymous survey</a></p>
+</main>
+<script src="config.js"></script>
+<script>
+const CFG = window.SURVEY_CONFIG || {};
+const f = document.getElementById('f'), msg = document.getElementById('msg');
+const $ = id => document.getElementById(id);
+
+if (CFG.LINKEDIN_PROFILE) { $('li').hidden = false; $('liLink').href = CFG.LINKEDIN_PROFILE; }
+$('withdraw').innerHTML = 'Changed your mind later? ' + (CFG.CONTACT_EMAIL
+  ? `Email <a href="mailto:${CFG.CONTACT_EMAIL}">${CFG.CONTACT_EMAIL}</a>`
+  : 'Just tell Csaba') + ' and it comes down, no questions asked.';
+
+function shownName(d) {
+  const n = (d.name || '').trim();
+  if (d.display === 'anonymous' || !n) return '';
+  if (d.display === 'initial') { const p = n.split(/\s+/); return p.length > 1 ? `${p[0]} ${p.at(-1)[0]}.` : p[0]; }
+  return n;
+}
+function sync() {
+  const d = Object.fromEntries(new FormData(f));
+  const anon = d.display === 'anonymous';
+  // linking a profile or photo would de-anonymize
+  $('liF').style.display = anon ? 'none' : '';
+  const hasLi = !anon && /linkedin\.com\//i.test(d.linkedin || '');
+  $('liPerms').querySelectorAll('.check').forEach(l => { l.classList.toggle('dim', !hasLi); if (!hasLi) l.querySelector('input').checked = false; });
+  $('pq').textContent = (d.quote || '').trim() || 'Your quote appears here.';
+  const who = [shownName(d), (d.role || '').trim()].filter(Boolean).join(' · ') || 'Workshop participant';
+  $('pw').textContent = '— ' + who + (hasLi && f.elements.link_profile.checked ? '  ↗ LinkedIn' : '') + (hasLi && f.elements.use_photo.checked ? '  + photo' : '');
+}
+f.addEventListener('input', sync); f.addEventListener('change', sync); sync();
+
+f.onsubmit = async e => {
+  e.preventDefault(); msg.textContent = '';
+  const d = Object.fromEntries(new FormData(f));
+  if (!d.use_web && !d.use_linkedin && !d.use_offers) { msg.textContent = 'Please tick at least one place where it may be used.'; return; }
+  const anon = d.display === 'anonymous';
+  const body = JSON.stringify({
+    kind: 'testimonial', survey: CFG.SURVEY_ID, consent: !!d.consent,
+    quote: d.quote, display: d.display, shown_as: shownName(d), name: d.name, role: d.role || '',
+    linkedin: anon ? '' : (d.linkedin || ''), link_profile: !!d.link_profile, use_photo: !!d.use_photo,
+    use_web: !!d.use_web, use_linkedin: !!d.use_linkedin, use_offers: !!d.use_offers,
+  });
+  const btn = f.querySelector('button'); btn.disabled = true;
+  if (!CFG.ENDPOINT) { msg.textContent = 'No endpoint configured, nothing was sent.'; return; }
+  try {
+    await fetch(CFG.ENDPOINT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body });
+    f.innerHTML = '<p class="ok">Thank you, received! 🙌 I\'ll send you the final version before it goes anywhere.</p>';
+  } catch { msg.textContent = 'Could not send, please try again.'; btn.disabled = false; }
+};
+</script>
+</body>
+</html>

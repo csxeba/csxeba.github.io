@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agentic AI Workshop · Feedback</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root {
+  --bg: #eef0f5; --surface: #ffffff; --surface-2: #e3e7ef; --fg: #141925; --muted: #586176; --line: #cfd4e0;
+  --accent: #9a5b00; --danger: #cc3326; --ok: #2f8a3a;
+  --c1: #2c68d4; --c2: #0e8a85; --c3: #c93a72; --c4: #6a56d2;
+  --f-display: "Chakra Petch", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #0d111a; --surface: #151b28; --surface-2: #1e2637; --fg: #e7eaf3; --muted: #8e98ae; --line: #2a3347;
+  --accent: #f3b64a; --danger: #ff6b5e; --ok: #5cc46a;
+  --c1: #6c9cff; --c2: #34c3bc; --c3: #ff6fa6; --c4: #a594ff;
+}}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); line-height: 1.45; padding-bottom: 90px; }
+main { max-width: 780px; margin: 0 auto; padding: 6vh 20px 4vh; display: flex; flex-direction: column; gap: 22px; }
+
+/* hero */
+.hero { display: grid; gap: 14px; margin-bottom: 8px; }
+.kicker { font-family: var(--f-mono); color: var(--muted); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
+h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(38px, 7vw, 68px); line-height: .92; }
+h1 em { font-style: normal; color: var(--accent); }
+.bar { height: 8px; width: 45%; background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3), var(--c4)); border-radius: 4px; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pills span { font-family: var(--f-mono); font-size: 12.5px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+.pills b { color: var(--fg); font-weight: 500; }
+.welcome { font-family: var(--f-mono); font-size: 13px; color: var(--ok); }
+
+/* cards */
+.card { background: var(--surface); border: 1px solid var(--line); border-top: 6px solid var(--k, var(--c1)); border-radius: 14px; padding: 22px 22px 18px; display: grid; gap: 20px; animation: rise .45s ease both; }
+.card header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.card h2 { font-family: var(--f-display); font-size: clamp(22px, 3.4vw, 30px); line-height: 1; }
+.card header small { font-family: var(--f-mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.card.done header small { color: var(--ok); }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+.q { display: grid; gap: 9px; animation: rise .35s ease both; }
+.q > label, .q > .qt { font-weight: 600; font-size: 16px; }
+.q .hint { font-family: var(--f-mono); font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+.opts { display: flex; flex-wrap: wrap; gap: 7px; }
+.opt { font: inherit; font-size: 14.5px; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); cursor: pointer; transition: all .18s; }
+.opt:hover { border-color: var(--k, var(--c1)); transform: translateY(-1px); }
+.opt[aria-pressed="true"] { background: var(--k, var(--c1)); border-color: var(--k, var(--c1)); color: var(--surface); font-weight: 600; }
+.opts.scale { display: grid; grid-template-columns: repeat(var(--n), 1fr); }
+.opts.scale .opt { text-align: center; padding: 9px 4px; font-size: 13.5px; }
+@media (max-width: 560px) { .opts.scale { display: flex; } .opts.scale .opt { padding: 8px 11px; } }
+
+.skip { justify-self: start; font-family: var(--f-mono); font-size: 12px; color: var(--muted); background: none; border: none; cursor: pointer; text-decoration: underline dotted; padding: 0; }
+
+/* final box */
+.final { --k: var(--accent); }
+textarea { font: inherit; font-size: 15px; width: 100%; min-height: 140px; resize: vertical; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); }
+textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: var(--f-mono); font-size: 12.5px; padding: 5px 10px; border-radius: 999px; border: 1px dashed var(--line); background: transparent; color: var(--fg); cursor: pointer; }
+.chip:hover { border-color: var(--accent); border-style: solid; }
+.chip.emo { font-size: 17px; padding: 2px 7px; border-style: solid; border-color: transparent; }
+.send { font-family: var(--f-display); font-weight: 700; font-size: 20px; padding: 12px 26px; border-radius: 12px; border: none; cursor: pointer; color: #fff; background: linear-gradient(90deg, var(--c1), var(--c4), var(--c3)); justify-self: start; transition: transform .15s; }
+.send:hover { transform: translateY(-2px); }
+.note { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+
+.thanks { --k: var(--ok); text-align: left; }
+.thanks p { color: var(--muted); }
+.thanks a { color: var(--accent); }
+
+/* footer progress */
+footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 20px 14px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(6px); border-top: 1px solid var(--line); }
+footer .in { max-width: 780px; margin: 0 auto; display: grid; gap: 7px; font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+footer .row { display: flex; justify-content: space-between; gap: 10px; }
+.track { display: flex; gap: 3px; height: 7px; }
+.track i { flex: 1; border-radius: 3px; background: var(--surface-2); transition: background .3s; }
+.track i.d { background: var(--ok); }
+.track i.c { background: var(--accent); }
+</style>
+</head>
+<body>
+<main id="app">
+  <section class="hero">
+    <div class="kicker">Workshop feedback · anonymous</div>
+    <h1>Agentic AI <em>Workshop</em></h1>
+    <div class="bar"></div>
+    <div class="pills">
+      <span><b>~5 min</b></span>
+      <span><b>no name, no login</b> · no email collected</span>
+      <span><b>autosaves</b> · come back any time</span>
+    </div>
+    <div class="welcome" id="welcome" hidden>↺ welcome back, your answers are restored. Edits update your previous response.</div>
+  </section>
+  <div id="sections" style="display:contents"></div>
+</main>
+
+<footer><div class="in">
+  <div class="track" id="track"></div>
+  <div class="row"><span id="where"></span><span id="saved">not saved yet</span></div>
+</div></footer>
+
+<script src="config.js"></script>
+<script>
+const CFG = window.SURVEY_CONFIG || {};
+const LS = 'survey:' + (CFG.SURVEY_ID || 'default');
+
+/* ---------------- questions ---------------- */
+const has = (a, k, v) => Array.isArray(a[k]) && a[k].includes(v);
+const LEVEL = ['Too general', 'Just right', 'Too technical'];
+const EXPECT = ['Completely off', 'Somewhat matched', 'Spot on', 'Better than expected'];
+const NEW = ['Lots of new stuff', 'A few new things', 'Nothing new'];
+const USE = ['Yes', 'Maybe', 'No', 'Not relevant to my role'];
+
+const SECTIONS = [
+  { id: 'you', title: 'About you', k: 'var(--c1)', note: 'kept coarse on purpose', qs: [
+    { id: 'role', q: 'Your work is mostly…', o: ['Technical', 'Non-technical', 'A bit of both'] },
+    { id: 'seniority', q: 'Seniority', o: ['Junior', 'Mid', 'Senior or above'] },
+    { id: 'lead', q: 'Do you lead people?', o: ['Individual contributor', 'I lead people'] },
+    { id: 'prior', multi: true, q: 'Before the workshop, I had used…', hint: 'pick all that apply',
+      o: ['Chat assistants (ChatGPT, Gemini…)', 'AI agents in personal projects', 'AI agents at work', 'Nothing really'], excl: 'Nothing really' },
+    { id: 'attended', multi: true, q: 'Which days did you attend?', o: ['Day 1', 'Day 2'] },
+  ]},
+  { id: 'presenter', title: 'The presenter', k: 'var(--c4)', note: 'roast welcome', qs: [
+    { id: 'pace', scale: true, q: 'Pace', o: ['Way too slow', 'A bit slow', 'Just right', 'A bit fast', 'Way too fast'] },
+    { id: 'clarity', scale: true, q: 'How easy was I to follow?', hint: 'language, clarity', o: ['Very easy', 'Mostly easy', 'Sometimes hard', 'Hard'] },
+    { id: 'energy', scale: true, q: 'Boring or interesting?', o: ['Boring', 'A bit dry', 'Fine', 'Interesting', 'Gripping'] },
+    { id: 'expect', q: 'Did the content match your expectations?', o: EXPECT },
+    { id: 'slide_style', q: 'Slide style you prefer', o: ['Classic static slides (PowerPoint-style)', 'Animated, interactive pages (like these)', "Don't mind"] },
+    { id: 'theory_demo', scale: true, q: 'What was more useful?', o: ['Theory', 'The mix was right', 'Demos'] },
+  ]},
+  { id: 'day1', title: 'Day 1', k: 'var(--c2)', note: 'basics · setup · first demos', show: a => has(a, 'attended', 'Day 1'), qs: [
+    { id: 'd1_level', scale: true, q: 'Content level', o: LEVEL },
+    { id: 'd1_slides', scale: true, q: 'The slides were…', o: ['Too simple', 'Just right', 'Too busy'] },
+    { id: 'd1_handson', q: 'The hands-on part (AGENTS.md, plugins, skills)', o: ['Followed along, it worked', 'Tried, got stuck', 'Just watched'] },
+    { id: 'd1_demo1_new', q: 'Demo 1 · dashboard: did it teach you something?', o: NEW },
+    { id: 'd1_demo1_use', q: 'Can you see yourself using this technique at work?', o: USE },
+    { id: 'd1_demo2_new', q: 'Demo 2 · ember-hop game + GitHub in the cloud: did it teach you something?', o: NEW },
+    { id: 'd1_demo2_use', q: 'Can you see yourself using this technique at work?', o: USE },
+    { id: 'd1_goal', q: 'After Day 1, starting out with agentic AI feels…', o: ['Easy, I could start now', 'Doable with a bit of help', 'Still daunting', 'Not for me'] },
+  ]},
+  { id: 'day2', title: 'Day 2', k: 'var(--c3)', note: 'in-depth', show: a => has(a, 'attended', 'Day 2'), qs: [
+    { id: 'd2_deleg_level', scale: true, q: 'Skills, agents & delegation · level', o: LEVEL },
+    { id: 'd2_deleg_expect', q: 'Skills, agents & delegation · vs. your expectations', o: EXPECT },
+    { id: 'd2_local_level', scale: true, q: 'Local LLMs · level', o: LEVEL },
+    { id: 'd2_local_expect', q: 'Local LLMs · vs. your expectations', o: EXPECT },
+    { id: 'd2_demo1_new', q: 'Demo 1 · Dropper game: did it teach you something?', o: NEW },
+    { id: 'd2_demo1_use', q: 'Can you see yourself using these techniques at work?', o: USE },
+    { id: 'd2_demo2_new', q: 'Demo 2 · Not Zelda: did it teach you something?', o: NEW },
+    { id: 'd2_demo2_use', q: 'Can you see yourself using these techniques at work?', o: USE },
+    { id: 'd2_clicked', multi: true, q: 'Which other topics clicked for you?', hint: 'pick all that apply',
+      o: ['Context engineering lvl 2', 'Delegation & memory', 'Loops, graphs, gates', 'System 1: Jev', 'Bang for buck', 'Ponytail / RTK / Caveman', 'None of these'], excl: 'None of these' },
+  ]},
+  { id: 'ahead', title: 'Looking ahead', k: 'var(--accent)', note: 'the part that matters', show: a => (a.attended || []).length > 0, qs: [
+    // phrasing depends on prior experience
+    { id: 'intent_work', show: a => !has(a, 'prior', 'AI agents at work'),
+      q: 'Assuming you get a company subscription, how likely are you to use agents in your work?', o: ['Definitely', 'Probably', 'Probably not', 'No'] },
+    { id: 'intent_work_more', show: a => has(a, 'prior', 'AI agents at work'),
+      q: 'You already use agents at work. Will the workshop change how you use them?', o: ['Yes, a lot', 'Somewhat', 'Not really'] },
+    { id: 'intent_life', show: a => !has(a, 'prior', 'AI agents in personal projects'),
+      q: 'How likely are you to try agents in your personal life?', hint: 'hobby projects, admin, planning, learning', o: ['Definitely', 'Probably', 'Probably not', 'No'] },
+    { id: 'intent_life_more', show: a => has(a, 'prior', 'AI agents in personal projects'),
+      q: 'You already use agents for personal projects. Did you pick up something new for them?', o: ['Yes, several things', 'One or two', 'Not really'] },
+    { id: 'try_first', multi: true, q: 'What would you try first?', hint: 'pick all that apply',
+      o: ['Code', 'Docs & writing', 'Data & dashboards', 'Automating chores', 'Prototyping game ideas', 'Research & learning', 'Nothing yet'], excl: 'Nothing yet' },
+    { id: 'recommend', q: 'Would you recommend this workshop to another team or studio?', o: ['Yes', 'Maybe', 'No'] },
+    { id: 'followup', multi: true, q: 'Interested in a follow-up?', hint: 'pick all that apply',
+      o: ['Deep-dive on one topic', 'Office hours / Q&A', 'Another hands-on workshop', 'No thanks'], excl: 'No thanks' },
+  ]},
+  { id: 'format', title: 'Format & logistics', k: 'var(--c1)', note: 'quick ones', show: a => (a.attended || []).length > 0, qs: [
+    { id: 'online', q: 'Did the online format work for you?', o: ['Yes', 'Mostly', 'Would prefer in person'] },
+    { id: 'length', scale: true, q: 'Session length (3 hours each)', o: ['Too short', 'Just right', 'Too long'] },
+    { id: 'av', q: 'Audio & screen sharing', o: ['All fine', 'Some hiccups', 'Hard to see or hear'] },
+  ]},
+];
+
+/* ---------------- state ---------------- */
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'r' + Math.random().toString(36).slice(2) + Date.now().toString(36));
+let S;
+try { S = JSON.parse(localStorage.getItem(LS)); } catch {}
+const returning = !!(S && S.id && Object.keys(S.a || {}).length);
+if (!S || !S.id) S = { id: uid(), a: {}, skipped: [], status: 'draft' };
+S.a ||= {}; S.skipped ||= [];
+const persist = () => localStorage.setItem(LS, JSON.stringify(S));
+persist();
+
+const A = () => S.a;
+const visQs = sec => sec.qs.filter(q => !q.show || q.show(A()));
+const visSections = () => SECTIONS.filter(s => !s.show || s.show(A()));
+const answered = q => q.multi ? (A()[q.id] || []).length > 0 : A()[q.id] != null;
+const secDone = sec => S.skipped.includes(sec.id) || visQs(sec).every(answered);
+
+/* ---------------- render ---------------- */
+const $sections = document.getElementById('sections');
+const el = (t, p = {}, ...kids) => { const e = Object.assign(document.createElement(t), p); kids.forEach(k => k != null && e.append(k)); return e; };
+const rendered = new Set();
+
+function render() {
+  const secs = visSections();
+  // reveal up to and including the first unfinished section
+  const out = [];
+  for (const s of secs) { out.push(s); if (!secDone(s)) break; }
+  const allDone = out.length === secs.length && secs.every(secDone);
+
+  $sections.innerHTML = '';
+  for (const s of out) $sections.append(renderSection(s));
+  $sections.append(renderFinal(allDone));
+  if (S.status === 'final' && S.showThanks) $sections.append(renderThanks());
+  renderFooter(secs, out);
+}
+
+function renderSection(s) {
+  const first = !rendered.has(s.id); rendered.add(s.id);
+  const qs = visQs(s);
+  const done = secDone(s);
+  const card = el('section', { className: 'card' + (done ? ' done' : '') });
+  card.style.setProperty('--k', s.k);
+  if (!first) card.style.animation = 'none';
+  const n = qs.filter(answered).length;
+  card.append(el('header', {}, el('h2', { textContent: s.title }),
+    el('small', { textContent: S.skipped.includes(s.id) ? 'skipped' : done ? '✓ done' : `${n}/${qs.length} · ${s.note}` })));
+  // within a section, reveal questions one by one
+  for (const q of qs) {
+    card.append(renderQ(q, first || !rendered.has(s.id + ':' + q.id)));
+    rendered.add(s.id + ':' + q.id);
+    if (!answered(q) && !S.skipped.includes(s.id)) break;
+  }
+  if (!done && s.id !== 'you') card.append(el('button', { className: 'skip', textContent: 'skip this section →', onclick: () => { S.skipped.push(s.id); change(); } }));
+  if (S.skipped.includes(s.id)) card.append(el('button', { className: 'skip', textContent: '← answer this section after all', onclick: () => { S.skipped = S.skipped.filter(x => x !== s.id); change(); } }));
+  return card;
+}
+
+function renderQ(q, animate) {
+  const box = el('div', { className: 'q' });
+  if (!animate) box.style.animation = 'none';
+  const title = el('div', { className: 'qt', textContent: q.q });
+  if (q.hint) title.append(el('span', { className: 'hint', textContent: q.hint }));
+  const opts = el('div', { className: 'opts' + (q.scale ? ' scale' : ''), role: q.multi ? 'group' : 'radiogroup' });
+  if (q.scale) opts.style.setProperty('--n', q.o.length);
+  for (const o of q.o) {
+    const on = q.multi ? (A()[q.id] || []).includes(o) : A()[q.id] === o;
+    const b = el('button', { className: 'opt', type: 'button', textContent: o, onclick: () => pick(q, o) });
+    b.setAttribute('aria-pressed', String(on));
+    opts.append(b);
+  }
+  box.append(title, opts);
+  return box;
+}
+
+function pick(q, o) {
+  const a = A();
+  if (q.multi) {
+    let v = a[q.id] || [];
+    if (v.includes(o)) v = v.filter(x => x !== o);
+    else v = o === q.excl ? [o] : [...v.filter(x => x !== q.excl), o];
+    a[q.id] = v;
+  } else a[q.id] = a[q.id] === o ? null : o;
+  if (a[q.id] == null || (Array.isArray(a[q.id]) && !a[q.id].length)) delete a[q.id];
+  change();
+}
+
+const CHIPS = ['Highlight: ', 'Roast: ', 'I missed: ', 'Day 1: ', 'Day 2: '];
+const EMOJI = ['🔥', '🤯', '🚀', '❤️', '🤔', '😴', '💀'];
+function renderFinal(allDone) {
+  const card = el('section', { className: 'card final' });
+  card.style.animation = 'none';
+  card.append(el('header', {}, el('h2', { textContent: 'Anything else?' }), el('small', { textContent: 'optional · stays at the bottom' })));
+  const ta = el('textarea', { id: 'free', placeholder: 'A highlight, something you missed, a roast… or just an emoji.', value: A().free || '' });
+  ta.oninput = () => { A().free = ta.value; persist(); queueSave(); };
+  const chips = el('div', { className: 'chips' });
+  const insert = s => { const pre = ta.value && !ta.value.endsWith('\n') && !EMOJI.includes(s) ? '\n' : ''; ta.value += pre + s; ta.oninput(); ta.focus(); };
+  CHIPS.forEach(c => chips.append(el('button', { className: 'chip', type: 'button', textContent: '+ ' + c.replace(': ', ''), onclick: () => insert(c) })));
+  EMOJI.forEach(e => chips.append(el('button', { className: 'chip emo', type: 'button', textContent: e, onclick: () => insert(e) })));
+  const label = S.status === 'final' ? 'Update my answers' : allDone ? 'Send feedback' : 'Send what I have so far';
+  const send = el('button', { className: 'send', type: 'button', textContent: label, onclick: submit });
+  card.append(chips, ta, send,
+    el('div', { className: 'note', textContent: 'Answers autosave as you go. A random ID in this browser lets you come back and edit, nothing ties it to you.' }));
+  return card;
+}
+
+function renderThanks() {
+  return el('section', { className: 'card thanks' },
+    el('header', {}, el('h2', { textContent: 'Thank you! 🙌' }), el('small', { textContent: 'received' })),
+    el('p', { textContent: 'Your anonymous answers are in. You can come back to this page any time and edit them.' }),
+    el('p', {}, 'Happy to put your name on a short quote? That goes through a ',
+      el('a', { href: 'testimonial.html', textContent: 'separate, non-anonymous form' }),
+      ', not connected to your answers here.'),
+    CFG.LINKEDIN_PROFILE ? el('p', {}, 'Even better: ',
+      el('a', { href: CFG.LINKEDIN_PROFILE, target: '_blank', rel: 'noopener', textContent: 'write me a LinkedIn recommendation ↗' }),
+      ' (profile → More → Recommend).') : null);
+}
+
+function renderFooter(secs, out) {
+  const track = document.getElementById('track'); track.innerHTML = '';
+  secs.forEach(s => track.append(el('i', { className: secDone(s) ? 'd' : out.includes(s) ? 'c' : '' })));
+  const cur = out.find(s => !secDone(s));
+  document.getElementById('where').textContent = cur ? cur.title : S.status === 'final' ? 'sent ✓' : 'all sections done · hit send';
+}
+
+/* ---------------- saving ---------------- */
+function payload() {
+  const answers = {};
+  for (const s of visSections()) for (const q of visQs(s)) if (answered(q)) answers[q.id] = A()[q.id];
+  if (A().free) answers.free = A().free;
+  answers.skipped = S.skipped.filter(id => visSections().some(s => s.id === id));
+  return { kind: 'response', survey: CFG.SURVEY_ID, id: S.id, status: S.status, answers };
+}
+const $saved = document.getElementById('saved');
+let t = null;
+function queueSave() { clearTimeout(t); $saved.textContent = 'editing…'; t = setTimeout(save, 2500); }
+async function save() {
+  clearTimeout(t);
+  if (!CFG.ENDPOINT) { $saved.textContent = 'saved in this browser (no endpoint set)'; return; }
+  try {
+    await fetch(CFG.ENDPOINT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload()) });
+    $saved.textContent = 'saved ✓ ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } catch { $saved.textContent = 'offline, saved locally, will retry'; }
+}
+addEventListener('pagehide', () => { if (CFG.ENDPOINT && t) navigator.sendBeacon(CFG.ENDPOINT, new Blob([JSON.stringify(payload())], { type: 'text/plain' })); });
+
+function change() { persist(); render(); queueSave(); }
+async function submit() {
+  S.status = 'final'; S.showThanks = true; persist(); render(); await save();
+  document.querySelector('.thanks')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+if (returning) document.getElementById('welcome').hidden = false;
+render();
+</script>
+</body>
+</html>
