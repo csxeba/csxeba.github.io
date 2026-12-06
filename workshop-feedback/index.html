@@ -134,18 +134,15 @@ const SECTIONS = [
       o: ['Chat assistants (ChatGPT, Gemini…)', 'AI agents in personal projects', 'AI agents at work', 'Nothing really'], excl: 'Nothing really' },
     { id: 'attended', multi: true, q: 'Which days did you attend?', o: ['Day 1', 'Day 2'] },
   ]},
-  { id: 'presenter', title: 'The presenter', k: 'var(--c4)', note: 'roast welcome', qs: [
-    { id: 'pace', scale: true, q: 'Pace', o: ['Way too slow', 'A bit slow', 'Just right', 'A bit fast', 'Way too fast'] },
+  { id: 'presenter', title: 'Presentation', k: 'var(--c4)', note: 'roast welcome', qs: [
     { id: 'clarity', scale: true, q: 'How easy was I to follow?', hint: 'language, clarity', o: ['Very easy', 'Mostly easy', 'Sometimes hard', 'Hard'] },
-    { id: 'energy', scale: true, q: 'Boring or interesting?', o: ['Boring', 'A bit dry', 'Fine', 'Interesting', 'Gripping'] },
     { id: 'expect', q: 'Did the content match your expectations?', o: EXPECT },
     { id: 'slide_style', q: 'Slide style you prefer', o: ['Classic static slides (PowerPoint-style)', 'Animated, interactive pages (like these)', "Don't mind"] },
+    { id: 'd1_slides', scale: true, q: 'The slides were…', o: ['Too simple', 'Just right', 'Too busy'] },
     { id: 'theory_demo', scale: true, q: 'What was more useful?', o: ['Theory', 'The mix was right', 'Demos'] },
   ]},
   { id: 'day1', title: 'Day 1', k: 'var(--c2)', note: 'basics · setup · first demos', show: a => has(a, 'attended', 'Day 1'), qs: [
     { id: 'd1_level', scale: true, q: 'Content level', o: LEVEL },
-    { id: 'd1_slides', scale: true, q: 'The slides were…', o: ['Too simple', 'Just right', 'Too busy'] },
-    { id: 'd1_handson', q: 'The hands-on part (AGENTS.md, plugins, skills)', o: ['Followed along, it worked', 'Tried, got stuck', 'Just watched'] },
     { id: 'd1_demo1_new', q: 'Demo 1 · dashboard: did it teach you something?', o: NEW },
     { id: 'd1_demo1_use', q: 'Can you see yourself using this technique at work?', o: USE },
     { id: 'd1_demo2_new', q: 'Demo 2 · ember-hop game + GitHub in the cloud: did it teach you something?', o: NEW },
@@ -153,16 +150,12 @@ const SECTIONS = [
     { id: 'd1_goal', q: 'After Day 1, starting out with agentic AI feels…', o: ['Easy, I could start now', 'Doable with a bit of help', 'Still daunting', 'Not for me'] },
   ]},
   { id: 'day2', title: 'Day 2', k: 'var(--c3)', note: 'in-depth', show: a => has(a, 'attended', 'Day 2'), qs: [
-    { id: 'd2_deleg_level', scale: true, q: 'Skills, agents & delegation · level', o: LEVEL },
-    { id: 'd2_deleg_expect', q: 'Skills, agents & delegation · vs. your expectations', o: EXPECT },
+    { id: 'd2_deleg_level', scale: true, q: 'Theory part: skills, agents & delegation · level', o: LEVEL },
     { id: 'd2_local_level', scale: true, q: 'Local LLMs · level', o: LEVEL },
-    { id: 'd2_local_expect', q: 'Local LLMs · vs. your expectations', o: EXPECT },
-    { id: 'd2_demo1_new', q: 'Demo 1 · Dropper game: did it teach you something?', o: NEW },
+    { id: 'd2_demo1_new', q: 'Demo 1 · Dropper game (C++, Lua integration, mesh creation, determinism & dashboard): did it teach you something?', o: NEW },
     { id: 'd2_demo1_use', q: 'Can you see yourself using these techniques at work?', o: USE },
-    { id: 'd2_demo2_new', q: 'Demo 2 · Not Zelda: did it teach you something?', o: NEW },
+    { id: 'd2_demo2_new', q: 'Demo 2 · Not Zelda (agent integration into an application): did it teach you something?', o: NEW },
     { id: 'd2_demo2_use', q: 'Can you see yourself using these techniques at work?', o: USE },
-    { id: 'd2_clicked', multi: true, q: 'Which other topics clicked for you?', hint: 'pick all that apply',
-      o: ['Context engineering lvl 2', 'Delegation & memory', 'Loops, graphs, gates', 'System 1: Jev', 'Bang for buck', 'Ponytail / RTK / Caveman', 'None of these'], excl: 'None of these' },
   ]},
   { id: 'ahead', title: 'Looking ahead', k: 'var(--accent)', note: 'the part that matters', show: a => (a.attended || []).length > 0, qs: [
     // phrasing depends on prior experience
@@ -180,17 +173,12 @@ const SECTIONS = [
     { id: 'followup', multi: true, q: 'Interested in a follow-up?', hint: 'pick all that apply',
       o: ['Deep-dive on one topic', 'Office hours / Q&A', 'Another hands-on workshop', 'No thanks'], excl: 'No thanks' },
   ]},
-  { id: 'format', title: 'Format & logistics', k: 'var(--c1)', note: 'quick ones', show: a => (a.attended || []).length > 0, qs: [
-    { id: 'online', q: 'Did the online format work for you?', o: ['Yes', 'Mostly', 'Would prefer in person'] },
-    { id: 'length', scale: true, q: 'Session length (3 hours each)', o: ['Too short', 'Just right', 'Too long'] },
-    { id: 'av', q: 'Audio & screen sharing', o: ['All fine', 'Some hiccups', 'Hard to see or hear'] },
-  ]},
 ];
 
 /* ---------------- stages ---------------- */
 // The page unfolds by topic: general block → offer Day 1 → offer Day 2 → wrap-up.
 const STAGES = [
-  { id: 'general', title: 'General', sections: ['you', 'presenter', 'format'] },
+  { id: 'general', title: 'General', sections: ['you', 'presenter'] },
   { id: 'day1', title: 'Day 1', offer: 'Continue with Day 1?', k: 'var(--c2)', sections: ['day1'], show: a => has(a, 'attended', 'Day 1') },
   { id: 'day2', title: 'Day 2', offer: 'Continue with Day 2?', k: 'var(--c3)', sections: ['day2'], show: a => has(a, 'attended', 'Day 2') },
   { id: 'wrap', title: 'Looking ahead', sections: ['ahead'] },
