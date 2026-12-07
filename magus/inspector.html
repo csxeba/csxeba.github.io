@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harcnapló-ellenőrző</title>
+<meta name="claude:search" content="A M.A.G.U.S.-alapú taktikai harcszimulátor napló-ellenőrző oldala. A harc minden dobását és számítását körönként, táblázatban mutatja, szűrhető eseményekkel és opcionális magyar narrációval.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="inspector-page">
+<header class="topbar">
+  <a class="back-link" href="index.html">← Vissza</a>
+  <h1>Harcnapló-ellenőrző</h1>
+  <p class="tagline">Eseményről eseményre: dobás, számítás, eredmény</p>
+</header>
+<main id="app">
+  <section class="load-panel" aria-label="Napló betöltése">
+    <form id="load-form" class="load-group" novalidate>
+      <label for="seed-input">Seed</label>
+      <input id="seed-input" type="number" min="0" value="1">
+      <button type="submit">Harc betöltése</button>
+    </form>
+    <div id="golden-group" class="load-group">
+      <label for="golden-select">Golden napló</label>
+      <select id="golden-select">
+        <option value="seed-1.json">seed-1.json</option>
+        <option value="seed-42.json">seed-42.json</option>
+      </select>
+      <button id="golden-load" type="button">Betöltés</button>
+    </div>
+    <label class="load-group file-picker" for="file-input">
+      <span>Helyi JSON</span>
+      <input id="file-input" type="file" accept="application/json,.json">
+    </label>
+  </section>
+  <p id="status" class="status" role="status">Napló betöltése…</p>
+  <section id="summary" class="fight-header" hidden></section>
+  <section id="controls" class="controls" hidden aria-label="Szűrők">
+    <label for="actor-filter">Harcos
+      <select id="actor-filter"><option value="">mind</option></select>
+    </label>
+    <label for="type-filter">Esemény
+      <select id="type-filter"><option value="">mind</option></select>
+    </label>
+    <label class="check" for="only-hits"><input id="only-hits" type="checkbox"> Csak találatok</label>
+    <label class="check" for="narration-toggle"><input id="narration-toggle" type="checkbox"> Narráció</label>
+  </section>
+  <div id="rounds" class="rounds"></div>
+</main>
+<script type="module" src="inspector.js"></script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M.A.G.U.S. taktikai harcszimulátor</title>
+<meta name="claude:search" content="A M.A.G.U.S.-alapú taktikai harcszimulátor visszajátszó oldala. 3/4-es pixelgrafikás arénában két harcos küzdelmét lehet lépésenként vagy folyamatosan visszajátszani, magyar harcnaplóval és Fp/Ép sávokkal.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="replay.css">
+</head>
+<body class="replay-page">
+<header class="replay-topbar">
+  <div class="replay-title">
+    <h1>M.A.G.U.S. taktikai harcszimulátor</h1>
+    <p class="replay-tagline">Harci visszajátszás: körről körre, szegmensről szegmensre</p>
+  </div>
+  <nav class="replay-nav" aria-label="Oldalak">
+    <a href="inspector.html">Napló-ellenőrző</a>
+  </nav>
+</header>
+<main id="app" class="replay-app">
+  <section class="replay-controls" aria-label="Vezérlők">
+    <button id="play-toggle" type="button" aria-pressed="false">Lejátszás</button>
+    <button id="step-back" type="button">Előző</button>
+    <button id="step-forward" type="button">Következő</button>
+    <label for="speed-select">Sebesség
+      <select id="speed-select">
+        <option value="0.5">0,5×</option>
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+        <option value="4">4×</option>
+      </select>
+    </label>
+    <form id="load-form" class="seed-group" novalidate>
+      <label for="seed-input">Seed</label>
+      <input id="seed-input" type="number" min="0" step="1" value="1">
+      <button type="submit">Új harc</button>
+    </form>
+    <button id="download-log" type="button">Napló letöltése (JSON)</button>
+  </section>
+  <p id="status" class="replay-status" role="status">Pálya betöltése…</p>
+  <div class="replay-layout">
+    <section class="board-panel" aria-label="Harctér">
+      <canvas id="board" width="640" height="600" aria-label="Harctér, 6×6 mező"></canvas>
+    </section>
+    <aside class="hud-panel" aria-label="Harcállapot">
+      <section id="fighters" class="hud-fighters" aria-label="Harcosok"></section>
+      <section class="round-card" aria-label="Kör és szegmensek">
+        <h2 id="round-label" class="round-label">1. kör</h2>
+        <ol id="segment-strip" class="segment-strip" aria-label="Szegmensek"></ol>
+      </section>
+      <section class="log-card" aria-label="Harcnapló">
+        <h2>Harcnapló</h2>
+        <ol id="log-list" class="log-list" aria-live="polite"></ol>
+      </section>
+    </aside>
+  </div>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
