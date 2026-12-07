@@ -69,19 +69,19 @@
       d1_demo1_new: { q: 'Demo 1 · a studio dashboard built from three data files: did it teach you something?',
         hint: 'AGENTS.md + /dataviz, built live with Claude', o: NEW },
       d1_demo1_use: { q: 'Can you see yourself building a dashboard like this at work?', o: USE },
-      d1_demo2_new: { q: 'Demo 2 · the ember-hop browser game, fixed by an agent working in the cloud: did it teach you something?',
+      d1_demo2_new: { q: 'Demo 2 · ember-hop browser game, fixed in the cloud: did it teach you something?',
         hint: 'GitHub issues + a remote cloud environment', o: NEW },
-      d1_demo2_use: { q: 'Can you see yourself fixing a project through GitHub issues with a cloud agent at work?', o: USE },
+      d1_demo2_use: { q: 'Can you see yourself using agents in GitHub at work?', o: USE },
       d1_goal: { q: 'After Day 1, starting out with agentic AI feels…',
-        o: ['Easy, I could start now', 'Doable with a bit of help', 'Still daunting', 'Not for me'] },
+        o: ['Easy', 'Doable with help', 'Complicated', 'Not for me'] },
 
       // ── Day 2 ──────────────────────────────────────────────────────────────
       d2_deleg_level: { q: 'Theory part: skills, agents & delegation · level', o: LEVEL },
       d2_local_level: { q: 'Local LLMs · level', o: LEVEL },
-      d2_demo1_new: { q: 'Demo 1 · dropper game: a drop-and-merge game (Suika-style) with round pieces, built live with an agent: did it teach you something?',
+      d2_demo1_new: { q: 'Demo 1 · dropper game, built live with an agent: did it teach you something?',
         hint: 'C++, Lua integration, mesh creation, determinism & dashboard', o: NEW },
       d2_demo1_use: { q: 'Can you see yourself building a game like the dropper game with an agent at work?', o: USE },
-      d2_demo2_new: { q: 'Demo 2 · Not Zelda: a small town game where an AI agent writes quests inside the running app: did it teach you something?',
+      d2_demo2_new: { q: 'Demo 2 · Not Zelda: an AI agent writes quests: did it teach you something?',
         hint: 'Agent integration into an application', o: NEW },
       d2_demo2_use: { q: 'Can you see yourself adding an AI agent inside an app like Not Zelda at work?', o: USE },
 
@@ -100,8 +100,6 @@
       try_first_more: { q: 'What would you use more of?', hint: 'pick all that apply', o: TRY },
       recommend: { q: 'Would you recommend this workshop to another team or studio?',
         o: ['Yes', 'Maybe', 'No'] },
-      followup: { q: 'Interested in a follow-up?', hint: 'pick all that apply',
-        o: ['Deep-dive on one topic', 'Office hours / Q&A', 'Another hands-on workshop', 'No thanks'] },
     },
   };
 })();
