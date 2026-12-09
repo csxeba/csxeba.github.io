@@ -1,5 +1,5 @@
 import { buildRows, filterRows, groupByRound } from "./src/inspector-model.js";
-import { availableSeeds, loadFight } from "./src/fight-source.js";
+import { availableSeeds, loadFight, verifyFight } from "./src/fight-source.js";
 
 const EVENT_LABELS = {
   round_start: "Kör kezdete",
@@ -335,7 +335,7 @@ async function loadGolden(fileName) {
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
-    loadResponse(await response.json());
+    loadResponse(await verifyFight(await response.json()));
   } catch (error) {
     setStatus(`Nem sikerült betölteni a(z) ${fileName} fájlt: ${error.message}`, true);
   }
@@ -343,10 +343,17 @@ async function loadGolden(fileName) {
 
 async function loadFile(file) {
   setStatus(`${file.name} betöltése…`, false);
+  let data;
   try {
-    loadResponse(JSON.parse(await file.text()));
+    data = JSON.parse(await file.text());
   } catch (error) {
     setStatus(`Érvénytelen JSON: ${error.message}`, true);
+    return;
+  }
+  try {
+    loadResponse(await verifyFight(data));
+  } catch (error) {
+    setStatus(`Nem sikerült betölteni a(z) ${file.name} fájlt: ${error.message}`, true);
   }
 }
 

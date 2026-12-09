@@ -24,6 +24,11 @@ const STATE_NAMES = {
   severed: "levágva",
 };
 
+const STANCE_NAMES = {
+  pinned: "helyhez kötve",
+  prone: "fekve",
+};
+
 const ATTACK_RESULTS = {
   miss: "nem talál",
   hit: "talál",
@@ -54,6 +59,12 @@ function attackCalc(data) {
   if (data.auto === "00") {
     calc += " (00: automatikus találat)";
   }
+  if (data.attacker_stance === "prone") {
+    calc += " (támadó fekve: TÉ −20)";
+  }
+  if (STANCE_NAMES[data.defender_stance]) {
+    calc += ` (védő ${STANCE_NAMES[data.defender_stance]}: VÉ −10)`;
+  }
   return calc;
 }
 
@@ -68,6 +79,12 @@ function attackBadges(data) {
   if (data.simultaneous) {
     badges.push("egyszerre");
   }
+  if (data.attacker_stance === "prone") {
+    badges.push("támadó fekve");
+  }
+  if (STANCE_NAMES[data.defender_stance]) {
+    badges.push(`védő ${STANCE_NAMES[data.defender_stance]}`);
+  }
   return badges;
 }
 
@@ -79,7 +96,10 @@ function initiativeDice(data, names) {
 
 function initiativeCalc(data) {
   return Object.values(data.rolls)
-    .map((roll) => `${roll.roll} + KÉ ${roll.ke} = ${roll.total}`)
+    .map((roll) => {
+      const calc = `${roll.roll} + KÉ ${roll.ke} = ${roll.total}`;
+      return roll.stance === "pinned" ? `${calc} (helyhez kötve: KÉ −10)` : calc;
+    })
     .join("; ");
 }
 
@@ -93,8 +113,15 @@ function initiativeResult(data, names) {
 
 function initiativeBadges(data) {
   const badges = [];
-  if (Object.values(data.rolls).some((roll) => roll.forced_last)) {
+  const rolls = Object.values(data.rolls);
+  if (rolls.some((roll) => roll.forced_last && roll.stance !== "prone")) {
     badges.push("utolsóként (Ép)");
+  }
+  if (rolls.some((roll) => roll.stance === "prone")) {
+    badges.push("utolsóként (fekve)");
+  }
+  if (rolls.some((roll) => roll.stance === "pinned")) {
+    badges.push("helyhez kötve");
   }
   if ((data.groups[0] ?? []).length > 1) {
     badges.push("egyszerre");
@@ -119,6 +146,9 @@ function damageCalc(data) {
     calc += ` → +${data.fp_loss} Fp`;
   } else if (data.pool === "fp") {
     calc += " Fp";
+    if (data.extra_ep > 0) {
+      calc += `, +${data.extra_ep} Ép (+${data.fp_loss - data.final} Fp) a 00 miatt`;
+    }
   } else {
     calc += " (a páncél felfogja)";
   }
@@ -136,7 +166,7 @@ function damageResult(data) {
 }
 
 function damageBadges(data) {
-  return data.pool === "ep" ? ["Ép-veszteség"] : [];
+  return data.ep_loss > 0 ? ["Ép-veszteség"] : [];
 }
 
 function armorCalc(data) {

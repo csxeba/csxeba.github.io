@@ -1,4 +1,9 @@
+import { checkFightResponse } from "./protocol.js";
+
+const SCHEMA_URL = "./protocol/fight-response.schema.json";
+
 let staticIndexPromise = null;
+let schemaPromise = null;
 
 function formatSeeds(seeds) {
   if (seeds.length === 0) {
@@ -59,6 +64,37 @@ function staticIndex() {
   return staticIndexPromise;
 }
 
+async function fetchSchema() {
+  let response;
+  try {
+    response = await fetch(SCHEMA_URL);
+  } catch {
+    throw new Error("A protokollséma nem érhető el.");
+  }
+  if (!response.ok) {
+    throw new Error(`A protokollséma betöltése nem sikerült (${response.status}).`);
+  }
+  try {
+    return await response.json();
+  } catch {
+    throw new Error("A protokollséma érvénytelen JSON.");
+  }
+}
+
+function protocolSchema() {
+  if (schemaPromise === null) {
+    schemaPromise = fetchSchema().catch((error) => {
+      schemaPromise = null;
+      throw error;
+    });
+  }
+  return schemaPromise;
+}
+
+export async function verifyFight(fight) {
+  return checkFightResponse(await protocolSchema(), fight);
+}
+
 async function fetchFromApi(seed) {
   const response = await fetch("/api/fights", {
     method: "POST",
@@ -82,7 +118,7 @@ export async function availableSeeds() {
 export async function loadFight(seed) {
   const index = await staticIndex();
   if (index === null) {
-    return fetchFromApi(seed);
+    return verifyFight(await fetchFromApi(seed));
   }
   if (!index.seeds.includes(seed)) {
     throw new Error(unknownSeedMessage(seed, index.seeds));
@@ -91,5 +127,5 @@ export async function loadFight(seed) {
   if (!response.ok) {
     throw new Error(`A harc betöltése nem sikerült (${response.status}).`);
   }
-  return response.json();
+  return verifyFight(await response.json());
 }

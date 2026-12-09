@@ -7,6 +7,25 @@ const PART_LABELS = {
   right_leg: "jobb láb",
 };
 
+const SEGMENTS = 10;
+const SIDES = ["a", "b"];
+
+export function segmentMarks(upcoming, fighters) {
+  const marks = [];
+  for (let segment = 1; segment <= SEGMENTS; segment += 1) {
+    const attackers = fighters.filter((fighter) =>
+      upcoming.some((attack) => attack.segment === segment && attack.actor === fighter.id),
+    );
+    const sides = attackers.map((fighter) => SIDES[fighters.indexOf(fighter)]);
+    const label =
+      attackers.length === 0
+        ? `${segment}. szegmens`
+        : `${segment}. szegmens – támad: ${attackers.map((fighter) => fighter.name).join(", ")}`;
+    marks.push({ segment, sides, label });
+  }
+  return marks;
+}
+
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) {
@@ -49,7 +68,7 @@ export function createHud(elements, response) {
   elements.fighters.replaceChildren();
 
   response.fighters.forEach((fighter, order) => {
-    const card = element("article", `hud-fighter hud-fighter-${order === 0 ? "a" : "b"}`);
+    const card = element("article", `hud-fighter hud-fighter-${SIDES[order]}`);
     const head = element("div", "hud-fighter-head");
     head.append(element("h3", "hud-fighter-name", fighter.name));
     const chip = element("span", "hud-chip", "Harcban");
@@ -63,7 +82,7 @@ export function createHud(elements, response) {
   });
 
   elements.segments.replaceChildren();
-  for (let segment = 1; segment <= 10; segment += 1) {
+  for (let segment = 1; segment <= SEGMENTS; segment += 1) {
     elements.segments.append(element("li", "segment-cell", String(segment)));
   }
   const segmentCells = [...elements.segments.children];
@@ -110,9 +129,16 @@ export function createHud(elements, response) {
     }
 
     elements.round.textContent = `${state.round}. kör`;
+    const marks = segmentMarks(state.upcoming, response.fighters);
     segmentCells.forEach((cell, index) => {
       const current = state.segment === index + 1;
+      const mark = marks[index];
       cell.classList.toggle("is-current", current);
+      for (const side of SIDES) {
+        cell.classList.toggle(`attack-${side}`, mark.sides.includes(side));
+      }
+      cell.title = mark.label;
+      cell.setAttribute("aria-label", mark.label);
       if (current) {
         cell.setAttribute("aria-current", "step");
       } else {

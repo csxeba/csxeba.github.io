@@ -1,0 +1,530 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://magus.example/protocol/fight-response.schema.json",
+  "title": "FightResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocolVersion", "seed", "fighters", "events", "outcome"],
+  "properties": {
+    "protocolVersion": {
+      "const": "0.2.0"
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "fighters": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/fighter"
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    },
+    "outcome": {
+      "$ref": "#/$defs/outcome"
+    }
+  },
+  "$defs": {
+    "fighter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "max_fp", "max_ep", "weapon", "armor", "position"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "max_fp": {
+          "type": "integer"
+        },
+        "max_ep": {
+          "type": "integer"
+        },
+        "weapon": {
+          "type": "string"
+        },
+        "armor": {
+          "type": ["string", "null"]
+        },
+        "position": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "winner", "rounds"],
+      "properties": {
+        "kind": {
+          "enum": ["win", "draw", "timeout"]
+        },
+        "winner": {
+          "type": ["string", "null"]
+        },
+        "rounds": {
+          "type": "integer"
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["round", "segment", "type", "actor", "target", "data", "text"],
+      "properties": {
+        "round": {
+          "type": "integer"
+        },
+        "segment": {
+          "type": "integer"
+        },
+        "type": {
+          "enum": [
+            "round_start",
+            "initiative",
+            "attack",
+            "hit_location",
+            "damage",
+            "armor_wear",
+            "attribute_check",
+            "state_change",
+            "combat_end"
+          ]
+        },
+        "actor": {
+          "type": ["string", "null"]
+        },
+        "target": {
+          "type": ["string", "null"]
+        },
+        "data": {
+          "type": "object"
+        },
+        "text": {
+          "type": ["string", "null"]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "round_start"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/round_start_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "initiative"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/initiative_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "attack"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/attack_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "hit_location"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/hit_location_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "damage"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/damage_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "armor_wear"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/armor_wear_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "attribute_check"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/attribute_check_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "state_change"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/state_change_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "combat_end"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/combat_end_data"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "round_start_data": {
+      "type": "object",
+      "maxProperties": 0
+    },
+    "initiative_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rolls", "groups"],
+      "properties": {
+        "rolls": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/initiative_roll"
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "initiative_roll": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["roll", "ke", "total", "forced_last", "stance"],
+      "properties": {
+        "roll": {
+          "type": "integer"
+        },
+        "ke": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "forced_last": {
+          "type": "boolean"
+        },
+        "stance": {
+          "$ref": "#/$defs/stance"
+        }
+      }
+    },
+    "stance": {
+      "enum": ["standing", "pinned", "prone"]
+    },
+    "attack_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "roll",
+        "te",
+        "total",
+        "ve",
+        "result",
+        "auto",
+        "simultaneous",
+        "attacker_stance",
+        "defender_stance"
+      ],
+      "properties": {
+        "roll": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "te": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "ve": {
+          "type": "integer"
+        },
+        "result": {
+          "enum": ["miss", "hit", "overstrike"]
+        },
+        "auto": {
+          "enum": ["00", "01", null]
+        },
+        "simultaneous": {
+          "type": "boolean"
+        },
+        "attacker_stance": {
+          "$ref": "#/$defs/stance"
+        },
+        "defender_stance": {
+          "$ref": "#/$defs/stance"
+        }
+      }
+    },
+    "hit_location_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["roll", "part"],
+      "properties": {
+        "roll": {
+          "type": "integer"
+        },
+        "part": {
+          "enum": ["head", "torso", "weapon_arm", "off_arm", "left_leg", "right_leg"]
+        }
+      }
+    },
+    "damage_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dice",
+        "rolls",
+        "raw",
+        "sfe",
+        "sfe_ignored",
+        "final",
+        "pool",
+        "ep_loss",
+        "fp_loss",
+        "extra_ep",
+        "fp_after",
+        "ep_after"
+      ],
+      "properties": {
+        "dice": {
+          "type": "string"
+        },
+        "rolls": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "raw": {
+          "type": "integer"
+        },
+        "sfe": {
+          "type": "integer"
+        },
+        "sfe_ignored": {
+          "type": "boolean"
+        },
+        "final": {
+          "type": "integer"
+        },
+        "pool": {
+          "enum": ["fp", "ep", "none"]
+        },
+        "ep_loss": {
+          "description": "Az összes Ép-veszteség; fp készletnél is lehet nem nulla: sima 00-nál az extra_ep.",
+          "type": "integer"
+        },
+        "fp_loss": {
+          "type": "integer"
+        },
+        "extra_ep": {
+          "description": "A 00-ás dobás extra Ép-vesztesége (3), bármely készletnél; különben 0. Túlütésnél az ep_loss része.",
+          "type": "integer"
+        },
+        "fp_after": {
+          "type": "integer"
+        },
+        "ep_after": {
+          "type": "integer"
+        }
+      }
+    },
+    "armor_wear_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["armor", "stp_loss", "stp_after", "sfe_after", "destroyed"],
+      "properties": {
+        "armor": {
+          "type": "string"
+        },
+        "stp_loss": {
+          "type": "integer"
+        },
+        "stp_after": {
+          "type": "integer"
+        },
+        "sfe_after": {
+          "type": "integer"
+        },
+        "destroyed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "attribute_check_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["attribute", "value", "limit", "roll", "success", "reason"],
+      "properties": {
+        "attribute": {
+          "const": "endurance"
+        },
+        "value": {
+          "type": "integer"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "roll": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "success": {
+          "type": "boolean"
+        },
+        "reason": {
+          "const": "ep_below_4"
+        }
+      }
+    },
+    "state_change_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "part"],
+      "properties": {
+        "state": {
+          "enum": ["unconscious", "dead", "paralysed", "severed"]
+        },
+        "part": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "combat_end_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "winner", "rounds"],
+      "properties": {
+        "kind": {
+          "enum": ["win", "draw", "timeout"]
+        },
+        "winner": {
+          "type": ["string", "null"]
+        },
+        "rounds": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

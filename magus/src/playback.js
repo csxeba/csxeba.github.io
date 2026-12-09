@@ -69,19 +69,35 @@ export function createPlayback(response) {
     index = bounded;
   }
 
+  function upcomingAttacks(round) {
+    const upcoming = [];
+    for (let position = index + 1; position < events.length; position += 1) {
+      const event = events[position];
+      if (event.round !== round) {
+        break;
+      }
+      if (event.type === "attack") {
+        upcoming.push({ segment: event.segment, actor: event.actor });
+      }
+    }
+    return upcoming;
+  }
+
   function state() {
     const current = index >= 0 ? events[index] : events[0];
+    const round = current === undefined ? 1 : current.round;
     const snapshot = {};
     for (const [id, fighter] of Object.entries(fighters)) {
       snapshot[id] = { ...fighter, disabled: [...fighter.disabled], paralysed: [...fighter.paralysed] };
     }
     return {
       index,
-      round: current === undefined ? 1 : current.round,
+      round,
       segment: current === undefined ? 0 : current.segment,
       fighters: snapshot,
       log: [...log],
       lastEvent: index >= 0 ? events[index] : null,
+      upcoming: upcomingAttacks(round),
     };
   }
 
