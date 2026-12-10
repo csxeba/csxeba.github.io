@@ -1,12 +1,72 @@
 const SOURCES = {
   initiative: "könyv 170",
+  move: "könyv 168",
+  turn: "spec 5.2",
+  weapon_draw: "könyv 168",
+  charge_broken: "könyv 172–173",
   attack: "könyv 171, 173",
+  ranged_attack: "könyv 168, 171, 199",
   hit_location: "könyv 174",
   damage: "könyv 173–174, 177",
   armor_wear: "könyv 211–214",
   state_change: "könyv 173–174, 177",
   attribute_check: "könyv 11, 177",
 };
+
+const COMPASS = {
+  n: "É",
+  ne: "ÉK",
+  e: "K",
+  se: "DK",
+  s: "D",
+  sw: "DNy",
+  w: "Ny",
+  nw: "ÉNy",
+};
+
+const MOVE_MODE_NAMES = {
+  walk: "séta",
+  run: "futás",
+  sprint: "rohanás",
+};
+
+const ANGLE_NAMES = {
+  front: "szemből",
+  side: "oldalról",
+  half_back: "félhátulról",
+  back: "hátulról",
+};
+
+const LOST_MODIFIER_NAMES = {
+  weapon: "fegyver VÉ-je",
+  shield: "pajzs VÉ-je",
+};
+
+const BEHAVIOUR_NAMES = {
+  still: "mozdulatlan",
+  predictable: "kiszámítható",
+  unpredictable: "kiszámíthatatlan",
+};
+
+const BEHAVIOUR_BONUS = {
+  still: 0,
+  predictable: 10,
+  unpredictable: 30,
+};
+
+const CHARGE_BROKEN_REASONS = {
+  hold_off: "a feltartó támadás eltalálta",
+  hit: "eltalálták",
+  target_down: "a célpont elesett",
+  target_moved: "a célpont elmozdult, nem érte el",
+  path_blocked: "az út elzáródott",
+  early_arrival: "egy teljes rohanó szegmens előtt ért oda",
+};
+
+const OUTNUMBERED_VE_PENALTY = 5;
+const CHARGE_TE_BONUS = 20;
+const COVER_BONUS = 30;
+const TARGET_VE_BASE = 50;
 
 const PART_NAMES = {
   head: "fej",
@@ -47,29 +107,92 @@ function attackDice(data) {
   return `k100=${data.roll}`;
 }
 
-function attackCalc(data) {
-  const relation = data.total >= data.ve ? "≥" : "<";
-  let calc = `${data.roll} + TÉ ${data.te} = ${data.total} ${relation} VÉ ${data.ve}`;
+function attackRelation(data) {
+  return data.total >= data.ve ? "≥" : "<";
+}
+
+function stanceNotes(data) {
+  const notes = [];
+  if (data.auto === "01") {
+    notes.push("01: automatikus kudarc");
+  }
+  if (data.auto === "00") {
+    notes.push("00: automatikus találat");
+  }
+  if (data.attacker_stance === "prone") {
+    notes.push("támadó fekve: TÉ −20");
+  }
+  if (STANCE_NAMES[data.defender_stance]) {
+    notes.push(`védő ${STANCE_NAMES[data.defender_stance]}: VÉ −10`);
+  }
+  return notes;
+}
+
+function multiplierName(value) {
+  if (value === 2) {
+    return "kétszeres";
+  }
+  if (value === 3) {
+    return "háromszoros";
+  }
+  return `${value}×`;
+}
+
+function lostModifierText(lost) {
+  const names = lost.map((name) => LOST_MODIFIER_NAMES[name]).filter(Boolean);
+  return names.length > 0 ? `${names.join(", ")} nélkül` : "";
+}
+
+function meleeAttackCalc(data) {
+  let calc = `${data.roll} + TÉ ${data.te} = ${data.total} ${attackRelation(data)} VÉ ${data.ve}`;
   if (data.result === "overstrike") {
     calc += ` (+${data.total - data.ve} → Túlütés)`;
   }
-  if (data.auto === "01") {
-    calc += " (01: automatikus kudarc)";
+  for (const note of stanceNotes(data)) {
+    calc += ` (${note})`;
   }
-  if (data.auto === "00") {
-    calc += " (00: automatikus találat)";
+  if (data.angle !== undefined && data.angle !== null && data.angle !== "front") {
+    const lost = lostModifierText(data.lost_modifiers ?? []);
+    const angle = ANGLE_NAMES[data.angle] ?? data.angle;
+    calc += ` (${lost.length > 0 ? `${angle}: ${lost}` : angle})`;
   }
-  if (data.attacker_stance === "prone") {
-    calc += " (támadó fekve: TÉ −20)";
+  if ((data.outnumbered ?? 0) > 0) {
+    calc += ` (Túlerő: ${data.outnumbered} többlettámadó, VÉ −${data.outnumbered * OUTNUMBERED_VE_PENALTY})`;
   }
-  if (STANCE_NAMES[data.defender_stance]) {
-    calc += ` (védő ${STANCE_NAMES[data.defender_stance]}: VÉ −10)`;
+  if (data.charge) {
+    calc += ` (roham: TÉ +${CHARGE_TE_BONUS}, ${multiplierName(data.multiplier)} sebzés)`;
+  } else if (data.hold_off) {
+    calc += ` (feltartó támadás: ${multiplierName(data.multiplier)} sebzés)`;
+  } else if ((data.multiplier ?? 1) !== 1) {
+    calc += ` (${multiplierName(data.multiplier)} sebzés)`;
   }
   return calc;
 }
 
+function rangedAttackCalc(data) {
+  const behaviour = BEHAVIOUR_NAMES[data.target_behavior] ?? data.target_behavior;
+  const bonus = BEHAVIOUR_BONUS[data.target_behavior] ?? 0;
+  let calc = `${data.roll} + CÉ ${data.ce} = ${data.total} ${attackRelation(data)} VÉ ${data.ve}`;
+  let sum = `${data.distance} + ${TARGET_VE_BASE} + ${bonus} (${behaviour})`;
+  if (data.cover) {
+    sum += ` + ${COVER_BONUS} (fedezék)`;
+  }
+  calc += ` (${sum} = ${data.ve})`;
+  for (const note of stanceNotes(data)) {
+    calc += ` (${note})`;
+  }
+  return calc;
+}
+
+function attackCalc(data) {
+  return data.kind === "ranged" ? rangedAttackCalc(data) : meleeAttackCalc(data);
+}
+
 function attackBadges(data) {
   const badges = [];
+  if (data.kind === "ranged") {
+    badges.push("távolsági");
+  }
   if (data.auto === "01" || data.auto === "00") {
     badges.push(data.auto);
   }
@@ -85,7 +208,53 @@ function attackBadges(data) {
   if (STANCE_NAMES[data.defender_stance]) {
     badges.push(`védő ${STANCE_NAMES[data.defender_stance]}`);
   }
+  if (data.kind !== "ranged" && data.angle !== undefined && data.angle !== null && data.angle !== "front") {
+    badges.push(ANGLE_NAMES[data.angle] ?? data.angle);
+  }
+  if ((data.outnumbered ?? 0) > 0) {
+    badges.push("Túlerő");
+  }
+  if (data.charge) {
+    badges.push("roham");
+  }
+  if (data.hold_off) {
+    badges.push("feltartó támadás");
+  }
+  if ((data.multiplier ?? 1) > 1 && (data.charge || data.hold_off)) {
+    badges.push(`${multiplierName(data.multiplier)} sebzés`);
+  }
   return badges;
+}
+
+function cellText(cell) {
+  return `(${cell[0]},${cell[1]})`;
+}
+
+function compass(direction) {
+  return COMPASS[direction] ?? direction;
+}
+
+function moveCalc(data) {
+  const route = (data.path ?? []).map(cellText).join(" → ");
+  const mode = MOVE_MODE_NAMES[data.mode] ?? data.mode;
+  return `${route} · ${mode}, irány ${compass(data.facing)}`;
+}
+
+function moveResult(data) {
+  return data.charge ? "roham" : MOVE_MODE_NAMES[data.mode] ?? data.mode;
+}
+
+function turnCalc(data) {
+  return `${compass(data.from)} → ${compass(data.to)}`;
+}
+
+function weaponDrawCalc(data, weapons) {
+  const name = weapons.get(data.weapon) ?? data.weapon;
+  return data.initiative_lost ? `${name} (kezdeményezést veszt)` : name;
+}
+
+function chargeBrokenCalc(data) {
+  return CHARGE_BROKEN_REASONS[data.reason] ?? data.reason;
 }
 
 function initiativeDice(data, names) {
@@ -200,7 +369,7 @@ function attributeCheckCalc(data) {
   return `${data.roll} ${relation} ${data.limit} (${data.value} − 10)`;
 }
 
-function describe(event, names) {
+function describe(event, names, weapons) {
   const data = event.data ?? {};
   switch (event.type) {
     case "round_start":
@@ -211,6 +380,34 @@ function describe(event, names) {
         calc: initiativeCalc(data),
         result: initiativeResult(data, names),
         badges: initiativeBadges(data),
+      };
+    case "move":
+      return {
+        dice: "",
+        calc: moveCalc(data),
+        result: moveResult(data),
+        badges: data.charge ? ["roham"] : [],
+      };
+    case "turn":
+      return {
+        dice: "",
+        calc: turnCalc(data),
+        result: "megfordul",
+        badges: [],
+      };
+    case "weapon_draw":
+      return {
+        dice: "",
+        calc: weaponDrawCalc(data, weapons),
+        result: "fegyverrántás",
+        badges: data.initiative_lost ? ["kezdeményezést veszt"] : [],
+      };
+    case "charge_broken":
+      return {
+        dice: "",
+        calc: chargeBrokenCalc(data),
+        result: "roham megtört",
+        badges: ["megtört roham"],
       };
     case "attack":
       return {
@@ -256,10 +453,21 @@ function describe(event, names) {
   }
 }
 
+function weaponNames(fighters) {
+  const weapons = new Map();
+  for (const fighter of fighters) {
+    for (const weapon of fighter.weapons ?? []) {
+      weapons.set(weapon.id, weapon.name);
+    }
+  }
+  return weapons;
+}
+
 export function buildRows(response) {
   const events = response.events ?? [];
   const fighters = response.fighters ?? [];
   const names = new Map(fighters.map((fighter) => [fighter.id, fighter.name]));
+  const weapons = weaponNames(fighters);
   const fpAfter = {};
   const epAfter = {};
   for (const fighter of fighters) {
@@ -272,7 +480,8 @@ export function buildRows(response) {
       fpAfter[event.target] = event.data.fp_after;
       epAfter[event.target] = event.data.ep_after;
     }
-    const description = describe(event, names);
+    const description = describe(event, names, weapons);
+    const isRanged = event.type === "attack" && event.data?.kind === "ranged";
     rows.push({
       index,
       round: event.round,
@@ -286,7 +495,7 @@ export function buildRows(response) {
       fpAfter: { ...fpAfter },
       epAfter: { ...epAfter },
       badges: description.badges,
-      source: SOURCES[event.type] ?? "",
+      source: isRanged ? SOURCES.ranged_attack : SOURCES[event.type] ?? "",
       text: event.text ?? null,
       fpLoss: event.type === "damage" ? (event.data?.fp_loss ?? 0) : 0,
       epLoss: event.type === "damage" ? (event.data?.ep_loss ?? 0) : 0,

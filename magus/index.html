@@ -32,6 +32,8 @@
       </select>
     </label>
     <form id="load-form" class="seed-group" novalidate>
+      <label for="scene-select">Jelenet</label>
+      <select id="scene-select"></select>
       <label for="seed-input">Seed</label>
       <input id="seed-input" type="number" min="0" step="1" value="1">
       <button type="submit">Új harc</button>
@@ -41,7 +43,7 @@
   <p id="status" class="replay-status" role="status">Pálya betöltése…</p>
   <div class="replay-layout">
     <section class="board-panel" aria-label="Harctér">
-      <canvas id="board" width="640" height="600" aria-label="Harctér, 6×6 mező"></canvas>
+      <canvas id="board" width="640" height="600" aria-label="Harctér"></canvas>
     </section>
     <aside class="hud-panel" aria-label="Harcállapot">
       <section id="fighters" class="hud-fighters" aria-label="Harcosok"></section>

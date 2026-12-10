@@ -1,3 +1,5 @@
+import { sideOrder } from "./sides.js";
+
 const PART_LABELS = {
   head: "fej",
   torso: "törzs",
@@ -8,7 +10,7 @@ const PART_LABELS = {
 };
 
 const SEGMENTS = 10;
-const SIDES = ["a", "b"];
+const MAX_SIDES = 3;
 
 export function segmentMarks(upcoming, fighters) {
   const marks = [];
@@ -16,7 +18,7 @@ export function segmentMarks(upcoming, fighters) {
     const attackers = fighters.filter((fighter) =>
       upcoming.some((attack) => attack.segment === segment && attack.actor === fighter.id),
     );
-    const sides = attackers.map((fighter) => SIDES[fighters.indexOf(fighter)]);
+    const sides = sideOrder(attackers);
     const label =
       attackers.length === 0
         ? `${segment}. szegmens`
@@ -63,12 +65,23 @@ function updateBar(refs, value, max) {
   refs.value.textContent = `${value} / ${max}`;
 }
 
+function groupBySide(fighters) {
+  const sides = sideOrder(fighters);
+  const grouped = [];
+  for (const side of sides) {
+    grouped.push(...fighters.filter((fighter) => fighter.side === side));
+  }
+  return grouped;
+}
+
 export function createHud(elements, response) {
   const cards = new Map();
+  const sides = sideOrder(response.fighters);
   elements.fighters.replaceChildren();
 
-  response.fighters.forEach((fighter, order) => {
-    const card = element("article", `hud-fighter hud-fighter-${SIDES[order]}`);
+  groupBySide(response.fighters).forEach((fighter) => {
+    const sideIndex = sides.indexOf(fighter.side);
+    const card = element("article", `hud-fighter hud-side-${sideIndex}`);
     const head = element("div", "hud-fighter-head");
     head.append(element("h3", "hud-fighter-name", fighter.name));
     const chip = element("span", "hud-chip", "Harcban");
@@ -134,8 +147,11 @@ export function createHud(elements, response) {
       const current = state.segment === index + 1;
       const mark = marks[index];
       cell.classList.toggle("is-current", current);
-      for (const side of SIDES) {
-        cell.classList.toggle(`attack-${side}`, mark.sides.includes(side));
+      for (let sideIndex = 0; sideIndex < MAX_SIDES; sideIndex += 1) {
+        cell.classList.toggle(
+          `attack-side-${sideIndex}`,
+          mark.sides.some((side) => sides.indexOf(side) === sideIndex),
+        );
       }
       cell.title = mark.label;
       cell.setAttribute("aria-label", mark.label);

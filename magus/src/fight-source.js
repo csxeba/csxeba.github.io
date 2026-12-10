@@ -3,6 +3,7 @@ import { checkFightResponse } from "./protocol.js";
 const SCHEMA_URL = "./protocol/fight-response.schema.json";
 
 let staticIndexPromise = null;
+let apiScenesPromise = null;
 let schemaPromise = null;
 
 function formatSeeds(seeds) {
@@ -25,8 +26,16 @@ function formatSeeds(seeds) {
   return seeds.join(", ");
 }
 
-function unknownSeedMessage(seed, seeds) {
-  return `A ${seed}. seed nem érhető el. Elérhető seedek: ${formatSeeds(seeds)}.`;
+function sceneIds(scenes) {
+  return scenes.map((scene) => scene.id).join(", ");
+}
+
+function unknownSceneMessage(scene, scenes) {
+  return `A(z) ${scene} jelenet nem érhető el. Elérhető jelenetek: ${sceneIds(scenes)}.`;
+}
+
+function unknownSeedMessage(scene, seed, seeds) {
+  return `A ${seed}. seed nem érhető el a(z) ${scene} jelenetben. Elérhető seedek: ${formatSeeds(seeds)}.`;
 }
 
 async function fetchStaticIndex() {
@@ -48,8 +57,8 @@ async function fetchStaticIndex() {
   } catch {
     throw new Error("A statikus jegyzék érvénytelen JSON.");
   }
-  if (!Array.isArray(data?.seeds)) {
-    throw new Error("A statikus jegyzékből hiányzik a seedlista.");
+  if (!Array.isArray(data?.scenes)) {
+    throw new Error("A statikus jegyzékből hiányzik a jelenetlista.");
   }
   return data;
 }
@@ -62,6 +71,33 @@ function staticIndex() {
     });
   }
   return staticIndexPromise;
+}
+
+async function fetchApiScenes() {
+  let response;
+  try {
+    response = await fetch("/api/scenes");
+  } catch {
+    throw new Error("A jelenetlista nem érhető el.");
+  }
+  if (!response.ok) {
+    throw new Error(`A jelenetlista betöltése nem sikerült (${response.status}).`);
+  }
+  try {
+    return await response.json();
+  } catch {
+    throw new Error("A jelenetlista érvénytelen JSON.");
+  }
+}
+
+function apiScenes() {
+  if (apiScenesPromise === null) {
+    apiScenesPromise = fetchApiScenes().catch((error) => {
+      apiScenesPromise = null;
+      throw error;
+    });
+  }
+  return apiScenesPromise;
 }
 
 async function fetchSchema() {
@@ -95,11 +131,11 @@ export async function verifyFight(fight) {
   return checkFightResponse(await protocolSchema(), fight);
 }
 
-async function fetchFromApi(seed) {
+async function fetchFromApi(scene, seed) {
   const response = await fetch("/api/fights", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ seed }),
+    body: JSON.stringify({ seed, scene }),
   });
   if (!response.ok) {
     throw new Error(`A harc betöltése nem sikerült (${response.status}).`);
@@ -107,23 +143,28 @@ async function fetchFromApi(seed) {
   return response.json();
 }
 
-export async function availableSeeds() {
+export async function availableScenes() {
   const index = await staticIndex();
   if (index === null) {
-    return null;
+    return apiScenes();
   }
-  return index.seeds;
+  return index.scenes;
 }
 
-export async function loadFight(seed) {
+export async function loadFight(scene, seed) {
   const index = await staticIndex();
   if (index === null) {
-    return verifyFight(await fetchFromApi(seed));
+    return verifyFight(await fetchFromApi(scene, seed));
   }
-  if (!index.seeds.includes(seed)) {
-    throw new Error(unknownSeedMessage(seed, index.seeds));
+  const entry = index.scenes.find((candidate) => candidate.id === scene);
+  if (entry === undefined) {
+    throw new Error(unknownSceneMessage(scene, index.scenes));
   }
-  const response = await fetch(`./fights/seed-${seed}.json`);
+  const seeds = Array.isArray(entry.seeds) ? entry.seeds : [];
+  if (!seeds.includes(seed)) {
+    throw new Error(unknownSeedMessage(scene, seed, seeds));
+  }
+  const response = await fetch(`./fights/${scene}/seed-${seed}.json`);
   if (!response.ok) {
     throw new Error(`A harc betöltése nem sikerült (${response.status}).`);
   }

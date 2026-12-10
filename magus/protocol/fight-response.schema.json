@@ -4,13 +4,16 @@
   "title": "FightResponse",
   "type": "object",
   "additionalProperties": false,
-  "required": ["protocolVersion", "seed", "fighters", "events", "outcome"],
+  "required": ["protocolVersion", "seed", "scene", "fighters", "events", "outcome"],
   "properties": {
     "protocolVersion": {
-      "const": "0.2.0"
+      "const": "0.3.0"
     },
     "seed": {
       "type": "integer"
+    },
+    "scene": {
+      "$ref": "#/$defs/scene"
     },
     "fighters": {
       "type": "array",
@@ -29,15 +32,92 @@
     }
   },
   "$defs": {
-    "fighter": {
+    "scene": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name", "max_fp", "max_ep", "weapon", "armor", "position"],
+      "required": ["id", "name", "width", "height", "rows"],
       "properties": {
         "id": {
           "type": "string"
         },
         "name": {
+          "type": "string"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "position": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "direction": {
+      "enum": ["n", "ne", "e", "se", "s", "sw", "w", "nw"]
+    },
+    "weapon_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "kind", "count"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": ["melee", "ranged", "thrown"]
+        },
+        "count": {
+          "type": ["integer", "null"]
+        }
+      }
+    },
+    "fighter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "side",
+        "max_fp",
+        "max_ep",
+        "weapons",
+        "in_hand",
+        "armor",
+        "position",
+        "facing"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "side": {
           "type": "string"
         },
         "max_fp": {
@@ -46,25 +126,23 @@
         "max_ep": {
           "type": "integer"
         },
-        "weapon": {
-          "type": "string"
+        "weapons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/weapon_entry"
+          }
+        },
+        "in_hand": {
+          "type": ["string", "null"]
         },
         "armor": {
           "type": ["string", "null"]
         },
         "position": {
-          "type": "array",
-          "prefixItems": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "integer"
-            }
-          ],
-          "items": false,
-          "minItems": 2,
-          "maxItems": 2
+          "$ref": "#/$defs/position"
+        },
+        "facing": {
+          "$ref": "#/$defs/direction"
         }
       }
     },
@@ -99,6 +177,10 @@
           "enum": [
             "round_start",
             "initiative",
+            "move",
+            "turn",
+            "weapon_draw",
+            "charge_broken",
             "attack",
             "hit_location",
             "damage",
@@ -152,6 +234,74 @@
             "properties": {
               "data": {
                 "$ref": "#/$defs/initiative_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "move"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/move_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "turn"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/turn_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "weapon_draw"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/weapon_draw_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "charge_broken"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/charge_broken_data"
               }
             }
           }
@@ -329,6 +479,16 @@
       "enum": ["standing", "pinned", "prone"]
     },
     "attack_data": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/melee_attack_data"
+        },
+        {
+          "$ref": "#/$defs/ranged_attack_data"
+        }
+      ]
+    },
+    "melee_attack_data": {
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -340,7 +500,14 @@
         "auto",
         "simultaneous",
         "attacker_stance",
-        "defender_stance"
+        "defender_stance",
+        "kind",
+        "multiplier",
+        "angle",
+        "lost_modifiers",
+        "outnumbered",
+        "charge",
+        "hold_off"
       ],
       "properties": {
         "roll": {
@@ -358,7 +525,7 @@
           "type": "integer"
         },
         "result": {
-          "enum": ["miss", "hit", "overstrike"]
+          "$ref": "#/$defs/attack_result"
         },
         "auto": {
           "enum": ["00", "01", null]
@@ -371,6 +538,201 @@
         },
         "defender_stance": {
           "$ref": "#/$defs/stance"
+        },
+        "kind": {
+          "const": "melee"
+        },
+        "multiplier": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "angle": {
+          "enum": ["front", "side", "half_back", "back"]
+        },
+        "lost_modifiers": {
+          "type": "array",
+          "items": {
+            "enum": ["weapon", "shield"]
+          }
+        },
+        "outnumbered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "charge": {
+          "type": "boolean"
+        },
+        "hold_off": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ranged_attack_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "roll",
+        "ce",
+        "total",
+        "ve",
+        "result",
+        "auto",
+        "simultaneous",
+        "attacker_stance",
+        "defender_stance",
+        "kind",
+        "multiplier",
+        "angle",
+        "lost_modifiers",
+        "outnumbered",
+        "charge",
+        "hold_off",
+        "distance",
+        "target_behavior",
+        "cover",
+        "line",
+        "range"
+      ],
+      "properties": {
+        "roll": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "ce": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "ve": {
+          "type": "integer"
+        },
+        "result": {
+          "$ref": "#/$defs/attack_result"
+        },
+        "auto": {
+          "enum": ["00", "01", null]
+        },
+        "simultaneous": {
+          "type": "boolean"
+        },
+        "attacker_stance": {
+          "$ref": "#/$defs/stance"
+        },
+        "defender_stance": {
+          "$ref": "#/$defs/stance"
+        },
+        "kind": {
+          "const": "ranged"
+        },
+        "multiplier": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "angle": {
+          "type": "null"
+        },
+        "lost_modifiers": {
+          "type": "array",
+          "items": {
+            "enum": ["weapon", "shield"]
+          }
+        },
+        "outnumbered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "charge": {
+          "type": "boolean"
+        },
+        "hold_off": {
+          "type": "boolean"
+        },
+        "distance": {
+          "type": "integer"
+        },
+        "target_behavior": {
+          "enum": ["still", "predictable", "unpredictable"]
+        },
+        "cover": {
+          "type": "boolean"
+        },
+        "line": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/position"
+          }
+        },
+        "range": {
+          "type": ["integer", "null"]
+        }
+      }
+    },
+    "attack_result": {
+      "enum": ["miss", "hit", "overstrike"]
+    },
+    "move_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "path", "mode", "charge", "facing"],
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/position"
+        },
+        "to": {
+          "$ref": "#/$defs/position"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/position"
+          }
+        },
+        "mode": {
+          "enum": ["walk", "run", "sprint"]
+        },
+        "charge": {
+          "type": "boolean"
+        },
+        "facing": {
+          "$ref": "#/$defs/direction"
+        }
+      }
+    },
+    "turn_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to"],
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/direction"
+        },
+        "to": {
+          "$ref": "#/$defs/direction"
+        }
+      }
+    },
+    "weapon_draw_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["weapon", "initiative_lost"],
+      "properties": {
+        "weapon": {
+          "type": "string"
+        },
+        "initiative_lost": {
+          "type": "boolean"
+        }
+      }
+    },
+    "charge_broken_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason"],
+      "properties": {
+        "reason": {
+          "enum": ["hold_off", "hit", "target_down", "target_moved", "path_blocked", "early_arrival"]
         }
       }
     },
@@ -394,6 +756,7 @@
         "dice",
         "rolls",
         "raw",
+        "multiplier",
         "sfe",
         "sfe_ignored",
         "final",
@@ -416,6 +779,10 @@
         },
         "raw": {
           "type": "integer"
+        },
+        "multiplier": {
+          "type": "integer",
+          "minimum": 1
         },
         "sfe": {
           "type": "integer"

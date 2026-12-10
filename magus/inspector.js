@@ -1,9 +1,13 @@
 import { buildRows, filterRows, groupByRound } from "./src/inspector-model.js";
-import { availableSeeds, loadFight, verifyFight } from "./src/fight-source.js";
+import { availableScenes, loadFight, verifyFight } from "./src/fight-source.js";
 
 const EVENT_LABELS = {
   round_start: "Kör kezdete",
   initiative: "Kezdeményezés",
+  move: "Mozgás",
+  turn: "Fordulás",
+  weapon_draw: "Fegyverrántás",
+  charge_broken: "Roham megtört",
   attack: "Támadás",
   hit_location: "Találati hely",
   damage: "Sebzés",
@@ -37,6 +41,7 @@ const summaryEl = document.getElementById("summary");
 const controlsEl = document.getElementById("controls");
 const roundsEl = document.getElementById("rounds");
 const seedInput = document.getElementById("seed-input");
+const sceneSelect = document.getElementById("scene-select");
 const goldenGroup = document.getElementById("golden-group");
 const goldenSelect = document.getElementById("golden-select");
 const goldenLoad = document.getElementById("golden-load");
@@ -88,6 +93,23 @@ function addPairs(list, label, value) {
   list.append(element("dd", "", value));
 }
 
+function weaponSummary(fighter) {
+  if (!Array.isArray(fighter.weapons) || fighter.weapons.length === 0) {
+    return fighter.weapon ?? "nincs";
+  }
+  return fighter.weapons
+    .map((weapon) => {
+      if (weapon.id === fighter.in_hand) {
+        return `${weapon.name} (kézben)`;
+      }
+      if (weapon.count !== null && weapon.count !== undefined) {
+        return `${weapon.name} (${weapon.count} db)`;
+      }
+      return weapon.name;
+    })
+    .join(", ");
+}
+
 function renderSummary() {
   const response = state.response;
   summaryEl.replaceChildren();
@@ -109,9 +131,16 @@ function renderSummary() {
     const card = element("article", "fighter-card");
     card.append(element("h2", "fighter-name", fighter.name));
     const list = element("dl", "fighter-stats");
-    addPairs(list, "Fegyver", fighter.weapon);
+    if (fighter.side !== undefined) {
+      addPairs(list, "Oldal", fighter.side);
+    }
+    addPairs(list, "Fegyver", weaponSummary(fighter));
     addPairs(list, "Páncél", fighter.armor ?? "nincs");
     addPairs(list, "Max Fp / Ép", `${fighter.max_fp} / ${fighter.max_ep}`);
+    if (Array.isArray(fighter.position)) {
+      const facing = fighter.facing === undefined ? "" : ` ${fighter.facing}`;
+      addPairs(list, "Helyzet", `(${fighter.position.join(",")})${facing}`);
+    }
     card.append(list);
     grid.append(card);
   }
@@ -319,10 +348,10 @@ function loadResponse(response) {
   );
 }
 
-async function loadFromSource(seed) {
-  setStatus(`Harc betöltése (seed ${seed})…`, false);
+async function loadFromSource(sceneId, seed) {
+  setStatus(`Harc betöltése (${sceneId}, seed ${seed})…`, false);
   try {
-    loadResponse(await loadFight(seed));
+    loadResponse(await loadFight(sceneId, seed));
   } catch (error) {
     setStatus(`Nem sikerült betölteni a harcot: ${error.message}`, true);
   }
@@ -364,7 +393,7 @@ loadForm.addEventListener("submit", (event) => {
     setStatus("A seed nem negatív egész szám lehet.", true);
     return;
   }
-  loadFromSource(seed);
+  loadFromSource(sceneSelect.value, seed);
 });
 
 goldenLoad.addEventListener("click", () => {
@@ -398,30 +427,67 @@ narrationToggle.addEventListener("change", () => {
   renderRounds();
 });
 
+function isStaticIndex(scenes) {
+  return scenes.some((scene) => Array.isArray(scene.seeds));
+}
+
+function seedRange(scenes) {
+  const seeds = new Set();
+  for (const scene of scenes) {
+    for (const seed of scene.seeds ?? []) {
+      seeds.add(seed);
+    }
+  }
+  return [...seeds].sort((left, right) => left - right);
+}
+
+function renderSceneOptions(scenes, selected) {
+  sceneSelect.replaceChildren();
+  for (const scene of scenes) {
+    const option = element("option", "", scene.name ?? scene.id);
+    option.value = scene.id;
+    sceneSelect.append(option);
+  }
+  if (selected !== null && scenes.some((scene) => scene.id === selected)) {
+    sceneSelect.value = selected;
+  }
+}
+
 async function initialize() {
-  let seeds;
+  let scenes;
   try {
-    seeds = await availableSeeds();
+    scenes = await availableScenes();
   } catch (error) {
     setStatus(error.message, true);
     return;
   }
-  const seedParam = new URLSearchParams(window.location.search).get("seed");
-  if (seeds !== null) {
-    goldenGroup.hidden = true;
+  if (!Array.isArray(scenes) || scenes.length === 0) {
+    setStatus("Nincs elérhető jelenet.", true);
+    return;
+  }
+  const params = new URLSearchParams(window.location.search);
+  const seedParam = params.get("seed");
+  const sceneParam = params.get("scene");
+  const staticMode = isStaticIndex(scenes);
+  renderSceneOptions(scenes, sceneParam ?? scenes[0].id);
+  goldenGroup.hidden = staticMode;
+  if (staticMode) {
+    const seeds = seedRange(scenes);
     if (seeds.length === 0) {
       setStatus("Nincs elérhető seed.", true);
       return;
     }
     seedInput.min = String(Math.min(...seeds));
     seedInput.max = String(Math.max(...seeds));
-    const seed = seedParam === null ? seeds[0] : Number.parseInt(seedParam, 10);
+    const scene = scenes.find((candidate) => candidate.id === sceneSelect.value);
+    const sceneSeeds = Array.isArray(scene?.seeds) && scene.seeds.length > 0 ? scene.seeds : seeds;
+    const seed = seedParam === null ? sceneSeeds[0] : Number.parseInt(seedParam, 10);
     if (!Number.isInteger(seed)) {
       setStatus("A seed nem negatív egész szám lehet.", true);
       return;
     }
     seedInput.value = String(seed);
-    loadFromSource(seed);
+    loadFromSource(sceneSelect.value, seed);
     return;
   }
   if (seedParam !== null) {
@@ -431,7 +497,7 @@ async function initialize() {
       setStatus("A seed nem negatív egész szám lehet.", true);
       return;
     }
-    loadFromSource(seed);
+    loadFromSource(sceneSelect.value, seed);
     return;
   }
   loadGolden(goldenSelect.value);

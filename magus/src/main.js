@@ -1,4 +1,4 @@
-import { availableSeeds, loadFight as fetchFight } from "./fight-source.js";
+import { availableScenes, loadFight as fetchFight } from "./fight-source.js";
 import { createPlayback } from "./playback.js";
 import { loadSheets } from "./sprites.js";
 import { createRenderer } from "./render.js";
@@ -24,10 +24,12 @@ const elements = {
   stepForward: document.getElementById("step-forward"),
   speed: document.getElementById("speed-select"),
   loadForm: document.getElementById("load-form"),
+  scene: document.getElementById("scene-select"),
   seed: document.getElementById("seed-input"),
   download: document.getElementById("download-log"),
 };
 
+let scenes = [];
 let response = null;
 let playback = null;
 let renderer = null;
@@ -135,16 +137,48 @@ function downloadLog() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `harc-seed-${response.seed}.json`;
+  link.download = `harc-${response.scene.id}-seed-${response.seed}.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-async function loadFight(seed) {
+function currentScene() {
+  return scenes.find((scene) => scene.id === elements.scene.value) ?? scenes[0];
+}
+
+function sceneSeeds(scene) {
+  return Array.isArray(scene?.seeds) ? scene.seeds : null;
+}
+
+function fillSceneOptions() {
+  elements.scene.replaceChildren();
+  for (const scene of scenes) {
+    const option = document.createElement("option");
+    option.value = scene.id;
+    option.textContent = scene.name;
+    elements.scene.append(option);
+  }
+}
+
+function applySeedBounds(scene) {
+  const seeds = sceneSeeds(scene);
+  if (seeds === null || seeds.length === 0) {
+    elements.seed.min = "0";
+    elements.seed.removeAttribute("max");
+    elements.seed.value = "1";
+    return;
+  }
+  elements.seed.min = String(Math.min(...seeds));
+  elements.seed.max = String(Math.max(...seeds));
+  const value = Number(elements.seed.value);
+  elements.seed.value = String(seeds.includes(value) ? value : seeds[0]);
+}
+
+async function loadFight(sceneId, seed) {
   pause();
   setStatus("Harc betöltése…");
   try {
-    const data = await fetchFight(seed);
+    const data = await fetchFight(sceneId, seed);
     if (sheets === null) {
       sheets = await loadSheets();
     }
@@ -153,9 +187,10 @@ async function loadFight(seed) {
     renderer = createRenderer(elements.canvas, sheets, response);
     hud = createHud(elements, response);
     lastHudIndex = -2;
+    elements.scene.value = response.scene.id;
     elements.seed.value = String(seed);
     const names = response.fighters.map((fighter) => fighter.name).join(" – ");
-    setStatus(`Seed ${seed}: ${names}`);
+    setStatus(`${response.scene.name} · seed ${seed}: ${names}`);
     drawFrame(1);
   } catch (error) {
     setStatus(error.message, true);
@@ -164,12 +199,23 @@ async function loadFight(seed) {
 
 elements.loadForm.addEventListener("submit", (event) => {
   event.preventDefault();
+  const scene = currentScene();
+  if (scene === undefined) {
+    setStatus("Nincs kiválasztott jelenet.", true);
+    return;
+  }
   const seed = Number(elements.seed.value);
   if (!Number.isInteger(seed) || seed < 0) {
     setStatus("A seed nem negatív egész szám.", true);
     return;
   }
-  loadFight(seed);
+  loadFight(scene.id, seed);
+});
+elements.scene.addEventListener("change", () => {
+  const scene = currentScene();
+  if (scene !== undefined) {
+    applySeedBounds(scene);
+  }
 });
 elements.playToggle.addEventListener("click", togglePlay);
 elements.stepBack.addEventListener("click", stepBack);
@@ -182,23 +228,29 @@ elements.speed.addEventListener("change", () => {
 });
 
 async function start() {
-  let seeds;
   try {
-    seeds = await availableSeeds();
+    scenes = await availableScenes();
   } catch (error) {
     setStatus(error.message, true);
     return;
   }
-  if (seeds !== null) {
-    elements.download.hidden = true;
-  }
-  if (seeds !== null && seeds.length > 0) {
-    elements.seed.min = String(Math.min(...seeds));
-    elements.seed.max = String(Math.max(...seeds));
-    loadFight(seeds[0]);
+  if (!Array.isArray(scenes) || scenes.length === 0) {
+    setStatus("Nincs elérhető jelenet.", true);
     return;
   }
-  loadFight(1);
+  fillSceneOptions();
+  if (scenes.some((scene) => Array.isArray(scene.seeds))) {
+    elements.download.hidden = true;
+  }
+  const first = scenes[0];
+  elements.scene.value = first.id;
+  applySeedBounds(first);
+  const seed = Number(elements.seed.value);
+  if (!Number.isInteger(seed) || seed < 0) {
+    setStatus("A seed nem negatív egész szám.", true);
+    return;
+  }
+  loadFight(first.id, seed);
 }
 
 updatePlayButton();

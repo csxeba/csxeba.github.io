@@ -17,6 +17,8 @@
 <main id="app">
   <section class="load-panel" aria-label="Napló betöltése">
     <form id="load-form" class="load-group" novalidate>
+      <label for="scene-select">Jelenet</label>
+      <select id="scene-select"></select>
       <label for="seed-input">Seed</label>
       <input id="seed-input" type="number" min="0" value="1">
       <button type="submit">Harc betöltése</button>
@@ -24,8 +26,12 @@
     <div id="golden-group" class="load-group">
       <label for="golden-select">Golden napló</label>
       <select id="golden-select">
-        <option value="seed-1.json">seed-1.json</option>
-        <option value="seed-42.json">seed-42.json</option>
+        <option value="duel-seed-1.json">duel · seed 1</option>
+        <option value="duel-seed-42.json">duel · seed 42</option>
+        <option value="ambush-hall-seed-1.json">ambush-hall · seed 1</option>
+        <option value="ambush-hall-seed-42.json">ambush-hall · seed 42</option>
+        <option value="two-on-one-seed-1.json">two-on-one · seed 1</option>
+        <option value="two-on-one-seed-42.json">two-on-one · seed 42</option>
       </select>
       <button id="golden-load" type="button">Betöltés</button>
     </div>

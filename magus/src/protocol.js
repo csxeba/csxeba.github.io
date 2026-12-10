@@ -1,4 +1,4 @@
-export const PROTOCOL_VERSION = "0.2.0";
+export const PROTOCOL_VERSION = "0.3.0";
 
 const ANNOTATIONS = new Set(["$schema", "$id", "$defs", "title", "description"]);
 const SHOWN_ERRORS = 3;
@@ -141,6 +141,16 @@ const KEYWORDS = {
       errors.push(`${path}: túl sok elem`);
     }
   },
+  oneOf(root, schema, value, path, errors) {
+    const matching = schema.oneOf.filter((child) => {
+      const probe = [];
+      check(root, child, value, path, probe);
+      return probe.length === 0;
+    });
+    if (matching.length !== 1) {
+      errors.push(`${path}: nem pontosan egy változatnak felel meg`);
+    }
+  },
   allOf(root, schema, value, path, errors) {
     for (const child of schema.allOf) {
       check(root, child, value, path, errors);
@@ -182,13 +192,9 @@ export function validate(schema, value) {
   return errors;
 }
 
-function majorOf(version) {
-  return version.split(".")[0];
-}
-
 export function checkFightResponse(schema, response) {
   const version = isObject(response) ? response.protocolVersion : undefined;
-  if (typeof version !== "string" || majorOf(version) !== majorOf(PROTOCOL_VERSION)) {
+  if (version !== PROTOCOL_VERSION) {
     const shown = typeof version === "string" ? version : "nincs megadva";
     throw new Error(
       `Nem támogatott protokollverzió: ${shown} (a kliens a ${PROTOCOL_VERSION} verziót ismeri).`,
