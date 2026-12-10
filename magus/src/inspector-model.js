@@ -4,6 +4,7 @@ const SOURCES = {
   turn: "spec 5.2",
   weapon_draw: "könyv 168",
   charge_broken: "könyv 172–173",
+  aim: "könyv 136",
   attack: "könyv 171, 173",
   ranged_attack: "könyv 168, 171, 199",
   hit_location: "könyv 174",
@@ -54,6 +55,14 @@ const BEHAVIOUR_BONUS = {
   unpredictable: 30,
 };
 
+const AIM_LOST_REASONS = {
+  target_down: "a célpont elesett",
+  unusable: "a fegyver nem használható",
+  line_of_sight: "megszakadt a látóvonal",
+  out_of_range: "a célpont lőtávon kívül került",
+  abandoned: "a lövő másik cselekedetet választott",
+};
+
 const CHARGE_BROKEN_REASONS = {
   hold_off: "a feltartó támadás eltalálta",
   hit: "eltalálták",
@@ -61,6 +70,7 @@ const CHARGE_BROKEN_REASONS = {
   target_moved: "a célpont elmozdult, nem érte el",
   path_blocked: "az út elzáródott",
   early_arrival: "egy teljes rohanó szegmens előtt ért oda",
+  abandoned: "a rohamozó másik cselekedetet választott",
 };
 
 const OUTNUMBERED_VE_PENALTY = 5;
@@ -178,6 +188,9 @@ function rangedAttackCalc(data) {
     sum += ` + ${COVER_BONUS} (fedezék)`;
   }
   calc += ` (${sum} = ${data.ve})`;
+  if ((data.aim_bonus ?? 0) > 0) {
+    calc += ` (felkészülés: CÉ +${data.aim_bonus})`;
+  }
   for (const note of stanceNotes(data)) {
     calc += ` (${note})`;
   }
@@ -251,6 +264,14 @@ function turnCalc(data) {
 function weaponDrawCalc(data, weapons) {
   const name = weapons.get(data.weapon) ?? data.weapon;
   return data.initiative_lost ? `${name} (kezdeményezést veszt)` : name;
+}
+
+function aimCalc(data, weapons) {
+  const name = weapons.get(data.weapon) ?? data.weapon;
+  if (!data.kept) {
+    return `${name}: ${AIM_LOST_REASONS[data.reason] ?? data.reason}`;
+  }
+  return `${name}: ${data.rounds}. kör, CÉ +${data.bonus}`;
 }
 
 function chargeBrokenCalc(data) {
@@ -408,6 +429,13 @@ function describe(event, names, weapons) {
         calc: chargeBrokenCalc(data),
         result: "roham megtört",
         badges: ["megtört roham"],
+      };
+    case "aim":
+      return {
+        dice: "",
+        calc: aimCalc(data, weapons),
+        result: data.kept ? "felkészülés" : "felkészülés elveszett",
+        badges: data.kept ? [] : ["elveszett felkészülés"],
       };
     case "attack":
       return {

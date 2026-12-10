@@ -8,6 +8,7 @@ const EVENT_LABELS = {
   turn: "Fordulás",
   weapon_draw: "Fegyverrántás",
   charge_broken: "Roham megtört",
+  aim: "Felkészülés",
   attack: "Támadás",
   hit_location: "Találati hely",
   damage: "Sebzés",

@@ -7,7 +7,7 @@
   "required": ["protocolVersion", "seed", "scene", "fighters", "events", "outcome"],
   "properties": {
     "protocolVersion": {
-      "const": "0.3.0"
+      "const": "0.4.0"
     },
     "seed": {
       "type": "integer"
@@ -181,6 +181,7 @@
             "turn",
             "weapon_draw",
             "charge_broken",
+            "aim",
             "attack",
             "hit_location",
             "damage",
@@ -302,6 +303,23 @@
             "properties": {
               "data": {
                 "$ref": "#/$defs/charge_broken_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "const": "aim"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/aim_data"
               }
             }
           }
@@ -591,7 +609,8 @@
         "target_behavior",
         "cover",
         "line",
-        "range"
+        "range",
+        "aim_bonus"
       ],
       "properties": {
         "roll": {
@@ -666,6 +685,10 @@
         },
         "range": {
           "type": ["integer", "null"]
+        },
+        "aim_bonus": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -732,7 +755,31 @@
       "required": ["reason"],
       "properties": {
         "reason": {
-          "enum": ["hold_off", "hit", "target_down", "target_moved", "path_blocked", "early_arrival"]
+          "enum": ["hold_off", "hit", "target_down", "target_moved", "path_blocked", "early_arrival", "abandoned"]
+        }
+      }
+    },
+    "aim_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["weapon", "rounds", "bonus", "kept", "reason"],
+      "properties": {
+        "weapon": {
+          "type": "string"
+        },
+        "rounds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bonus": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kept": {
+          "type": "boolean"
+        },
+        "reason": {
+          "enum": ["target_down", "unusable", "line_of_sight", "out_of_range", "abandoned", null]
         }
       }
     },

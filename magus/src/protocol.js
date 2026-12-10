@@ -1,4 +1,4 @@
-export const PROTOCOL_VERSION = "0.3.0";
+export const PROTOCOL_VERSION = "0.4.0";
 
 const ANNOTATIONS = new Set(["$schema", "$id", "$defs", "title", "description"]);
 const SHOWN_ERRORS = 3;
