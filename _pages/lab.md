@@ -18,7 +18,7 @@ description: Games built with AI agents and open-source ML projects.
 </section>
 
 <section id="ml-projects" class="lab-section">
-  <h2>ML open source</h2>
+  <h2>ML open source - click for a demo</h2>
   <div class="lab-grid">
     {% for p in site.data.lab.projects %}
     {% include project-card.html project=p %}
