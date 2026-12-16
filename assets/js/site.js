@@ -1,9 +1,7 @@
-// Feature-detect native Popover API and load polyfill only when missing
 if (!Object.hasOwn(HTMLElement.prototype, "popover")) {
   import("https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js");
 }
 
-// Two-state color-scheme toggle synced with <meta name="color-scheme">
 (function initThemeToggle() {
   const meta = document.querySelector('meta[name="color-scheme"]');
   const toggleBtn = document.getElementById("theme-toggle");
@@ -51,7 +49,6 @@ if (!Object.hasOwn(HTMLElement.prototype, "popover")) {
   });
 })();
 
-// Responsive single-tree site navigation (inline when fits, popover when narrow)
 (function initResponsiveNav() {
   const header = document.querySelector(".site-header");
   const inner = header?.querySelector(".header-inner");

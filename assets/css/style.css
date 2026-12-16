@@ -1,12 +1,7 @@
-/* ==========================================================================
-   Design System — Csaba Gór Personal Site
-   Refined Editorial & Research-Lab Minimalism
-   ========================================================================== */
 
 :root {
   color-scheme: light dark;
 
-  /* Raw Light Tokens */
   --bg-light: #fafaf9;
   --surface-light: #ffffff;
   --surface-subtle-light: #f5f5f4;
@@ -25,7 +20,6 @@
   --scrollbar-track-light: #f5f5f4;
   --scrollbar-thumb-light: #a8a29e;
 
-  /* Raw Dark Tokens */
   --bg-dark: #0c0e12;
   --surface-dark: #14171f;
   --surface-subtle-dark: #1a1e28;
@@ -44,7 +38,6 @@
   --scrollbar-track-dark: #14171f;
   --scrollbar-thumb-dark: #475569;
 
-  /* Default (Light) fallback for browsers without light-dark() */
   --bg: var(--bg-light);
   --surface: var(--surface-light);
   --surface-subtle: var(--surface-subtle-light);
@@ -63,12 +56,10 @@
   --scrollbar-track: var(--scrollbar-track-light);
   --scrollbar-thumb: var(--scrollbar-thumb-light);
 
-  /* Typography */
   --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Layout */
   --container-max: 60rem;
   --prose-max: 44rem;
   --radius-sm: 6px;
@@ -80,7 +71,6 @@
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
-/* Reflect <meta name="color-scheme"> override back to CSS :root */
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {
   color-scheme: dark;
 }
@@ -89,7 +79,6 @@
   color-scheme: light;
 }
 
-/* Fallback for browsers without light-dark() */
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: var(--bg-dark);
@@ -112,7 +101,6 @@
   }
 }
 
-/* Modern light-dark() tokens that automatically track color-scheme */
 @supports (color: light-dark(white, black)) {
   :root {
     --bg: light-dark(var(--bg-light), var(--bg-dark));
@@ -133,14 +121,12 @@
   }
 }
 
-/* Cross-document MPA view transitions */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
     navigation: auto;
   }
 }
 
-/* Base Reset */
 *,
 *::before,
 *::after {
@@ -203,7 +189,6 @@ img {
   display: block;
 }
 
-/* Accessibility Helpers */
 .sr-only {
   position: absolute;
   inline-size: 1px;
@@ -233,7 +218,6 @@ img {
   inset-block-start: 1rem;
 }
 
-/* Container */
 .container {
   inline-size: min(100% - 2.5rem, var(--container-max));
   margin-inline: auto;
@@ -243,9 +227,6 @@ img {
   flex: 1 0 auto;
 }
 
-/* ==========================================================================
-   Header & Responsive Single-Tree Navigation
-   ========================================================================== */
 
 .site-header {
   position: sticky;
@@ -332,7 +313,6 @@ img {
   background: var(--surface-subtle);
 }
 
-/* Narrow Popover Menu */
 @supports not selector(:popover-open) {
   [popover]:not(.\:popover-open) {
     display: none;
@@ -389,7 +369,6 @@ img {
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
-/* Wide Inline Navigation */
 .site-header.is-wide .menu-button {
   display: none;
 }
@@ -424,7 +403,6 @@ img {
   border-radius: var(--radius-sm) var(--radius-sm) 2px 2px;
 }
 
-/* Theme Toggle Button (CSS-driven state visibility) */
 .theme-toggle {
   display: inline-grid;
   place-items: center;
@@ -451,12 +429,10 @@ img {
   justify-content: center;
 }
 
-/* Light is active -> show "Switch to dark" option, hide "Switch to light" */
 .theme-option-light {
   display: none;
 }
 
-/* System dark (when not pinned to light) -> show "Switch to light" */
 @media (prefers-color-scheme: dark) {
   :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-option-dark {
     display: none;
@@ -466,7 +442,6 @@ img {
   }
 }
 
-/* Pinned dark -> show "Switch to light" */
 :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-option-dark {
   display: none;
 }
@@ -474,9 +449,6 @@ img {
   display: inline-flex;
 }
 
-/* ==========================================================================
-   Hero Section (Home)
-   ========================================================================== */
 
 .hero {
   padding-block: clamp(3rem, 7vw, 5.25rem) clamp(2.5rem, 5vw, 3.75rem);
@@ -601,9 +573,6 @@ img {
   color: var(--accent);
 }
 
-/* ==========================================================================
-   Home Sections
-   ========================================================================== */
 
 .home-section {
   padding-block: clamp(2.5rem, 5vw, 3.75rem);
@@ -640,7 +609,6 @@ img {
   text-decoration: underline;
 }
 
-/* Interest / Focus Pills */
 .pill-row {
   display: flex;
   flex-wrap: wrap;
@@ -664,7 +632,6 @@ img {
   font-size: 0.78rem;
 }
 
-/* Highlights Grid */
 .highlights-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
@@ -735,9 +702,6 @@ img {
   color: var(--accent);
 }
 
-/* ==========================================================================
-   Projects Grid (Home & /projects/)
-   ========================================================================== */
 
 .projects-grid {
   display: grid;
@@ -812,9 +776,6 @@ img {
   margin-block-start: 0.25rem;
 }
 
-/* ==========================================================================
-   Page Header & Generic Container
-   ========================================================================== */
 
 .page-container {
   padding-block: clamp(2.5rem, 5vw, 3.75rem) clamp(3.5rem, 6vw, 5rem);
@@ -839,9 +800,6 @@ img {
   color: var(--text-muted);
 }
 
-/* ==========================================================================
-   CV Page Layout
-   ========================================================================== */
 
 .cv-intro {
   display: flex;
@@ -904,7 +862,6 @@ img {
   border-block-end: 1px solid var(--border);
 }
 
-/* Experience Timeline */
 .timeline {
   display: grid;
   gap: 1.75rem;
@@ -970,7 +927,6 @@ img {
   gap: 0.45rem;
 }
 
-/* Technical Skills Grid */
 .skills-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
@@ -1017,7 +973,6 @@ img {
   background: var(--accent);
 }
 
-/* Strengths */
 .strengths-group {
   display: grid;
   gap: 1.15rem;
@@ -1030,7 +985,6 @@ img {
   margin-block: 0 0.5rem;
 }
 
-/* Education & Certifications Grid */
 .edu-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
@@ -1073,9 +1027,6 @@ img {
   margin: 0;
 }
 
-/* ==========================================================================
-   Blog Index & Post Cards
-   ========================================================================== */
 
 .post-list {
   list-style: none;
@@ -1159,9 +1110,6 @@ img {
   color: var(--text-muted);
 }
 
-/* ==========================================================================
-   Blog Post Article (Prose)
-   ========================================================================== */
 
 .post-container {
   max-inline-size: var(--prose-max);
@@ -1295,7 +1243,6 @@ img {
   font-size: inherit;
 }
 
-/* Rouge Syntax Highlighting (Dark Code Surface) */
 .highlight .c, .highlight .c1, .highlight .cm { color: #64748b; font-style: italic; }
 .highlight .k, .highlight .kd, .highlight .kn, .highlight .kp, .highlight .kr, .highlight .kt { color: #c084fc; }
 .highlight .s, .highlight .s1, .highlight .s2, .highlight .sb, .highlight .sd { color: #34d399; }
@@ -1349,9 +1296,6 @@ img {
   color: var(--text);
 }
 
-/* ==========================================================================
-   Footer
-   ========================================================================== */
 
 .site-footer {
   border-block-start: 1px solid var(--border);
@@ -1395,9 +1339,6 @@ img {
   color: var(--accent);
 }
 
-/* ==========================================================================
-   Forced Colors & Reduced Motion
-   ========================================================================== */
 
 @media (forced-colors: active) {
   .site-menu a[aria-current="page"] {

@@ -28,7 +28,6 @@
 body { background: var(--bg); color: var(--fg); font-family: var(--f-body); line-height: 1.45; padding-bottom: 118px; }
 main { max-width: 780px; margin: 0 auto; padding: 6vh 20px 4vh; display: flex; flex-direction: column; gap: 22px; }
 
-/* hero */
 .hero { display: grid; gap: 14px; margin-bottom: 8px; }
 .kicker { font-family: var(--f-mono); color: var(--muted); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
 h1 { font-family: var(--f-display); font-weight: 700; font-size: clamp(38px, 7vw, 68px); line-height: .92; }
@@ -44,12 +43,10 @@ h1 em { font-style: normal; color: var(--accent); }
 .card header .meta { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 4px 8px; }
 .moveon { display: flex; gap: 10px; justify-content: flex-end; align-items: baseline; margin-top: -10px; }
 .welcome { font-family: var(--f-mono); font-size: 13px; color: var(--ok); }
-/* "Not you?" escape on a shared machine: ≥44px target, accent is ≥4.5:1 on --bg in both themes. */
 .welcome .fresh { font: inherit; color: var(--accent); background: none; border: none; cursor: pointer; text-decoration: underline; padding: 0 4px; min-height: 44px; display: inline-flex; align-items: center; vertical-align: middle; }
 .welcome .fresh:hover { text-decoration-thickness: 2px; }
 .welcome .fresh:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* cards */
 .card { background: var(--surface); border: 1px solid var(--line); border-top: 6px solid var(--k, var(--c1)); border-radius: 14px; padding: 22px 22px 18px; display: grid; gap: 20px; animation: rise .45s ease both; }
 .card header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
 .card h2 { font-family: var(--f-display); font-size: clamp(22px, 3.4vw, 30px); line-height: 1; white-space: nowrap; }
@@ -61,7 +58,6 @@ h1 em { font-style: normal; color: var(--accent); }
 .q > label, .q > .qt { font-weight: 600; font-size: 16px; }
 .q .hint { font-family: var(--f-mono); font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 6px; }
 .opts { display: flex; flex-wrap: wrap; gap: 7px; }
-/* Every tap target is at least 44px tall (F17). */
 .opt { font: inherit; font-size: 14.5px; min-height: 44px; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); cursor: pointer; transition: all .18s; display: inline-flex; align-items: center; }
 .opt:hover { border-color: var(--k, var(--c1)); transform: translateY(-1px); }
 .opt[aria-pressed="true"], .opt[aria-checked="true"] { background: var(--k, var(--c1)); border-color: var(--k, var(--c1)); color: var(--surface); font-weight: 600; }
@@ -69,18 +65,15 @@ h1 em { font-style: normal; color: var(--accent); }
 .opt:focus-visible { outline: 2px solid var(--k, var(--c1)); outline-offset: 2px; }
 .opts.scale { display: grid; grid-template-columns: repeat(var(--n), 1fr); }
 .opts.scale .opt { text-align: center; justify-content: center; padding: 9px 4px; font-size: 13.5px; }
-/* Below 560px a long (or 4+ option) ordinal scale is one full-width column, in answer order (F9). */
 @media (max-width: 560px) {
   .opts.scale:not(.compact) { grid-template-columns: 1fr; }
   .opts.scale:not(.compact) .opt { justify-content: flex-start; text-align: left; padding: 10px 14px; font-size: 14.5px; }
-  /* A short ≤3-option scale fits one row of equal columns; labels wrap, targets stay ≥44px (D13). */
   .opts.scale.compact .opt { justify-content: center; text-align: center; padding: 9px 4px; font-size: 13.5px; }
 }
 
 .skip { justify-self: start; font-family: var(--f-mono); font-size: 12px; color: var(--muted); background: none; border: none; cursor: pointer; text-decoration: underline dotted; padding: 0 6px; min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; }
 .moveon .skip { margin-block: -12px; }
 
-/* final box */
 .final { --k: var(--accent); }
 textarea { font: inherit; font-size: 15px; width: 100%; min-height: 140px; resize: vertical; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); }
 textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -91,7 +84,6 @@ textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .chip.emo { font-size: 17px; min-width: 44px; padding: 2px 8px; border-style: solid; border-color: transparent; justify-content: center; }
 .send { font-family: var(--f-display); font-weight: 700; font-size: 20px; padding: 12px 26px; border-radius: 12px; border: none; cursor: pointer; color: var(--send-fg); background: linear-gradient(90deg, var(--c1), var(--c4), var(--c3)); justify-self: start; transition: transform .15s; }
 .send:hover { transform: translateY(-2px); }
-/* Until every revealed stage is done the send action is quiet; --fg on --surface is ≥4.5:1 in both themes. */
 .send.secondary { font-family: var(--f-body); font-weight: 500; font-size: 14.5px; padding: 8px 13px; border-radius: 10px; background: transparent; border: 1px solid var(--line); color: var(--fg); min-height: 44px; display: inline-flex; align-items: center; }
 .send.secondary:hover { transform: none; border-color: var(--accent); }
 .note { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
@@ -101,7 +93,6 @@ textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .thanks p { color: var(--muted); }
 .thanks a { color: var(--accent); }
 
-/* footer progress */
 footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 20px 14px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(6px); border-top: 1px solid var(--line); }
 footer .in { max-width: 780px; margin: 0 auto; display: grid; gap: 7px; font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
 footer .row { display: flex; justify-content: space-between; gap: 10px; }
@@ -109,10 +100,8 @@ footer .row { display: flex; justify-content: space-between; gap: 10px; }
 .track i { flex: 1; border-radius: 3px; background: var(--surface-2); transition: background .3s; }
 .track i.d { background: var(--ok); }
 .track i.c { background: var(--accent); }
-/* A skipped stage is done but was declined: muted hatch, not the solid "done" green. */
 .track i.s { background: repeating-linear-gradient(-45deg, var(--surface-2) 0 3px, var(--muted) 3px 4px); }
 
-/* phones: compact hero, one-line pills, tighter footer — the first question clears the fold (F18) */
 @media (max-width: 560px) {
   body { padding-bottom: 104px; }
   main { padding: 16px 16px 3vh; gap: 16px; }
@@ -129,7 +118,6 @@ footer .row { display: flex; justify-content: space-between; gap: 10px; }
   footer .in { gap: 3px; }
 }
 
-/* Honour reduced-motion: no entrance animation, no transitions, no smooth scrolling (F21). */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   html { scroll-behavior: auto; }
@@ -165,25 +153,17 @@ footer .row { display: flex; justify-content: space-between; gap: 10px; }
 const CFG = window.SURVEY_CONFIG || {};
 const LS = 'survey:' + (CFG.SURVEY_ID || 'default');
 
-/* ---------------- questions ---------------- */
-// Structure lives here; all workshop-specific wording (section/stage titles,
-// question texts, hints, option lists) lives in questions.js.
 const QDATA = window.SURVEY_QUESTIONS || {};
 const SEC_INFO = QDATA.sections || {};
 const Q_INFO = QDATA.questions || {};
 const STAGE_INFO = QDATA.stages || {};
 
 const has = (a, k, v) => Array.isArray(a[k]) && a[k].includes(v);
-// 'AI agents' replaced the old work/personal split; the old values still count for returning visitors.
 const usesAgents = a => ['AI agents', 'AI agents at work', 'AI agents in personal projects'].some(v => has(a, 'prior', v));
 
-// "Prefer not to say" is stored as `na` (new column value) without changing any existing value.
-// Options may be plain strings (label == stored value) or { label, value } pairs.
 const oLabel = o => (o && typeof o === 'object') ? o.label : o;
 const oValue = o => (o && typeof o === 'object') ? o.value : o;
 
-// Skeleton + content merge: ids, order and behaviour are fixed here, while each
-// section/question object is completed by its entry in questions.js.
 const defSec = (id, struct = {}) => Object.assign({ id }, struct, SEC_INFO[id] || {});
 const defQ = (id, struct = {}) => Object.assign({ id }, struct, Q_INFO[id] || {});
 
@@ -193,7 +173,6 @@ const SECTIONS = [
     defQ('seniority', { scale: true }),
     defQ('lead'),
     defQ('prior', { multi: true, excl: 'Nothing really' }),
-    // Each day option says how many questions it adds (counted from its stage, so it stays right).
     defQ('attended', { multi: true, optNote: v => {
       const st = STAGES.find(x => x.title === v);
       const n = st ? st.sections.reduce((t, id) => t + SEC[id].qs.length, 0) : 0;
@@ -224,7 +203,6 @@ const SECTIONS = [
     defQ('d2_demo2_use', { scale: true }),
   ]}),
   defSec('ahead', { k: 'var(--accent)', show: a => (a.attended || []).length > 0, qs: [
-    // phrasing depends on prior experience
     defQ('intent_work', { show: a => !usesAgents(a), scale: true }),
     defQ('intent_life', { show: a => !usesAgents(a), scale: true }),
     defQ('intent_more', { show: usesAgents, scale: true }),
@@ -234,9 +212,6 @@ const SECTIONS = [
   ]}),
 ];
 
-/* ---------------- stages ---------------- */
-// The page unfolds by topic: general block → Day 1 → Day 2 → wrap-up.
-// Attended days show directly (no re-asking gate); each can be skipped from its header.
 const defStage = (id, struct = {}) => Object.assign({ id, title: STAGE_INFO[id] }, struct);
 const STAGES = [
   defStage('general', { sections: ['you', 'presenter'] }),
@@ -246,7 +221,6 @@ const STAGES = [
 ];
 const SEC = Object.fromEntries(SECTIONS.map(s => [s.id, s]));
 
-/* ---------------- state ---------------- */
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'r' + Math.random().toString(36).slice(2) + Date.now().toString(36));
 let S;
 try { S = JSON.parse(localStorage.getItem(LS)); } catch {}
@@ -261,24 +235,21 @@ const visQs = sec => sec.qs.filter(q => !q.show || q.show(A()));
 const answered = q => q.multi ? (A()[q.id] || []).length > 0 : A()[q.id] != null;
 const secDone = sec => visQs(sec).every(answered);
 const visStages = () => STAGES.filter(st => !st.show || st.show(A()));
-const stageOpen = st => S.choice[st.id] !== 'no';                        // its questions are showing (attended days open directly)
+const stageOpen = st => S.choice[st.id] !== 'no';
 const stageDone = st => S.choice[st.id] === 'no' || S.pass.includes(st.id) || (stageOpen(st) && st.sections.every(id => secDone(SEC[id])));
 const activeSections = () => visStages().filter(stageOpen).flatMap(st => st.sections.map(id => SEC[id]));
 const declined = () => visStages().filter(st => S.choice[st.id] === 'no').map(st => st.id);
 
-/* ---------------- render ---------------- */
 const $sections = document.getElementById('sections');
 const el = (t, p = {}, ...kids) => { const e = Object.assign(document.createElement(t), p); kids.forEach(k => k != null && e.append(k)); return e; };
 const rendered = new Set();
 let shownStages = 0;
-let firstRender = true;   // restoring saved state: skip the entrance animation on load
-let focusReq = null;   // where focus should go after the next render (option / stage)
+let firstRender = true;
+let focusReq = null;
 
-// Reduced motion: jump instead of gliding, in step with the CSS media query (F21).
 const reduceMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 const scrollBehavior = () => reduceMotion() ? 'auto' : 'smooth';
 
-// Identify the control that had focus before a re-render, so it can be found again.
 function activeOption() {
   const a = document.activeElement;
   return a && a.dataset && a.dataset.qid != null ? { kind: 'option', qid: a.dataset.qid, val: a.dataset.val } : null;
@@ -295,7 +266,6 @@ function resolveFocus(req) {
 }
 
 function revealed() {
-  // reveal stages up to and including the first unfinished one
   const out = [];
   for (const st of visStages()) { out.push(st); if (!stageDone(st)) break; }
   return out;
@@ -315,8 +285,6 @@ function render() {
   $sections.append(renderFinal(allDone));
   if (S.status === 'final' && S.showThanks) $sections.append(renderThanks());
   renderFooter(stages);
-  // A newly revealed stage announces itself (focus its heading); otherwise put focus
-  // back on the control the user just activated. innerHTML='' drops it to <body>.
   if (firstNew && shownStages) {
     const head = firstNew.matches('h2') ? firstNew : firstNew.querySelector('h2');
     head && head.focus({ preventScroll: true });
@@ -334,7 +302,6 @@ function renderStage(st) {
   const nodes = [];
   if (st.skip && S.choice[st.id] === 'no') nodes.push(renderSkipped(st));
   else if (stageOpen(st)) st.sections.forEach(id => { const n = renderSection(SEC[id], st); n.dataset.stage = st.id; nodes.push(n); });
-  // let people move on without answering everything
   if (stageOpen(st) && !stageDone(st)) {
     const left = st.sections.flatMap(id => visQs(SEC[id])).filter(q => !answered(q)).length;
     const blocking = st.id === 'general' && !(A().attended || []).length;
@@ -345,8 +312,6 @@ function renderStage(st) {
   return nodes;
 }
 
-// A skipped day leaves a compact marker so the decision can be reversed
-// without bringing back the old "Continue with Day N?" gate.
 function renderSkipped(st) {
   const card = el('section', { className: 'card stub' });
   card.dataset.stage = st.id;
@@ -372,8 +337,6 @@ function renderSection(s, st) {
   const n = qs.filter(answered).length;
   const meta = el('span', { className: 'meta' });
   meta.append(el('small', { textContent: done ? '✓ done' : `${n}/${qs.length} · ${s.note}` }));
-  // Attended days are shown directly; skipping is reversible from the stub header.
-  // Available even after answers exist, so a started/answered day can still be backed out.
   if (st && st.skip && S.choice[st.id] !== 'no') meta.append(el('button', { className: 'skip', type: 'button', textContent: `Skip ${st.title}`, onclick: () => {
     S.choice[st.id] = 'no'; focusReq = { kind: 'stage', id: st.id }; change();
   } }));
@@ -389,15 +352,13 @@ function renderQ(q, animate) {
   const title = el('div', { className: 'qt', id: labelId, textContent: q.q });
   if (q.hint) title.append(el('span', { className: 'hint', textContent: q.hint }));
   const opts = el('div', { className: 'opts' + (q.scale ? ' scale' : '') });
-  // A single-choice question is a radiogroup named by its text; multi-select is a group of toggles.
   opts.setAttribute('role', q.multi ? 'group' : 'radiogroup');
   opts.setAttribute('aria-labelledby', labelId);
   if (q.scale) opts.style.setProperty('--n', q.o.length);
-  // Short scales (≤3 options, each label ≤14 chars) stay on one row of columns on phones (D13).
   if (q.scale && q.o.length <= 3 && q.o.every(o => String(oLabel(o)).trim().length <= 14)) opts.classList.add('compact');
   const cur = A()[q.id];
   const vals = q.o.map(oValue);
-  const tabStop = !q.multi && vals.indexOf(cur) >= 0 ? vals.indexOf(cur) : 0;   // roving tabindex
+  const tabStop = !q.multi && vals.indexOf(cur) >= 0 ? vals.indexOf(cur) : 0;
   q.o.forEach((o, i) => {
     const v = oValue(o);
     const on = q.multi ? (cur || []).includes(v) : cur === v;
@@ -418,7 +379,6 @@ function renderQ(q, animate) {
   return box;
 }
 
-// Arrow keys move between radios (and select), as expected of a radiogroup.
 function arrowSelect(e, opts, q) {
   const forward = e.key === 'ArrowRight' || e.key === 'ArrowDown';
   const back = e.key === 'ArrowLeft' || e.key === 'ArrowUp';
@@ -441,7 +401,7 @@ function pick(q, o) {
     if (v.includes(o)) v = v.filter(x => x !== o);
     else v = o === q.excl ? [o] : [...v.filter(x => x !== q.excl), o];
     a[q.id] = v;
-  } else a[q.id] = o;   // radios never toggle off: a second activation keeps the choice (D4)
+  } else a[q.id] = o;
   if (a[q.id] == null || (Array.isArray(a[q.id]) && !a[q.id].length)) delete a[q.id];
   focusReq = { kind: 'option', qid: q.id, val: o };
   change();
@@ -460,7 +420,6 @@ function renderFinal(allDone) {
   CHIPS.forEach(c => chips.append(el('button', { className: 'chip', type: 'button', textContent: '+ ' + c.replace(': ', ''), onclick: () => insert(c) })));
   EMOJI.forEach(e => chips.append(el('button', { className: 'chip emo', type: 'button', textContent: e, onclick: () => insert(e) })));
   const label = S.status === 'final' ? 'Update my answers' : allDone ? 'Send feedback' : 'Send what I have so far';
-  // The loud gradient primary is reserved for a finished survey; early send stays quiet.
   const send = el('button', { className: 'send' + (allDone ? '' : ' secondary'), type: 'button', textContent: label, onclick: submit });
   card.append(chips, ta, send,
     el('div', { className: 'note', textContent: 'Answers autosave as you go. A random ID in this browser lets you come back and edit, nothing ties it to you.' }));
@@ -470,8 +429,6 @@ function renderFinal(allDone) {
 function renderThanks() {
   const ok = S.lastResult === 'ok';
   const none = S.lastResult === 'no-endpoint';
-  // A response sent by an older version of the page has no recorded outcome.
-  // That is "unknown", not a failure: stay neutral and establish a real result quietly.
   const unknown = S.lastResult == null;
   return el('section', { className: 'card thanks' + (ok || unknown ? '' : ' warn') },
     el('header', {}, el('h2', { textContent: ok ? 'Thank you! 🙌' : 'Thanks', tabIndex: -1 }),
@@ -483,12 +440,9 @@ function renderThanks() {
         : none
           ? 'This page has no endpoint configured, so your answers are saved in this browser only. You can come back any time to edit them.'
           : 'Not sent yet — your answers are saved in this browser. Check your connection and try again.' }),
-    // Only a real network failure can be retried; "no endpoint" is a local-only setup.
     S.lastResult === 'offline' ? el('button', { className: 'send' + (visStages().every(stageDone) ? '' : ' secondary'), type: 'button', textContent: 'Retry send', onclick: submit }) : null);
 }
 
-// Until "which days did you attend" is answered the reachable set is unknown, so count
-// all four stages (General, Day 1, Day 2, Looking ahead); afterwards count what is shown (D5).
 const footerStages = () => (A().attended || []).length ? visStages() : STAGES;
 
 function renderFooter(out) {
@@ -501,14 +455,12 @@ function renderFooter(out) {
   });
   const cur = out.find(st => !stageDone(st));
   const where = document.getElementById('where');
-  // Name the current step out of the whole survey, so the 4 segments are not a guessing game.
   where.textContent = cur
     ? `Step ${stages.indexOf(cur) + 1} of ${stages.length} · ${cur.title}`
     : S.status === 'final' ? (S.lastResult === 'ok' ? 'sent ✓' : S.lastResult == null ? 'saved earlier' : 'not sent yet')
     : 'all done · hit send';
 }
 
-/* ---------------- saving ---------------- */
 function payload() {
   const answers = {};
   for (const s of activeSections()) for (const q of visQs(s)) if (answered(q)) answers[q.id] = A()[q.id];
@@ -517,24 +469,17 @@ function payload() {
   return { kind: 'response', survey: CFG.SURVEY_ID, id: S.id, status: S.status, answers };
 }
 const $saved = document.getElementById('saved');
-// Footer text derives from persisted state, so a returning visitor never sees
-// "sent ✓" next to a stale "not saved yet".
 function savedText() {
   if (S.lastResult === 'ok' && S.lastSave) return 'saved ✓ ' + new Date(S.lastSave).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   if (S.lastResult === 'no-endpoint') return 'saved in this browser only';
   if (S.lastResult === 'offline') return 'not sent · saved in this browser';
-  // Legacy final state: it was sent once, but that outcome is unknown now.
   if (S.status === 'final') return 'saved earlier';
   return 'not saved yet';
 }
 let t = null;
-// The live region only announces real outcomes (saved / not sent), and only when the
-// text actually changes — not on every keystroke while typing.
 function setSaved(text) { if ($saved.textContent !== text) $saved.textContent = text; }
 function queueSave() { clearTimeout(t); t = setTimeout(save, 2500); }
 async function save() {
-  // t is the pending-change marker pagehide looks at. Capture it so a newer queued
-  // save (or a cleared state) is not clobbered when this one settles, then clear it.
   const myTimer = t;
   clearTimeout(t);
   const myId = S.id;
@@ -547,14 +492,10 @@ async function save() {
       result = 'ok';
     } catch { result = 'offline'; }
   }
-  // If the answers were cleared while this request was in flight, don't stamp the
-  // old outcome (or time) onto the fresh response.
   if (S.id !== myId) { if (t === myTimer) t = null; return result; }
   if (result === 'ok') S.lastSave = Date.now();
   S.lastResult = result; persist(); setSaved(savedText());
-  if (t === myTimer) t = null;   // this change is saved; nothing left for pagehide to beacon
-  // If the thanks card is on screen, keep its copy in step with this latest outcome
-  // without re-rendering the form (which would steal focus from the textarea).
+  if (t === myTimer) t = null;
   if (S.status === 'final' && S.showThanks) {
     const oldThanks = document.querySelector('.thanks');
     if (oldThanks) { oldThanks.replaceWith(renderThanks()); renderFooter(revealed()); }
@@ -567,22 +508,18 @@ function change() { persist(); render(); queueSave(); }
 async function submit() {
   S.status = 'final'; S.showThanks = true; persist();
   document.querySelectorAll('.send').forEach(b => { b.disabled = true; b.textContent = 'Sending…'; });
-  // no-cors fetch: resolving without throwing is the only success signal.
   try { await save(); }
   finally {
-    render();  // thanks copy depends on the outcome, so render only after it is known
+    render();
     const head = document.querySelector('.thanks h2');
-    head && head.focus({ preventScroll: true });   // completion lands somewhere for keyboard users
+    head && head.focus({ preventScroll: true });
     document.querySelector('.thanks')?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
   }
 }
 
-// Wipe this browser's answers and start over under a new random ID.
-// Destructive, so confirm first. Kept as a named function: the welcome-back
-// "Not you? Start fresh" path reuses it.
 function startFresh() {
   if (!confirm('Clear all your answers? They will be deleted from this browser and the survey will start over with a new anonymous ID.')) return;
-  clearTimeout(t); t = null;   // drop any pending autosave so pagehide cannot beacon an empty row
+  clearTimeout(t); t = null;
   try { localStorage.removeItem(LS); } catch {}
   S = { id: uid(), a: {}, choice: {}, pass: [], status: 'draft' };
   persist();
@@ -593,7 +530,6 @@ function startFresh() {
   if (welcome) welcome.hidden = true;
   setSaved(savedText());
   render();
-  // Land on the first question so keyboard users are not stranded in the footer.
   const head = $sections.querySelector('h2');
   if (head) head.focus({ preventScroll: true });
   window.scrollTo({ top: 0, behavior: scrollBehavior() });
@@ -603,10 +539,7 @@ if (returning) document.getElementById('welcome').hidden = false;
 setSaved(savedText());
 render();
 document.getElementById('clear').addEventListener('click', startFresh);
-// The welcome-back line offers a way out for the next person on a shared machine.
 document.getElementById('fresh').addEventListener('click', startFresh);
-// A legacy "sent" response has no recorded outcome. Rather than show a false
-// "not sent yet", ask once quietly so the real result replaces the neutral copy.
 if (S.status === 'final' && S.lastResult == null) save();
 </script>
 </body>

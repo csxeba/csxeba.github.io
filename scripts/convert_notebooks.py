@@ -30,7 +30,6 @@ def process_notebook(notebook_path):
     date_str = datetime.now().strftime("%Y-%m-%d")
     title_str = os.path.splitext(os.path.basename(notebook_path))[0].replace('_', ' ').title()
 
-    # Check if first cell contains YAML frontmatter
     if first_cell.get('cell_type') == 'markdown':
         source_text = "".join(first_cell.get('source', []))
         if source_text.strip().startswith('---'):
@@ -39,7 +38,6 @@ def process_notebook(notebook_path):
                 frontmatter = f"---\n{parts[1].strip()}\n---"
                 start_cell_idx = 1
                 
-                # Parse date and title from frontmatter if available
                 for line in parts[1].splitlines():
                     if line.startswith('date:'):
                         d_match = re.search(r'(\d{4}-\d{2}-\d{2})', line)
@@ -78,7 +76,6 @@ def process_notebook(notebook_path):
                 markdown_lines.append("```")
                 markdown_lines.append("")
 
-            # Process outputs for inline images
             outputs = cell.get('outputs', [])
             for out in outputs:
                 data = out.get('data', {})
