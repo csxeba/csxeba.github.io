@@ -1,7 +1,7 @@
 const MIN_LAYERS = 1;
 const MAX_LAYERS = 3;
 const MIN_NEURONS = 1;
-const MAX_NEURONS = 5;
+const MAX_NEURONS = 10;
 
 const X_MIN = -10;
 const X_MAX = 10;
@@ -15,7 +15,7 @@ const Y_TICKS = [-1, 0, 1];
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 const state = {
-  layers: [5, 5, 5],
+  layers: [10, 10],
   dropout: 0.10,
   lr: 0.010,
   isReady: false,
@@ -186,7 +186,7 @@ function renderArchitectureDiagram() {
         hiddenIndex: col.hiddenIndex,
       });
     }
-    return { col, cx, nodes };
+    return { col, cx, nodes, stepY };
   });
 
   const fragment = document.createDocumentFragment();
@@ -235,11 +235,12 @@ function renderArchitectureDiagram() {
       if (isHidden) classes.push("bf-node-hidden");
       if (isActive) classes.push("is-active");
 
+      const hiddenR = Math.min(11.5, Math.max(5.5, pos.stepY * 0.38));
       nodeGroup.append(
         createSvgElement("circle", {
           cx: node.x.toFixed(1),
           cy: node.y.toFixed(1),
-          r: isHidden ? 11.5 : 13.5,
+          r: isHidden ? hiddenR.toFixed(1) : 13.5,
           class: classes.join(" "),
         })
       );
