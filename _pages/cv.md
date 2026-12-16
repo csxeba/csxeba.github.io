@@ -81,7 +81,7 @@ description: Curriculum Vitae of Csaba Gór — Senior Machine Learning Engineer
 
       <article class="project-card">
         <div class="project-card-head">
-          <h3><a href="https://github.com/csxeba/evolute" target="_blank" rel="noopener">Evolute</a></h3>
+          <h3><a href="/lab/evolute/">Evolute</a></h3>
           <span class="project-repo-slug">csxeba/evolute</span>
         </div>
         <p>Highly flexible and simple to use evolutionary algorithm toolbox with an emphasis on Neuroevolution usecases.</p>

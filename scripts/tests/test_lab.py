@@ -60,7 +60,7 @@ class TestLab(unittest.TestCase):
             hrefs,
             [
                 "/lab/brainforge/",
-                "https://github.com/csxeba/evolute",
+                "/lab/evolute/",
                 "https://github.com/csxeba/trickster",
             ],
         )

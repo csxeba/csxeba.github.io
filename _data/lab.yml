@@ -22,6 +22,7 @@ projects:
   - slug: evolute
     title: Evolute
     repo: csxeba/evolute
+    url: /lab/evolute/
     description: Highly flexible and simple to use evolutionary algorithm toolbox with an emphasis on Neuroevolution usecases.
     tags: [Evolutionary Algorithms, Neuroevolution, Python]
   - slug: trickster

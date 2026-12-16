@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem("color-scheme") ?? "light dark";
+    } catch (e) {}
+  </script>
+  <title>Evolute · Live Evolutionary Matrix Showcase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/stark.css">
+  <link rel="stylesheet" href="./showcase.css">
+  <script defer src="./app.js?v=1"></script>
+</head>
+<body class="stark ev-page">
+  <a class="skip-link visually-hidden" href="#main-content">Skip to content</a>
+  <div class="ev-shell">
+    <header class="ev-header">
+      <div class="ev-title-group">
+        <a class="ev-back" href="/lab/">← Lab</a>
+        <h1>Evolute</h1>
+        <p class="ev-subtitle">Live NumPy genetic algorithm evolving a <code>16×16</code> grayscale matrix toward your target in WebAssembly via Pyodide.</p>
+      </div>
+      <a class="ev-repo" href="https://github.com/csxeba/evolute" target="_blank" rel="noopener">csxeba/evolute ↗</a>
+    </header>
+
+    <main id="main-content" class="ev-workspace" tabindex="-1">
+      <section class="ev-panel ev-grids-panel" aria-labelledby="grids-heading">
+        <div class="ev-panel-head">
+          <h2 id="grids-heading">Target &amp; Evolved Matrix</h2>
+          <dl class="ev-metrics">
+            <div class="ev-metric">
+              <dt>Generation</dt>
+              <dd id="gen-value">0</dd>
+            </div>
+            <div class="ev-metric">
+              <dt>Best MSE</dt>
+              <dd id="best-mse-value">—</dd>
+            </div>
+            <div class="ev-metric">
+              <dt>Mean MSE</dt>
+              <dd id="mean-mse-value">—</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div id="error-banner" class="ev-banner" role="alert" hidden>
+          <p id="error-text" class="ev-banner-text"></p>
+          <button id="banner-reset-btn" type="button" class="ev-btn ev-btn-sm ev-btn-primary">Reset</button>
+        </div>
+
+        <div class="ev-grids-wrap">
+          <div class="ev-grids">
+            <div class="ev-grid-col">
+              <div class="ev-grid-label-row">
+                <span class="ev-grid-label">Target</span>
+                <span class="ev-grid-hint">Drag to paint · Shift / right-click to erase</span>
+              </div>
+              <div id="target-wrap" class="ev-matrix-wrap">
+                <canvas id="target-canvas" role="img" aria-label="Interactive 16 by 16 target matrix canvas"></canvas>
+              </div>
+            </div>
+            <div class="ev-grid-col">
+              <div class="ev-grid-label-row">
+                <span class="ev-grid-label">Best Evolved</span>
+                <span class="ev-grid-hint">16×16 individual</span>
+              </div>
+              <div id="best-wrap" class="ev-matrix-wrap">
+                <canvas id="best-canvas" role="img" aria-label="Best evolved 16 by 16 matrix canvas"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div id="loading-overlay" class="ev-loading">
+            <div class="ev-spinner" aria-hidden="true"></div>
+            <p id="loading-status" class="ev-loading-text">Starting Python Web Worker…</p>
+          </div>
+        </div>
+
+        <div class="ev-presets-bar" aria-label="Target presets">
+          <span class="ev-presets-label">Presets</span>
+          <div class="ev-preset-buttons">
+            <button type="button" class="ev-btn ev-btn-sm is-active" data-preset="invader" disabled>Invader</button>
+            <button type="button" class="ev-btn ev-btn-sm" data-preset="heart" disabled>Heart</button>
+            <button type="button" class="ev-btn ev-btn-sm" data-preset="bolt" disabled>Bolt</button>
+            <button type="button" class="ev-btn ev-btn-sm" data-preset="smiley" disabled>Smiley</button>
+            <button id="clear-target-btn" type="button" class="ev-btn ev-btn-sm" disabled>Clear</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="ev-side">
+        <section class="ev-panel ev-fitness-panel" aria-labelledby="fitness-heading">
+          <div class="ev-panel-head">
+            <h2 id="fitness-heading">Fitness Curve</h2>
+          </div>
+
+          <div id="fitness-wrap" class="ev-fitness-wrap">
+            <canvas id="fitness-canvas" role="img" aria-label="Best and mean MSE fitness curve over generations"></canvas>
+          </div>
+
+          <ul class="ev-legend" aria-label="Fitness curve legend">
+            <li><span class="ev-swatch ev-swatch-best" aria-hidden="true"></span>Best MSE</li>
+            <li><span class="ev-swatch ev-swatch-mean" aria-hidden="true"></span>Mean MSE</li>
+          </ul>
+        </section>
+
+        <section class="ev-panel ev-controls-panel" aria-labelledby="controls-heading">
+          <div class="ev-panel-head">
+            <h2 id="controls-heading">Controls</h2>
+          </div>
+
+          <div class="ev-control-group">
+            <div class="ev-control-head">
+              <label for="mutation-rate-slider">Mutation Rate</label>
+              <output id="mutation-rate-value" for="mutation-rate-slider">0.05</output>
+            </div>
+            <input id="mutation-rate-slider" class="ev-range" type="range" min="0.00" max="0.50" step="0.01" value="0.05" disabled>
+          </div>
+
+          <div class="ev-control-group">
+            <div class="ev-control-head">
+              <label for="mutation-sigma-slider">Mutation Sigma</label>
+              <output id="mutation-sigma-value" for="mutation-sigma-slider">0.20</output>
+            </div>
+            <input id="mutation-sigma-slider" class="ev-range" type="range" min="0.01" max="0.50" step="0.01" value="0.20" disabled>
+          </div>
+
+          <div class="ev-control-group">
+            <div class="ev-control-head">
+              <label for="pop-size-slider">Population Size</label>
+              <output id="pop-size-value" for="pop-size-slider">50</output>
+            </div>
+            <input id="pop-size-slider" class="ev-range" type="range" min="4" max="200" step="2" value="50" disabled>
+          </div>
+
+          <div class="ev-actions">
+            <button id="play-pause-btn" type="button" class="ev-btn ev-btn-primary" aria-pressed="false" disabled>Play</button>
+            <button id="reset-btn" type="button" class="ev-btn" disabled>Reset</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
