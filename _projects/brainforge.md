@@ -1,4 +1,4 @@
 ---
 title: Brainforge
-redirect_to: https://github.com/csxeba/brainforge
+redirect_to: /lab/brainforge/
 ---

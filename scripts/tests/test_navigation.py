@@ -31,7 +31,12 @@ class TestNavigation(unittest.TestCase):
         self.assertTrue(target is not None and target.endswith("/lab/"))
 
     def test_project_pages_redirect_to_github(self):
-        for n in ["brainforge", "evolute", "trickster"]:
+        brainforge_target = redirect_target("/projects/brainforge/")
+        self.assertTrue(
+            brainforge_target is not None and brainforge_target.endswith("/lab/brainforge/"),
+            brainforge_target,
+        )
+        for n in ["evolute", "trickster"]:
             self.assertEqual(
                 redirect_target(f"/projects/{n}/"),
                 f"https://github.com/csxeba/{n}",

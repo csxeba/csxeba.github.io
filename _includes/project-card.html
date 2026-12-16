@@ -1,6 +1,10 @@
 <article class="project-card" data-slug="{{ include.project.slug }}">
   <div class="project-card-head">
+    {% if include.project.url %}
+    <h3><a href="{{ include.project.url }}">{{ include.project.title }}</a></h3>
+    {% else %}
     <h3><a href="https://github.com/{{ include.project.repo }}" target="_blank" rel="noopener">{{ include.project.title }}</a></h3>
+    {% endif %}
     <span class="project-repo-slug">{{ include.project.repo }}</span>
   </div>
   <p>{{ include.project.description }}</p>

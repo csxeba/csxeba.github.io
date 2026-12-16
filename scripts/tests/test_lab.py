@@ -59,7 +59,7 @@ class TestLab(unittest.TestCase):
         self.assertEqual(
             hrefs,
             [
-                "https://github.com/csxeba/brainforge",
+                "/lab/brainforge/",
                 "https://github.com/csxeba/evolute",
                 "https://github.com/csxeba/trickster",
             ],

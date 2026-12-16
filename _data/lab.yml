@@ -15,6 +15,7 @@ projects:
   - slug: brainforge
     title: BrainForge
     repo: csxeba/brainforge
+    url: /lab/brainforge/
     description: Open source Deep Learning library with explicit derivatives implemented in pure Python and NumPy.
     tags: [NumPy, Neural Networks, Pure Python]
   - slug: evolute

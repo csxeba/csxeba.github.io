@@ -89,7 +89,7 @@ description: Curriculum Vitae of Csaba Gór — Senior Machine Learning Engineer
 
       <article class="project-card">
         <div class="project-card-head">
-          <h3><a href="https://github.com/csxeba/brainforge" target="_blank" rel="noopener">Brainforge</a></h3>
+          <h3><a href="/lab/brainforge/">Brainforge</a></h3>
           <span class="project-repo-slug">csxeba/brainforge</span>
         </div>
         <p>Open source Deep Learning library with explicit derivatives implemented in pure Python and NumPy.</p>
