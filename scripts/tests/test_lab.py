@@ -1,6 +1,6 @@
 import unittest
 
-from site_helpers import require_site, soup
+from site_helpers import SITE, require_site, soup
 
 
 class TestLab(unittest.TestCase):
@@ -42,7 +42,9 @@ class TestLab(unittest.TestCase):
         self.assertTrue(images)
         for img in images:
             self.assertTrue(img.attrs.get("alt"))
-            self.assertTrue(img.attrs.get("src", "").startswith("/assets/img/lab/"))
+            src = img.attrs.get("src", "")
+            self.assertTrue(src.startswith("/assets/img/lab/"))
+            self.assertTrue((SITE / src.lstrip("/")).is_file())
 
     def test_projects_section(self):
         section = self.doc.find("section", id="ml-projects")
