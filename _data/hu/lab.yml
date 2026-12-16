@@ -1,0 +1,33 @@
+games:
+  - slug: magus
+    title: M.A.G.U.S. taktikai szimulátor
+    description: Körökre osztott, rácsalapú harcszimulátor és visszajátszás-elemző a magyar asztali szerepjátékhoz.
+    status: wip
+    url: /magus/
+    image: /assets/img/lab/magus.svg
+  - slug: ember-hop
+    title: Ember Hop
+    description: Böngészőben játszható arcade játék, az elejétől a végéig coding agentekkel fejlesztve.
+    status: live
+    url: https://csxeba.github.io/ember-hop/
+    image: /assets/img/lab/ember-hop.svg
+projects:
+  - slug: brainforge
+    title: BrainForge
+    repo: csxeba/brainforge
+    url: /lab/brainforge/
+    image: /assets/img/lab/brainforge.png
+    description: Nyílt forrású deep learning könyvtár explicit deriváltakkal, tisztán Pythonban és NumPy-jal.
+    tags: [NumPy, Neurális hálók, Tiszta Python]
+  - slug: evolute
+    title: Evolute
+    repo: csxeba/evolute
+    url: /lab/evolute/
+    image: /assets/img/lab/evolute.png
+    description: Rugalmas, könnyen használható evolúciós algoritmus-eszköztár, neuroevolúciós felhasználásra kihegyezve.
+    tags: [Evolúciós algoritmusok, Neuroevolúció, Python]
+  - slug: trickster
+    title: Trickster
+    repo: csxeba/trickster
+    description: Mély megerősítéses tanulási (deep RL) agentek referencia-implementációi TensorFlow 2.x-ben.
+    tags: [TensorFlow 2.x, Deep RL, Python]
