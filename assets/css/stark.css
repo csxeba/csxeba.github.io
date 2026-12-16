@@ -314,7 +314,7 @@ body.stark .ws-link:focus-visible {
 }
 
 body.stark .ws-shift-figure {
-  margin: 0 0 1.5rem;
+  margin: 1.5rem 0 0;
 }
 
 body.stark .ws-shift-figure svg {

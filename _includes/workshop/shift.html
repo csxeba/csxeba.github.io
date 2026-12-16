@@ -1,6 +1,22 @@
 {% assign w = site.data.workshop %}
 <section id="shift" class="ws-section ws-shift">
   <h2>From chat-mode to agent-mode</h2>
+  <table class="ws-shift-table">
+    <thead>
+      <tr>
+        <th scope="col">Chat-Mode</th>
+        <th scope="col">Agent-Mode</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in w.shift %}
+      <tr>
+        <td data-label="Chat-Mode">{{ row.chat }}</td>
+        <td data-label="Agent-Mode">{{ row.agent }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
   <figure class="ws-shift-figure">
     <svg viewBox="260 300 1080 460" role="img" aria-labelledby="ws-car-title">
       <title id="ws-car-title">A car whose engine is the LLM and whose other parts are the harness: agent equals LLM plus harness</title>
@@ -24,20 +40,4 @@
     </svg>
     <figcaption><strong>AGENT</strong> = <span class="llm">LLM</span> + HARNESS</figcaption>
   </figure>
-  <table class="ws-shift-table">
-    <thead>
-      <tr>
-        <th scope="col">Chat-Mode</th>
-        <th scope="col">Agent-Mode</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in w.shift %}
-      <tr>
-        <td data-label="Chat-Mode">{{ row.chat }}</td>
-        <td data-label="Agent-Mode">{{ row.agent }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
 </section>
