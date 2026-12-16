@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem("color-scheme") ?? "light dark";
+    } catch (e) {}
+  </script>
+  <title>BrainForge · Live Neural Network Showcase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/stark.css">
+  <link rel="stylesheet" href="./showcase.css">
+  <script defer src="./app.js"></script>
+</head>
+<body class="stark bf-page">
+  <a class="skip-link visually-hidden" href="#main-content">Skip to content</a>
+  <div class="bf-shell">
+    <header class="bf-header">
+      <div class="bf-title-group">
+        <a class="bf-back" href="/lab/">← Lab</a>
+        <h1>BrainForge</h1>
+        <p class="bf-subtitle">Live NumPy MLP with MC-Dropout running in WebAssembly via Pyodide, fitting <code>sin(x)</code> across a held-out gap.</p>
+      </div>
+      <a class="bf-repo" href="https://github.com/csxeba/brainforge" target="_blank" rel="noopener">csxeba/brainforge ↗</a>
+    </header>
+
+    <main id="main-content" class="bf-workspace" tabindex="-1">
+      <section class="bf-panel bf-plot-panel" aria-labelledby="plot-heading">
+        <div class="bf-panel-head">
+          <h2 id="plot-heading">Fit &amp; Uncertainty</h2>
+          <dl class="bf-metrics">
+            <div class="bf-metric">
+              <dt>Epoch</dt>
+              <dd id="epoch-value">0</dd>
+            </div>
+            <div class="bf-metric">
+              <dt>Train MSE</dt>
+              <dd id="loss-value">—</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div id="divergence-banner" class="bf-banner" role="alert" hidden>
+          <p id="divergence-text" class="bf-banner-text">Training diverged (NaN/Inf weights). Lower the learning rate and reset.</p>
+          <button id="banner-reset-btn" type="button" class="bf-btn bf-btn-sm bf-btn-primary">Reset</button>
+        </div>
+
+        <div id="canvas-wrap" class="bf-canvas-wrap">
+          <canvas id="plot-canvas" role="img" aria-label="Interactive BrainForge MLP fit of sin(x) with Monte Carlo dropout uncertainty bands"></canvas>
+          <div id="loading-overlay" class="bf-loading">
+            <div class="bf-spinner" aria-hidden="true"></div>
+            <p id="loading-status" class="bf-loading-text">Starting Python Web Worker…</p>
+          </div>
+        </div>
+
+        <ul class="bf-legend" aria-label="Plot legend">
+          <li><span class="bf-swatch bf-swatch-truth" aria-hidden="true"></span>Ground truth <code>sin(x)</code></li>
+          <li><span class="bf-swatch bf-swatch-data" aria-hidden="true"></span>Training data</li>
+          <li><span class="bf-swatch bf-swatch-gap" aria-hidden="true"></span>Held-out gap <code>(-3, +1)</code></li>
+          <li><span class="bf-swatch bf-swatch-mean" aria-hidden="true"></span>Mean prediction</li>
+          <li><span class="bf-swatch bf-swatch-std1" aria-hidden="true"></span>±1σ MC-Dropout</li>
+          <li><span class="bf-swatch bf-swatch-std2" aria-hidden="true"></span>±2σ MC-Dropout</li>
+        </ul>
+      </section>
+
+      <div class="bf-side">
+        <section class="bf-panel bf-arch-panel" aria-labelledby="arch-heading">
+          <div class="bf-panel-head">
+            <h2 id="arch-heading">Architecture</h2>
+            <div class="bf-arch-actions">
+              <button id="remove-layer-btn" type="button" class="bf-btn bf-btn-sm" aria-label="Remove hidden layer" disabled>- Layer</button>
+              <button id="add-layer-btn" type="button" class="bf-btn bf-btn-sm" aria-label="Add hidden layer" disabled>+ Layer</button>
+            </div>
+          </div>
+
+          <p id="arch-summary" class="bf-arch-summary">1 → 5 → 5 → 5 → 1 · tanh + dropout</p>
+
+          <div class="bf-svg-wrap">
+            <svg id="arch-svg" viewBox="0 0 360 202" role="img" aria-label="Neural network architecture diagram"></svg>
+          </div>
+
+          <div id="layer-controls" class="bf-layer-controls" aria-label="Hidden layer neuron controls"></div>
+        </section>
+
+        <section class="bf-panel bf-controls-panel" aria-labelledby="controls-heading">
+          <div class="bf-panel-head">
+            <h2 id="controls-heading">Controls</h2>
+          </div>
+
+          <div class="bf-control-group">
+            <div class="bf-control-head">
+              <label for="dropout-slider">Dropout</label>
+              <output id="dropout-value" for="dropout-slider">0.10</output>
+            </div>
+            <input id="dropout-slider" class="bf-range" type="range" min="0.00" max="0.40" step="0.01" value="0.10" disabled>
+          </div>
+
+          <div class="bf-control-group">
+            <div class="bf-control-head">
+              <label for="lr-slider">Learning Rate</label>
+              <output id="lr-value" for="lr-slider">0.010</output>
+            </div>
+            <input id="lr-slider" class="bf-range" type="range" min="0.001" max="0.100" step="0.001" value="0.010" disabled>
+          </div>
+
+          <div class="bf-actions">
+            <button id="play-pause-btn" type="button" class="bf-btn bf-btn-primary" aria-pressed="false" disabled>Play</button>
+            <button id="reset-btn" type="button" class="bf-btn" disabled>Reset</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
