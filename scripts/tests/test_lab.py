@@ -71,7 +71,7 @@ class TestLab(unittest.TestCase):
         self.assertIn("/assets/css/stark.css", lab_hrefs)
         cv_doc = soup("/cv/")
         cv_hrefs = [link.attrs.get("href") for link in cv_doc.find_all("link", rel="stylesheet")]
-        self.assertNotIn("/assets/css/stark.css", cv_hrefs)
+        self.assertIn("/assets/css/stark.css", cv_hrefs)
 
 
 if __name__ == "__main__":
