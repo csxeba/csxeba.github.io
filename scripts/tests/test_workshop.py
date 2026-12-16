@@ -78,9 +78,12 @@ class TestWorkshop(unittest.TestCase):
     def test_lab_strip(self):
         proof = self.doc.find("section", id="proof")
         cards = proof.find_all("article", class_="game-card")
-        self.assertEqual(len(cards), 2)
+        slugs = [c.attrs.get("data-slug") for c in cards]
+        self.assertEqual(slugs, ["magus", "ember-hop", "model-blackbox", "lab"])
         links = proof.find_all("a")
-        self.assertIn("/lab/", [a.attrs.get("href") for a in links])
+        hrefs = [a.attrs.get("href") for a in links]
+        self.assertIn("/lab/", hrefs)
+        self.assertIn("/lab/model-blackbox/", hrefs)
 
     def test_cv_link(self):
         proof = self.doc.find("section", id="proof")
