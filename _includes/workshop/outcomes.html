@@ -6,4 +6,29 @@
     <li>{{ item }}</li>
     {% endfor %}
   </ul>
+  <figure class="ws-car-figure">
+    <figcaption><strong>AGENT</strong> = <span class="llm">LLM</span> + HARNESS</figcaption>
+    <svg viewBox="260 300 1080 460" role="img" aria-labelledby="ws-car-title">
+      <title id="ws-car-title">{{ t.ws_car_title }}</title>
+      <line class="road" x1="260" y1="733" x2="1340" y2="733"/>
+      <rect class="part" x="315" y="600" width="980" height="22" rx="8"/>
+      <line class="ink" x1="1050" y1="592" x2="440" y2="648" stroke-width="8"/>
+      <path class="body" d="M290 625 L290 545 Q292 505 330 500 L470 492 L580 395 Q590 385 610 385 L860 385 Q880 385 892 398 L1000 492 L1250 508 Q1300 515 1305 560 L1305 625 L1210 625 A84 84 0 0 0 1050 625 L510 625 A84 84 0 0 0 350 625 Z"/>
+      <path class="glass" d="M505 488 L592 402 L700 402 L700 486 Z M716 402 L858 402 L962 486 L716 486 Z"/>
+      <path class="ink" d="M708 400 V618 M1005 495 V618" stroke-width="2.5"/>
+      <path class="part" d="M735 590 L735 560 L800 560 L805 590 Z"/>
+      <path class="part" d="M735 565 L712 440 Q712 428 724 428 L734 428 Q744 430 746 442 L760 560 Z"/>
+      <path class="ink" d="M905 495 L872 470" stroke-width="5"/>
+      <ellipse class="ink" cx="866" cy="466" rx="9" ry="30" transform="rotate(-25 866 466)" stroke-width="6"/>
+      <circle class="tyre" cx="430" cy="660" r="72"/><circle class="part" cx="430" cy="660" r="38"/>
+      <circle class="tyre" cx="1130" cy="660" r="72"/><circle class="part" cx="1130" cy="660" r="38"/>
+      <rect class="part" x="1068" y="462" width="28" height="44" rx="5"/>
+      <rect class="part" x="1116" y="462" width="28" height="44" rx="5"/>
+      <rect class="part" x="1164" y="462" width="28" height="44" rx="5"/>
+      <rect class="harness" x="815" y="516" width="184" height="64" rx="12"/>
+      <text class="harness-text" x="907" y="548">HARNESS</text>
+      <rect class="engine" x="1050" y="494" width="160" height="104" rx="14"/>
+      <text class="engine-text" x="1130" y="547">LLM</text>
+    </svg>
+  </figure>
 </section>
