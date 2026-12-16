@@ -143,7 +143,9 @@ body.stark .project-card h3 a:focus-visible {
 body.stark .project-thumb {
   display: block;
   width: 100%;
-  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+  background: #0e0e0e;
   border: 1px solid var(--line);
   margin-bottom: 12px;
 }
