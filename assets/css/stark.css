@@ -398,6 +398,7 @@ body.stark .ws-step h3 {
   margin: 0 0 0.35rem;
   font-size: 1.15rem;
   letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
 body.stark .ws-step h3::before {
