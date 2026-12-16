@@ -181,6 +181,7 @@ body.stark a.ev-repo:focus-visible {
 .ev-metrics {
   display: flex;
   flex-wrap: wrap;
+  flex-basis: 100%;
   gap: 0.75rem 1.25rem;
   margin: 0;
 }
@@ -253,10 +254,8 @@ body.stark a.ev-repo:focus-visible {
 
 .ev-grid-label-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 0.5rem;
+  flex-direction: column;
+  gap: 0.2rem;
   margin-bottom: 0.45rem;
 }
 
@@ -273,6 +272,9 @@ body.stark a.ev-repo:focus-visible {
   font-family: var(--f-mono);
   font-size: 0.68rem;
   color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ev-matrix-wrap {
