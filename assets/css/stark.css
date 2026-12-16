@@ -313,6 +313,37 @@ body.stark .ws-link:focus-visible {
   text-decoration: underline;
 }
 
+body.stark .ws-shift-figure {
+  margin: 0 0 1.5rem;
+}
+
+body.stark .ws-shift-figure svg {
+  display: block;
+  width: 100%;
+  max-width: 42rem;
+  height: auto;
+  margin: 0 auto;
+}
+
+body.stark .ws-shift-figure .road { stroke: var(--border); stroke-width: 6; stroke-dasharray: 60 50; }
+body.stark .ws-shift-figure .ink { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+body.stark .ws-shift-figure .part { fill: var(--paper); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+body.stark .ws-shift-figure .body { fill: color-mix(in srgb, var(--ink) 6%, var(--paper)); stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
+body.stark .ws-shift-figure .glass { fill: color-mix(in srgb, var(--ink) 12%, var(--paper)); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+body.stark .ws-shift-figure .tyre { fill: var(--ink); }
+body.stark .ws-shift-figure .engine { fill: var(--accent); stroke: var(--ink); stroke-width: 3; }
+body.stark .ws-shift-figure .engine-text { font: 700 44px var(--f-mono); fill: var(--paper); text-anchor: middle; dominant-baseline: central; letter-spacing: 2px; }
+
+body.stark .ws-shift-figure figcaption {
+  margin-top: 0.75rem;
+  text-align: center;
+  font-family: var(--f-mono);
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
+}
+
+body.stark .ws-shift-figure .llm { color: var(--accent); }
+
 body.stark .ws-shift-table {
   width: 100%;
   border-collapse: collapse;
