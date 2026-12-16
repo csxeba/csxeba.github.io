@@ -4,15 +4,15 @@
   <table class="ws-shift-table">
     <thead>
       <tr>
-        <th scope="col">Chat-Mode</th>
-        <th scope="col">Agent-Mode</th>
+        <th scope="col">{{ t.ws_chat_mode }}</th>
+        <th scope="col">{{ t.ws_agent_mode }}</th>
       </tr>
     </thead>
     <tbody>
       {% for row in w.shift %}
       <tr>
-        <td data-label="Chat-Mode">{{ row.chat }}</td>
-        <td data-label="Agent-Mode">{{ row.agent }}</td>
+        <td data-label="{{ t.ws_chat_mode }}">{{ row.chat }}</td>
+        <td data-label="{{ t.ws_agent_mode }}">{{ row.agent }}</td>
       </tr>
       {% endfor %}
     </tbody>
