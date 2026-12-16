@@ -4,6 +4,15 @@ body.stark {
   --accent: #d9381e;
   --muted: #555550;
   --line: #101010;
+  --bg: var(--paper);
+  --surface: var(--paper);
+  --surface-subtle: var(--paper);
+  --border: color-mix(in srgb, var(--line) 18%, transparent);
+  --border-strong: var(--line);
+  --text: var(--ink);
+  --text-secondary: var(--ink);
+  --text-muted: var(--muted);
+  --accent-hover: var(--accent);
   --f-sans: 'Inter', system-ui, sans-serif;
   --f-mono: 'JetBrains Mono', monospace;
   background: var(--paper);

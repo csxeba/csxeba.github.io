@@ -2,6 +2,7 @@
 layout: default
 title: CV
 permalink: /cv/
+stylesheet: stark
 description: Curriculum Vitae of Csaba Gór — Senior Machine Learning Engineer & AI Researcher.
 ---
 
