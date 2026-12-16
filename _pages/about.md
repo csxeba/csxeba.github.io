@@ -1,7 +1,7 @@
 ---
 layout: default
 title: About
-permalink: /
+permalink: /about/
 description: Senior Machine Learning Engineer & AI Researcher specializing in deep neural networks, computer vision, and neuroevolution.
 ---
 

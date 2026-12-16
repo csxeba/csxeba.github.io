@@ -17,6 +17,8 @@ description: Curriculum Vitae of Csaba Gór — Senior Machine Learning Engineer
       <span>{{ site.location }}</span>
       <span class="meta-sep" aria-hidden="true">·</span>
       <a href="https://github.com/{{ site.github_username }}" target="_blank" rel="noopener">github.com/{{ site.github_username }}</a>
+      <span class="meta-sep" aria-hidden="true">·</span>
+      <a href="{{ '/about/' | relative_url }}">About</a>
     </div>
   </header>
 

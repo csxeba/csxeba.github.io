@@ -1,8 +1,10 @@
 ---
 layout: page
-title: Projects
-permalink: /projects/
-description: Open source AI projects, deep learning frameworks, and evolutionary algorithm toolboxes.
+title: Lab
+permalink: /lab/
+redirect_from:
+  - /projects/
+description: Games built with AI agents and open-source ML projects.
 ---
 
 <div class="projects-grid">

@@ -9,7 +9,7 @@
       document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem("color-scheme") ?? "light dark";
     } catch (e) {}
   </script>
-  <title>{% if page.title and page.permalink != '/' %}{{ page.title }} · {{ site.title }}{% else %}{{ site.title }} · Senior ML Engineer & AI Researcher{% endif %}</title>
+  <title>{% if page.permalink == '/' or page.url == '/' %}Agentic AI Workshop · {{ site.title }}{% elsif page.title %}{{ page.title }} · {{ site.title }}{% else %}{{ site.title }}{% endif %}</title>
   {% seo title=false %}
   {% feed_meta %}
   <link rel="preconnect" href="https://fonts.googleapis.com">
