@@ -52,12 +52,14 @@ lab_card:
   title: "Irány a Labor"
   description: "További agentekkel épített projektek: játékok, szimulátorok és interaktív kísérletek."
   url: /hu/lab/
+  cta: "Megnyitás"
   image: /assets/img/lab/brainforge.png
 slide:
   slug: model-blackbox
   title: "Az LLM mint fekete doboz"
   description: "A workshop egyik interaktív diája: nézd meg, hogyan lesz a szövegből token és valószínűség."
   url: /lab/model-blackbox/
+  cta: "Megnyitás"
   image: /assets/img/lab/model-blackbox.png
 
 bio:

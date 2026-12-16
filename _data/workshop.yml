@@ -52,12 +52,14 @@ lab_card:
   title: "See the Lab"
   description: "More agent-built projects: games, simulators and interactive experiments."
   url: /lab/
+  cta: "Open"
   image: /assets/img/lab/brainforge.png
 slide:
   slug: model-blackbox
   title: "LLM as a black box"
   description: "Interactive workshop slide: watch a model turn text into tokens and probabilities."
   url: /lab/model-blackbox/
+  cta: "Open"
   image: /assets/img/lab/model-blackbox.png
 
 bio:

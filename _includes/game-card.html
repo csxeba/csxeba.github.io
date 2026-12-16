@@ -11,6 +11,6 @@
       {% endif %}
     </div>
     <p>{{ include.game.description }}</p>
-    <a class="play" href="{{ include.game.url }}"{% if include.game.url contains 'http' %} target="_blank" rel="noopener"{% endif %}>{{ t.play }} &rarr;</a>
+    <a class="play" href="{{ include.game.url }}"{% if include.game.url contains 'http' %} target="_blank" rel="noopener"{% endif %}>{{ include.game.cta | default: t.play }} &rarr;</a>
   </div>
 </article>
