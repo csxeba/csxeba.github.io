@@ -4,7 +4,7 @@ games:
     description: Körökre osztott, rácsalapú harcszimulátor és visszajátszás-elemző a magyar asztali szerepjátékhoz.
     status: wip
     url: /magus/
-    image: /assets/img/lab/magus.svg
+    image: /assets/img/lab/magus.png
   - slug: ember-hop
     title: Ember Hop
     description: Böngészőben játszható arcade játék, az elejétől a végéig coding agentekkel fejlesztve.

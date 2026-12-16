@@ -4,7 +4,7 @@ games:
     description: Turn-based grid combat simulator and replay inspector for the Hungarian tabletop RPG.
     status: wip
     url: /magus/
-    image: /assets/img/lab/magus.svg
+    image: /assets/img/lab/magus.png
   - slug: ember-hop
     title: Ember Hop
     description: Playable browser arcade game built end-to-end with coding agents.
