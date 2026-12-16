@@ -1,8 +1,20 @@
 import unittest
-
-from bs4 import BeautifulSoup
+from html.parser import HTMLParser
 
 from site_helpers import ROOT, SITE, page, require_site
+
+
+class LinkCollector(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.hrefs = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "a":
+            return
+        for name, value in attrs:
+            if name == "href" and value is not None:
+                self.hrefs.append(value)
 
 
 class SiteBuildTest(unittest.TestCase):
@@ -41,9 +53,9 @@ class SiteBuildTest(unittest.TestCase):
             rel = html.relative_to(SITE)
             if rel.parts[0] == "magus":
                 continue
-            doc = BeautifulSoup(html.read_text(encoding="utf-8"), "html.parser")
-            for a in doc.find_all("a", href=True):
-                href = a.attrs["href"]
+            collector = LinkCollector()
+            collector.feed(html.read_text(encoding="utf-8"))
+            for href in collector.hrefs:
                 if not href.startswith("/"):
                     continue
                 path = href.split("#", 1)[0].split("?", 1)[0]
