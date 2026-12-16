@@ -3,7 +3,7 @@
   <h2>Format</h2>
   <ol class="ws-steps">
     {% for step in w.format %}
-    <li class="ws-step">
+    <li class="ws-step{% if step.open %} ws-step-open{% endif %}">
       <h3>{{ step.title }}</h3>
       <span class="ws-duration">{{ step.duration }}</span>
       <p>{{ step.body }}</p>

@@ -358,6 +358,11 @@ body.stark .ws-step {
   background: var(--paper);
 }
 
+body.stark .ws-step-open {
+  border-style: dashed;
+  background: transparent;
+}
+
 body.stark .ws-step h3 {
   margin: 0 0 0.35rem;
   font-size: 1.15rem;
@@ -468,7 +473,7 @@ body.stark .ws-contact .ws-cta {
 
 @media (min-width: 760px) {
   body.stark .ws-steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

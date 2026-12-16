@@ -19,12 +19,20 @@ format:
   - title: "Demo 1 — Agents at Work"
     duration: "Session 1 · live demo"
     body: "Watch the concepts in action: an agent working inside a sandbox, permission prompts and hooks catching risky actions, and how AGENTS.md changes its behaviour."
+  - title: "Slot 3 — You Decide"
+    duration: "Tailored"
+    body: "Hands-on demos and technical deep dives, tailored to your team's needs."
+    open: true
   - title: "Session 2 — Context Engineering"
     duration: "Session 2 · talk"
     body: "Developer-focused deep dive. Reusable skills, subagent delegation, persistent agent memory, verification loops and local vs. cloud model tradeoffs."
   - title: "Demo 2 — End-to-End Live Build"
     duration: "Session 2 · live demo"
     body: "A real project built live with skills, subagents, memory and verification loops, from first prompt to a working, reviewed result."
+  - title: "Slot 6 — You Decide"
+    duration: "Tailored"
+    body: "Hands-on demos and technical deep dives, tailored to your team's needs."
+    open: true
 
 outcomes:
   - "A clear mental model of how LLM harnesses, tools, sandboxes, permissions, and hooks work."
