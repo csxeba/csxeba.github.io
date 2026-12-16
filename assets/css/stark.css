@@ -331,6 +331,8 @@ body.stark .ws-shift-figure .part { fill: var(--paper); stroke: var(--ink); stro
 body.stark .ws-shift-figure .body { fill: color-mix(in srgb, var(--ink) 6%, var(--paper)); stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
 body.stark .ws-shift-figure .glass { fill: color-mix(in srgb, var(--ink) 12%, var(--paper)); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
 body.stark .ws-shift-figure .tyre { fill: var(--ink); }
+body.stark .ws-shift-figure .harness { fill: var(--ink); }
+body.stark .ws-shift-figure .harness-text { font: 700 34px var(--f-mono); fill: var(--paper); text-anchor: middle; dominant-baseline: central; letter-spacing: 2px; }
 body.stark .ws-shift-figure .engine { fill: var(--accent); stroke: var(--ink); stroke-width: 3; }
 body.stark .ws-shift-figure .engine-text { font: 700 44px var(--f-mono); fill: var(--paper); text-anchor: middle; dominant-baseline: central; letter-spacing: 2px; }
 
