@@ -3,7 +3,7 @@ layout: default
 title: Agentic AI Workshop
 permalink: /
 stylesheet: stark
-description: Hands-on, 2×3-hour workshops for technical and product teams. Stop copy-pasting prompts. Start delegating multi-step work to AI agents.
+description: Live-demo, 2×3-hour workshops for technical and product teams. Stop copy-pasting prompts. Start delegating multi-step work to AI agents.
 ---
 <div class="container workshop-page">
 {% include workshop/hero.html %}
