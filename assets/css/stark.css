@@ -140,6 +140,14 @@ body.stark .project-card h3 a:focus-visible {
   text-decoration: underline;
 }
 
+body.stark .project-thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+
 body.stark .project-card-head {
   display: flex;
   flex-wrap: wrap;
