@@ -2,48 +2,26 @@
 layout: page
 title: Lab
 permalink: /lab/
+stylesheet: stark
 redirect_from:
   - /projects/
 description: Games built with AI agents and open-source ML projects.
 ---
 
-<div class="projects-grid">
-  <article class="project-card">
-    <div class="project-card-head">
-      <h3><a href="https://github.com/csxeba/trickster" target="_blank" rel="noopener">Trickster</a></h3>
-      <span class="project-repo-slug">csxeba/trickster</span>
-    </div>
-    <p>Reference implementations of Deep Reinforcement Learning agents in TensorFlow 2.x</p>
-    <div class="project-tags">
-      <span class="tag">TensorFlow 2.x</span>
-      <span class="tag">Deep RL</span>
-      <span class="tag">Python</span>
-    </div>
-  </article>
+<section id="games" class="lab-section">
+  <h2>Built with agents</h2>
+  <div class="lab-grid">
+    {% for g in site.data.lab.games %}
+    {% include game-card.html game=g %}
+    {% endfor %}
+  </div>
+</section>
 
-  <article class="project-card">
-    <div class="project-card-head">
-      <h3><a href="https://github.com/csxeba/evolute" target="_blank" rel="noopener">Evolute</a></h3>
-      <span class="project-repo-slug">csxeba/evolute</span>
-    </div>
-    <p>Highly flexible and simple to use evolutionary algorithm toolbox with an emphasis on Neuroevolution usecases.</p>
-    <div class="project-tags">
-      <span class="tag">Evolutionary Algorithms</span>
-      <span class="tag">Neuroevolution</span>
-      <span class="tag">Python</span>
-    </div>
-  </article>
-
-  <article class="project-card">
-    <div class="project-card-head">
-      <h3><a href="https://github.com/csxeba/brainforge" target="_blank" rel="noopener">Brainforge</a></h3>
-      <span class="project-repo-slug">csxeba/brainforge</span>
-    </div>
-    <p>Open source Deep Learning library with explicit derivatives implemented in pure Python and NumPy.</p>
-    <div class="project-tags">
-      <span class="tag">NumPy</span>
-      <span class="tag">Neural Networks</span>
-      <span class="tag">Pure Python</span>
-    </div>
-  </article>
-</div>
+<section id="ml-projects" class="lab-section">
+  <h2>ML open source</h2>
+  <div class="lab-grid">
+    {% for p in site.data.lab.projects %}
+    {% include project-card.html project=p %}
+    {% endfor %}
+  </div>
+</section>

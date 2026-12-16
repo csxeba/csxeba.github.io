@@ -4,3 +4,5 @@ _site/
 vendor/
 .bundle/
 .jekyll-cache/
+__pycache__/
+*.pyc

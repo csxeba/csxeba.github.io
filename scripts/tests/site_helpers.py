@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import re
 import unittest
 from html.parser import HTMLParser

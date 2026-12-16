@@ -16,6 +16,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+  {% if page.stylesheet == "stark" %}
+  <link rel="stylesheet" href="{{ '/assets/css/stark.css' | relative_url }}">
+  {% endif %}
   {% if page.math or layout.math %}
   <script>
     window.MathJax = {
@@ -28,7 +31,7 @@
   <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
   {% endif %}
 </head>
-<body>
+<body{% if page.stylesheet == "stark" %} class="stark"{% endif %}>
   <a class="skip-link" href="#main-content">Skip to content</a>
   {% include header.html %}
   <main id="main-content" class="site-main">

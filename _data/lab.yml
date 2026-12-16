@@ -1,0 +1,29 @@
+games:
+  - slug: magus
+    title: M.A.G.U.S. Tactical Simulator
+    description: Turn-based grid combat simulator and replay inspector for the Hungarian tabletop RPG.
+    status: wip
+    url: /magus/
+    image: /assets/img/lab/magus.svg
+  - slug: ember-hop
+    title: Ember Hop
+    description: Playable browser arcade game built end-to-end with coding agents.
+    status: live
+    url: https://csxeba.github.io/ember-hop/
+    image: /assets/img/lab/ember-hop.svg
+projects:
+  - slug: brainforge
+    title: BrainForge
+    repo: csxeba/brainforge
+    description: Open source Deep Learning library with explicit derivatives implemented in pure Python and NumPy.
+    tags: [NumPy, Neural Networks, Pure Python]
+  - slug: evolute
+    title: Evolute
+    repo: csxeba/evolute
+    description: Highly flexible and simple to use evolutionary algorithm toolbox with an emphasis on Neuroevolution usecases.
+    tags: [Evolutionary Algorithms, Neuroevolution, Python]
+  - slug: trickster
+    title: Trickster
+    repo: csxeba/trickster
+    description: Reference implementations of Deep Reinforcement Learning agents in TensorFlow 2.x
+    tags: [TensorFlow 2.x, Deep RL, Python]
