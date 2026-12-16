@@ -766,7 +766,7 @@ function init() {
   bindEvents();
 
   try {
-    worker = new Worker("./worker.js");
+    worker = new Worker("./worker.js?v=2");
   } catch (err) {
     showLoadingError(`Unable to start Web Worker: ${err instanceof Error ? err.message : String(err)}`);
     return;
