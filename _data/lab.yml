@@ -10,7 +10,7 @@ games:
     description: Playable browser arcade game built end-to-end with coding agents.
     status: live
     url: https://csxeba.github.io/ember-hop/
-    image: /assets/img/lab/ember-hop.svg
+    image: /assets/img/lab/ember-hop.png
 projects:
   - slug: brainforge
     title: BrainForge

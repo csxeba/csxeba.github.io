@@ -10,7 +10,7 @@ games:
     description: Böngészőben játszható arcade játék, az elejétől a végéig coding agentekkel fejlesztve.
     status: live
     url: https://csxeba.github.io/ember-hop/
-    image: /assets/img/lab/ember-hop.svg
+    image: /assets/img/lab/ember-hop.png
 projects:
   - slug: brainforge
     title: BrainForge
