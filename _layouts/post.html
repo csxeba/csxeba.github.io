@@ -1,0 +1,50 @@
+---
+layout: default
+math: true
+---
+<article class="container post-container">
+  <header class="post-header">
+    <a class="back-link" href="{{ '/blog/' | relative_url }}">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+      <span>All Posts</span>
+    </a>
+    <div class="post-meta-row">
+      <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %-d, %Y" }}</time>
+      {% assign words = content | number_of_words %}
+      {% assign minutes = words | divided_by: 200 | plus: 1 %}
+      <span class="meta-sep" aria-hidden="true">·</span>
+      <span>{{ minutes }} min read</span>
+    </div>
+    <h1 class="post-title">{{ page.title }}</h1>
+    {% if page.tags and page.tags.size > 0 %}
+    <div class="tag-list">
+      {% for tag in page.tags %}
+      <span class="tag">{{ tag }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </header>
+
+  <div class="prose">
+    {{ content }}
+  </div>
+
+  <footer class="post-footer">
+    <nav class="post-nav" aria-label="Post navigation">
+      {% if page.previous.url %}
+      <a class="post-nav-link" href="{{ page.previous.url | relative_url }}">
+        <span class="post-nav-label">Previous</span>
+        <span class="post-nav-title">{{ page.previous.title }}</span>
+      </a>
+      {% else %}
+      <div></div>
+      {% endif %}
+      {% if page.next.url %}
+      <a class="post-nav-link post-nav-next" href="{{ page.next.url | relative_url }}">
+        <span class="post-nav-label">Next</span>
+        <span class="post-nav-title">{{ page.next.title }}</span>
+      </a>
+      {% endif %}
+    </nav>
+  </footer>
+</article>
