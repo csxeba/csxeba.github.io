@@ -16,9 +16,9 @@
     {% assign lab = site.data.lab %}{% if page.lang == "hu" %}{% assign lab = site.data.hu.lab %}{% endif %}{% for g in lab.games %}
     {% include game-card.html game=g %}
     {% endfor %}
+    {% include game-card.html game=w.slide %}
+    {% include game-card.html game=w.lab_card %}
   </div>
-  <a class="ws-link" href="{{ '/lab/model-blackbox/' | relative_url }}">{{ t.ws_blackbox }} &rarr;</a>
-  <a class="ws-link" href="{{ t.base | append: '/lab/' | relative_url }}">{{ t.ws_see_lab }} &rarr;</a>
   <h3>{{ t.ws_teacher }}</h3>
   {% for para in w.bio %}
   <p>{{ para }}</p>

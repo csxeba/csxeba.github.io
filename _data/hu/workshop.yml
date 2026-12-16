@@ -47,6 +47,18 @@ audience:
 testimonial: null
 fallback_proof: "Az első workshopot egy játékfejlesztő stúdióban tartottam, 2026 decemberében."
 video_url: null
+lab_card:
+  slug: lab
+  title: "Irány a Labor"
+  description: "További agentekkel épített projektek: játékok, szimulátorok és interaktív kísérletek."
+  url: /hu/lab/
+  image: /assets/img/lab/brainforge.png
+slide:
+  slug: model-blackbox
+  title: "Az LLM mint fekete doboz"
+  description: "A workshop egyik interaktív diája: nézd meg, hogyan lesz a szövegből token és valószínűség."
+  url: /lab/model-blackbox/
+  image: /assets/img/lab/model-blackbox.png
 
 bio:
   - "Senior Machine Learning Engineer és AI-kutató vagyok, több mint egy évtizednyi gyakorlati tapasztalattal deep learning, képfeldolgozás és megerősítéses tanulás (RL) terén."

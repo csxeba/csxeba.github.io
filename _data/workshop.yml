@@ -47,6 +47,18 @@ audience:
 testimonial: null
 fallback_proof: "First workshop delivered at a game development studio, December 2026."
 video_url: null
+lab_card:
+  slug: lab
+  title: "See the Lab"
+  description: "More agent-built projects: games, simulators and interactive experiments."
+  url: /lab/
+  image: /assets/img/lab/brainforge.png
+slide:
+  slug: model-blackbox
+  title: "LLM as a black box"
+  description: "Interactive workshop slide: watch a model turn text into tokens and probabilities."
+  url: /lab/model-blackbox/
+  image: /assets/img/lab/model-blackbox.png
 
 bio:
   - "I'm a Senior Machine Learning Engineer and AI Researcher with over a decade of hands-on building across deep learning, computer vision, and reinforcement learning."
