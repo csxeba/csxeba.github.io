@@ -12,7 +12,7 @@ class TestWorkshop(unittest.TestCase):
     def test_root_is_workshop(self):
         h1 = self.doc.find("h1")
         self.assertIsNotNone(h1)
-        self.assertEqual(h1.text.strip(), "Upgrade your team from chat-mode to agent-mode.")
+        self.assertEqual(h1.text.strip(), "From chat to agent-mode.")
 
     def test_section_order(self):
         ids = [s.attrs["id"] for s in self.doc.find_all("section") if "id" in s.attrs]
