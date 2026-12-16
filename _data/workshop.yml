@@ -13,12 +13,18 @@ shift:
     agent: "Repeatable, team-wide workflows that actually save hours"
 
 format:
-  - title: "Session 1 — Mental Model, Safety & Live Demos"
-    duration: "3 hours"
-    body: "For mixed technical and product teams. How LLMs and agent harnesses work under the hood, sandboxing, permissions, hooks, agentic risks, AGENTS.md, model×effort tuning, and live demos."
-  - title: "Session 2 — Context Engineering & Live Builds"
-    duration: "3 hours"
-    body: "Developer-focused deep dive. Reusable skills, subagent delegation, persistent agent memory, verification loops, local vs. cloud model tradeoffs, and end-to-end live builds."
+  - title: "Session 1 — Mental Model & Safety"
+    duration: "Session 1 · talk"
+    body: "For mixed technical and product teams. How LLMs and agent harnesses work under the hood, sandboxing, permissions, hooks, agentic risks, AGENTS.md and model×effort tuning."
+  - title: "Demo 1 — Agents at Work"
+    duration: "Session 1 · live demo"
+    body: "Watch the concepts in action: an agent working inside a sandbox, permission prompts and hooks catching risky actions, and how AGENTS.md changes its behaviour."
+  - title: "Session 2 — Context Engineering"
+    duration: "Session 2 · talk"
+    body: "Developer-focused deep dive. Reusable skills, subagent delegation, persistent agent memory, verification loops and local vs. cloud model tradeoffs."
+  - title: "Demo 2 — End-to-End Live Build"
+    duration: "Session 2 · live demo"
+    body: "A real project built live with skills, subagents, memory and verification loops, from first prompt to a working, reviewed result."
 
 outcomes:
   - "A clear mental model of how LLM harnesses, tools, sandboxes, permissions, and hooks work."
