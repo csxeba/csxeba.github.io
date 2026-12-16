@@ -71,34 +71,6 @@ description: Gór Csaba önéletrajza — Senior Machine Learning Engineer és A
     </div>
   </section>
 
-  <section class="cv-section">
-    <h2 class="cv-section-title">AI-projektek</h2>
-    <div class="projects-grid">
-      <article class="project-card">
-        <div class="project-card-head">
-          <h3><a href="https://github.com/csxeba/trickster" target="_blank" rel="noopener">Trickster</a></h3>
-          <span class="project-repo-slug">csxeba/trickster</span>
-        </div>
-        <p>Mély megerősítéses tanulási (deep RL) agentek referencia-implementációi TensorFlow 2.x-ben</p>
-      </article>
-
-      <article class="project-card">
-        <div class="project-card-head">
-          <h3><a href="/lab/evolute/">Evolute</a></h3>
-          <span class="project-repo-slug">csxeba/evolute</span>
-        </div>
-        <p>Rugalmas, könnyen használható evolúciós algoritmus-eszköztár, neuroevolúciós felhasználásra kihegyezve.</p>
-      </article>
-
-      <article class="project-card">
-        <div class="project-card-head">
-          <h3><a href="/lab/brainforge/">Brainforge</a></h3>
-          <span class="project-repo-slug">csxeba/brainforge</span>
-        </div>
-        <p>Nyílt forrású deep learning könyvtár explicit deriváltakkal, tisztán Pythonban és NumPy-jal.</p>
-      </article>
-    </div>
-  </section>
 
   <section class="cv-section">
     <h2 class="cv-section-title">Technikai készségek</h2>
