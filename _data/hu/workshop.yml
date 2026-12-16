@@ -1,47 +1,47 @@
 cta_subject: "Agentic AI workshop"
 cta_label: "Írj a csapatodról"
-headline: "Lépjen a csapatod chat-módból agent-módba."
-subheadline: "Élő demókra épülő, 2×3 órás workshopok fejlesztő- és termékcsapatoknak. Elég a promptok másolgatásából: kezdjétek el AI agentekre bízni a többlépéses munkát."
+headline: "Chat-módból agent-módba."
+subheadline: "Élő demókra épülő, 2×3 órás workshopok fejlesztő- és termékcsapatoknak. Kezdjétek el AI agentekre bízni a többlépéses munkát."
 logistics: "Helyszínen vagy online · magyarul és angolul"
 
 shift:
-  - chat: "Kódrészletek oda-vissza másolgatása"
-    agent: "Az agent közvetlenül kap kontextust, eszközöket és kereteket"
+  - chat: "Kód- és szövegrészletek oda-vissza másolgatása"
+    agent: "Az agent dinamikusan kap bemenetet, eszközöket és kereteket"
   - chat: "Egylépéses kérdés-válasz, folyamatos felügyelettel"
     agent: "Többlépéses feladatok delegálása, automatikus ellenőrzéssel"
   - chat: "Egyéni, alkalmi kísérletezgetés"
-    agent: "Megismételhető, csapatszintű munkafolyamatok, amelyek tényleg órákat spórolnak"
+    agent: "Megismételhető, csapatszintű munkafolyamatok, amelyek órákat spórolnak"
 
 format:
-  - title: "Gondolkodási modell és biztonság"
+  - title: "Intuíció és biztonság"
     duration: "1. alkalom · előadás"
-    body: "Vegyes fejlesztő- és termékcsapatoknak. Hogyan működnek a motorháztető alatt az LLM-ek és az agent harnessek; sandboxing, jogosultságok, hookok, agentikus kockázatok, AGENTS.md, valamint a modell és az effort hangolása."
+    body: "Vegyes fejlesztő- és termékcsapatoknak. Hogyan működnek az LLM-ek és az ügynökhámok (harness); sandboxing, jogosultságok, hookok, kockázatkezelés, AGENTS.md, valamint a modell és az effort hangolása."
   - title: "Agentek munka közben"
     duration: "1. alkalom · élő demó"
-    body: "A fogalmak működés közben: egy sandboxban dolgozó agent, a kockázatos lépéseket megfogó jogosultságkérések és hookok, és hogy hogyan változtatja meg a viselkedését az AGENTS.md."
-  - title: "Ti döntitek el"
+    body: "A fogalmak működés közben: egy sandboxban dolgozó agent, a kockázatos lépéseket megfogó jogosultságkérések és hookok - hogyan változtatja meg a viselkedést az AGENTS.md."
+  - title: "Ti döntitötök"
     duration: "Testre szabva"
-    body: "Gyakorlati demók és technikai mélyfúrások, a csapatotok igényeire szabva."
+    body: "Gyakorlati demók és technikai részletek, a csapatotok igényeire szabva."
     open: true
-  - title: "Context engineering"
+  - title: "Context menedzsment"
     duration: "2. alkalom · előadás"
-    body: "Fejlesztőknek szóló mélyfúrás. Újrahasznosítható skillek, subagentekre delegálás, tartós agent-memória, ellenőrző hurkok, valamint a helyi és a felhős modellek közti kompromisszumok."
+    body: "Fejlesztőknek szóló részletek. Újrahasznosítható skillek, subagentekre delegálás, tartós agent-memória, ellenőrző hurkok, valamint a helyi és a felhő-alapú modellek közti kompromisszumok."
   - title: "Élő fejlesztés"
     duration: "2. alkalom · élő demó"
     body: "Egy valódi projekt készül élőben skillekkel, subagentekkel, memóriával és ellenőrző hurkokkal, az első prompttól a működő, átnézett eredményig."
-  - title: "Ti döntitek el"
+  - title: "Ti döntitötök"
     duration: "Testre szabva"
-    body: "Gyakorlati demók és technikai mélyfúrások, a csapatotok igényeire szabva."
+    body: "Gyakorlati demók és technikai részletek, a csapatotok igényeire szabva."
     open: true
 
 outcomes:
-  - "Tiszta kép arról, hogyan működnek az LLM harnessek, az eszközök, a sandboxok, a jogosultságok és a hookok."
+  - "Tiszta kép arról, hogyan működnek a harnessek, az eszközök, a sandboxok, a jogosultságok és a hookok."
   - "Bevált minták az AGENTS.md-hez, az újrahasznosítható skillekhez, a subagentekre delegáláshoz és a tartós memóriához."
-  - "Reális kép az agentikus kockázatokról (prompt injection, szűk keresztmetszet a review-nál, hallucinációk), és arról, hogyan lehet kordában tartani őket."
-  - "Megalapozott ítélőképesség a modell és az effort hangolásához, és ahhoz, mikor érdemes helyi modellt használni frontier felhős API helyett."
+  - "Reális kép az ügynök-alapú AI kockázatairól (prompt injection, review bottlneck-ek, hallucinációk), és arról, hogyan lehet kordában tartani az agenteket."
+  - "Megalapozott intuíciók a modell és az effort hangolásához, és ahhoz, mikor érdemes helyi modellt használni frontier API-k helyett."
 
 audience:
-  primary: "Fejlesztő-, játékfejlesztő- és termékcsapatoknak, amelyek már használnak chat-alapú AI-eszközöket, és alkalmi promptolgatás helyett megismételhető, többlépéses delegálást szeretnének. Az 1. alkalom vegyes csapatoknak is működik, a 2. fejlesztőknek megy mélyebbre."
+  primary: "Fejlesztő-, és termékcsapatoknak, amelyek már használnak chat-alapú AI-eszközöket, és alkalmi promptolás helyett megismételhető, többlépéses delegálást szeretnének. Az 1. alkalom vegyes csapatoknak is működik, a 2. fejlesztőknek szánt részletességű."
   secondary: "Az 1. alkalom nem technikai szakmai csapatokra is szabható (például egy iskola tantestületére), hétköznapi dokumentum-, tervezési és kutatási munkafolyamatokon keresztül."
 
 testimonial: null
@@ -49,19 +49,19 @@ fallback_proof: "Az első workshopot egy játékfejlesztő stúdióban tartottam
 video_url: null
 
 bio:
-  - "Senior Machine Learning Engineer és AI-kutató vagyok, több mint egy évtizednyi gyakorlati tapasztalattal deep learning, gépi látás és megerősítéses tanulás terén."
-  - "Nap mint nap agentikus munkafolyamatokkal fejlesztek valódi szoftvert, nem marketingesként vagy AI-guruként, hanem gyakorló mérnökként."
-  - "Szeretem megtanítani a technikai csapatoknak, hogyan lépjenek túl a prompttrükkökön, és hogyan építsenek megbízható rendszereket agentekkel."
+  - "Senior Machine Learning Engineer és AI-kutató vagyok, több mint egy évtizednyi gyakorlati tapasztalattal deep learning, képfeldolgozás és megerősítéses tanulás (RL) terén."
+  - "Nap mint nap AI ügynök-alapú munkafolyamatokkal fejlesztek valódi szoftvert, nem marketingesként vagy AI-guruként, hanem gyakorló mérnökként."
+  - "Célom, hogy segítsek leküzdeni azt a nem is olyan nagy akadályt, mely a chat-alapú használat és a teljesen autonóm agent alapú használat között van."
 
 faq:
   - q: "Mi a helyzet az adatokkal és a szellemi tulajdonnal?"
-    a: "A csapatod a cég saját fiókjaival és meglévő adatvédelmi szabályai szerint dolgozik. Átvesszük, mit lát és mit küldhet el egy agent, hogyan lehet szűkíteni a hozzáférését, és mikor érdemes helyben tartani a feladatokat. A workshop miatt semmi nem kerül ki a kódbázisotokból a fiókjaitokon kívülre."
+    a: "A csapatod a cég saját fiókjaival és meglévő adatvédelmi szabályai szerint dolgozik. Átbeszéljük, mit lát és mit küldhet el egy agent, hogyan lehet szűkíteni a hozzáféréseit, és mikor érdemes helyben tartani a feladatokat. A workshop miatt semmi nem kerül ki a kódbázisotokból a fiókjaitokon kívülre."
   - q: "Milyen eszközökkel foglalkozunk?"
-    a: "A fogalmak eszközfüggetlenek. A demókban Claude Code, Claude Desktop, Antigravity, VS Code, OpenClaw és DeepSeek szerepel. Olyan mintákra koncentrálunk, amelyek átvihetők arra, amit a csapatotok jóváhagyott."
+    a: "A fogalmak eszközfüggetlenek. A demókban Claude Code, Claude Desktop, Antigravity (Google), VS Code, OpenClaw és DeepSeek szerepel. Olyan mintákra koncentrálunk, amelyek átvihetők arra, amit a csapatotok jóváhagyott."
   - q: "Mekkora az ideális csapatméret?"
     a: "4–12 fővel működik a legjobban. A nagyobb csoportokat több alkalomra bontjuk."
   - q: "Online vagy helyszínen?"
-    a: "Bármelyik. Helyszínen Budapesten, online bárhol."
+    a: "Bármelyik. Helyszínen Magyarországon belül, online bárhol."
   - q: "Milyen nyelven?"
     a: "Magyarul vagy angolul."
 
