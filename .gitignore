@@ -1,4 +1,6 @@
 raw/
 GEMINI.md
 _site/
+vendor/
+.bundle/
 .jekyll-cache/

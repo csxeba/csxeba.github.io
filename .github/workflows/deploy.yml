@@ -53,6 +53,9 @@ jobs:
         env:
           JEKYLL_ENV: production
 
+      - name: Run build checks
+        run: python -m unittest discover -s scripts/tests -v
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
 

@@ -33,9 +33,11 @@ exclude:
   - README.md
   - specification.md
   - vendor/
+  - .bundle/
   - raw/
   - GEMINI.md
 
 plugins:
   - jekyll-feed
   - jekyll-seo-tag
+  - jekyll-redirect-from
