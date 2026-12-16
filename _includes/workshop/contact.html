@@ -1,0 +1,9 @@
+{% assign w = site.data.workshop %}
+<section id="contact" class="ws-section ws-contact">
+  <h2>Let's talk</h2>
+  <p>{{ w.contact_prompt }}</p>
+  <a class="ws-cta" href="mailto:{{ site.email }}?subject={{ w.cta_subject | uri_escape }}">{{ w.cta_label }}</a>
+  {% if site.linkedin_url and site.linkedin_url != "" %}
+  <a class="ws-link" href="{{ site.linkedin_url }}">LinkedIn &rarr;</a>
+  {% endif %}
+</section>

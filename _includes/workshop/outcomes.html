@@ -1,0 +1,9 @@
+{% assign w = site.data.workshop %}
+<section id="outcomes" class="ws-section ws-outcomes">
+  <h2>What your team leaves with</h2>
+  <ul>
+    {% for item in w.outcomes %}
+    <li>{{ item }}</li>
+    {% endfor %}
+  </ul>
+</section>

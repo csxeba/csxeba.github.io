@@ -1,0 +1,25 @@
+{% assign w = site.data.workshop %}
+<section id="proof" class="ws-section ws-proof">
+  {% if w.testimonial %}
+  <blockquote>
+    <p>{{ w.testimonial.quote }}</p>
+    <footer>{{ w.testimonial.name }}, {{ w.testimonial.role }}, {{ w.testimonial.company }}</footer>
+  </blockquote>
+  {% else %}
+  <p class="ws-fallback-proof">{{ w.fallback_proof }}</p>
+  {% endif %}
+  {% if w.video_url %}
+  <div class="ws-video"><iframe src="{{ w.video_url }}" title="Workshop demo"></iframe></div>
+  {% endif %}
+  <div class="lab-grid">
+    {% for g in site.data.lab.games %}
+    {% include game-card.html game=g %}
+    {% endfor %}
+  </div>
+  <a class="ws-link" href="{{ '/lab/' | relative_url }}">See the Lab &rarr;</a>
+  <h3>Who teaches this</h3>
+  {% for para in w.bio %}
+  <p>{{ para }}</p>
+  {% endfor %}
+  <a class="ws-link" href="{{ '/cv/' | relative_url }}">Full CV &rarr;</a>
+</section>

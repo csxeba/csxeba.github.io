@@ -1,0 +1,57 @@
+cta_subject: "Agentic AI workshop"
+cta_label: "Email me about your team"
+headline: "Upgrade your team from chat-mode to agent-mode."
+subheadline: "Hands-on, 2×3-hour workshops for technical and product teams. Stop copy-pasting prompts. Start delegating multi-step work to AI agents."
+logistics: "On-site or remote · English & Hungarian"
+
+shift:
+  - chat: "Copy-pasting snippets back and forth"
+    agent: "Giving agents direct context, tools, and boundaries"
+  - chat: "Single-turn Q&A that requires constant babysitting"
+    agent: "Multi-step task delegation with automated verification"
+  - chat: "Individual ad-hoc tinkering"
+    agent: "Repeatable, team-wide workflows that actually save hours"
+
+format:
+  - title: "Session 1 — Mental Model & Live Demos"
+    duration: "3 hours"
+    body: "Breaking chat habits, understanding how modern agentic tools actually work under the hood, and walking through live, interactive examples."
+  - title: "The Gap"
+    duration: "A few days to a week"
+    body: "Your team applies the approach to real daily tasks and collects friction points."
+  - title: "Session 2 — Applied Workflows"
+    duration: "3 hours"
+    body: "Tackling your team's specific bottlenecks, setting up guardrails and verification loops, and building repeatable habits."
+
+outcomes:
+  - "A shared agent-instructions file tailored to your repo or workflow."
+  - "A verification habit where agents check their own work before handing it back."
+  - "At least one real team workflow delegated end to end."
+  - "A clear list of tasks that should stay human."
+
+audience:
+  primary: "Built for engineering, game dev, and product teams that already use chat-based AI tools and want repeatable, multi-step delegation instead of ad-hoc prompting."
+  secondary: "The format also adapts to non-technical professional teams—such as a school's teaching staff—using everyday document, planning, and research workflows."
+
+testimonial: null
+fallback_proof: "First workshop delivered at a game development studio, December 2026."
+video_url: null
+
+bio:
+  - "I'm a Senior Machine Learning Engineer and AI Researcher with over a decade of hands-on building across deep learning, computer vision, and reinforcement learning."
+  - "I use agentic workflows every day to ship real software—not as a marketer or AI guru, but as a practicing engineer."
+  - "I enjoy teaching technical teams how to get past prompt tricks and build reliable systems with agents."
+
+faq:
+  - q: "What about data and IP?"
+    a: "Your team works with your company's accounts and its existing privacy policies. We cover what an agent can see and send, how to scope its access, and when to keep tasks local. Nothing from your codebase leaves your accounts because of the workshop."
+  - q: "Which tools do you cover?"
+    a: "The concepts work across tools. Demos use Claude Code, Antigravity, Cursor and Codex. We pick what your team already has or can get approved."
+  - q: "What is the ideal team size?"
+    a: "Best with 4–12 people. Bigger groups get split into several sessions."
+  - q: "Remote or on-site?"
+    a: "Either. On-site in Budapest, remote anywhere."
+  - q: "Which languages?"
+    a: "English or Hungarian."
+
+contact_prompt: "Tell me your team size, domain and current stack. I'll reply honestly if this workshop fits."

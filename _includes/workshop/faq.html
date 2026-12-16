@@ -1,0 +1,10 @@
+{% assign w = site.data.workshop %}
+<section id="faq" class="ws-section ws-faq-section">
+  <h2>FAQ</h2>
+  <dl class="ws-faq">
+    {% for item in w.faq %}
+    <dt>{{ item.q }}</dt>
+    <dd>{{ item.a }}</dd>
+    {% endfor %}
+  </dl>
+</section>

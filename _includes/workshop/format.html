@@ -1,0 +1,13 @@
+{% assign w = site.data.workshop %}
+<section id="format" class="ws-section ws-format">
+  <h2>Format</h2>
+  <ol class="ws-steps">
+    {% for step in w.format %}
+    <li class="ws-step">
+      <h3>{{ step.title }}</h3>
+      <span class="ws-duration">{{ step.duration }}</span>
+      <p>{{ step.body }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+</section>

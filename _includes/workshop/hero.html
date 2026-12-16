@@ -1,0 +1,7 @@
+{% assign w = site.data.workshop %}
+<section id="hero" class="ws-section ws-hero">
+  <h1>{{ w.headline }}</h1>
+  <p class="ws-sub">{{ w.subheadline }}</p>
+  <p class="ws-meta">{{ w.logistics }}</p>
+  <a class="ws-cta" href="mailto:{{ site.email }}?subject={{ w.cta_subject | uri_escape }}">{{ w.cta_label }}</a>
+</section>
