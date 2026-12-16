@@ -32,8 +32,8 @@ def _validate_layers(layers: list[int]) -> list[int]:
         if isinstance(width, bool) or not isinstance(width, (int, np.integer)):
             raise ValueError("layer widths must be integers")
         w = int(width)
-        if not (1 <= w <= 10):
-            raise ValueError("each hidden layer must have 1 to 10 neurons")
+        if not (1 <= w <= 15):
+            raise ValueError("each hidden layer must have 1 to 15 neurons")
         parsed.append(w)
     return parsed
 

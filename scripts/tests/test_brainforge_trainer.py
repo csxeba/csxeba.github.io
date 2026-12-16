@@ -49,7 +49,7 @@ class TestBrainForgeTrainer(unittest.TestCase):
     def test_invalid_architecture_raises(self):
         import trainer
 
-        for bad_layers in ([], [5, 5, 5, 5], [0], [11], [3, 0], [True]):
+        for bad_layers in ([], [5, 5, 5, 5], [0], [16], [3, 0], [True]):
             with self.assertRaises(ValueError):
                 trainer.Trainer(layers=bad_layers)
 
