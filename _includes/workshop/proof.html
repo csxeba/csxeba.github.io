@@ -1,6 +1,6 @@
-{% assign w = site.data.workshop %}
+{% assign w = site.data.workshop %}{% if page.lang == "hu" %}{% assign w = site.data.hu.workshop %}{% endif %}{% assign t = site.data.i18n[page.lang] %}
 <section id="proof" class="ws-section ws-proof">
-  <h2>Proof</h2>
+  <h2>{{ t.ws_proof }}</h2>
   {% if w.testimonial %}
   <blockquote>
     <p>{{ w.testimonial.quote }}</p>
@@ -10,18 +10,18 @@
   <p class="ws-fallback-proof">{{ w.fallback_proof }}</p>
   {% endif %}
   {% if w.video_url %}
-  <div class="ws-video"><iframe src="{{ w.video_url }}" title="Workshop demo"></iframe></div>
+  <div class="ws-video"><iframe src="{{ w.video_url }}" title="{{ t.ws_video }}"></iframe></div>
   {% endif %}
   <div class="lab-grid">
-    {% for g in site.data.lab.games %}
+    {% assign lab = site.data.lab %}{% if page.lang == "hu" %}{% assign lab = site.data.hu.lab %}{% endif %}{% for g in lab.games %}
     {% include game-card.html game=g %}
     {% endfor %}
   </div>
-  <a class="ws-link" href="{{ '/lab/model-blackbox/' | relative_url }}">Try an interactive workshop slide: LLM as a black box &rarr;</a>
-  <a class="ws-link" href="{{ '/lab/' | relative_url }}">See the Lab &rarr;</a>
-  <h3>Who teaches this</h3>
+  <a class="ws-link" href="{{ '/lab/model-blackbox/' | relative_url }}">{{ t.ws_blackbox }} &rarr;</a>
+  <a class="ws-link" href="{{ t.base | append: '/lab/' | relative_url }}">{{ t.ws_see_lab }} &rarr;</a>
+  <h3>{{ t.ws_teacher }}</h3>
   {% for para in w.bio %}
   <p>{{ para }}</p>
   {% endfor %}
-  <a class="ws-link" href="{{ '/cv/' | relative_url }}">Full CV &rarr;</a>
+  <a class="ws-link" href="{{ t.base | append: '/cv/' | relative_url }}">{{ t.ws_full_cv }} &rarr;</a>
 </section>

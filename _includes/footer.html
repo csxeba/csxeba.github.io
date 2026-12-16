@@ -1,4 +1,4 @@
-<footer class="site-footer">
+{% assign t = site.data.i18n[page.lang] %}<footer class="site-footer">
   <div class="container footer-inner">
     <div class="footer-left">
       <span class="footer-name">{{ site.title }}</span>
@@ -9,7 +9,7 @@
       <a href="mailto:{{ site.email }}">{{ site.email }}</a>
       {% if site.linkedin_url and site.linkedin_url != "" %}<a href="{{ site.linkedin_url }}" target="_blank" rel="noopener">LinkedIn</a>{% endif %}
       <a href="https://github.com/{{ site.github_username }}" target="_blank" rel="noopener">GitHub</a>
-      <a href="{{ '/about/' | relative_url }}">About</a>
+      <a href="{{ t.base | append: '/about/' | relative_url }}">{{ t.about }}</a>
     </div>
   </div>
 </footer>

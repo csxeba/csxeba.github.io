@@ -1,6 +1,6 @@
-{% assign w = site.data.workshop %}
+{% assign w = site.data.workshop %}{% if page.lang == "hu" %}{% assign w = site.data.hu.workshop %}{% endif %}{% assign t = site.data.i18n[page.lang] %}
 <section id="faq" class="ws-section ws-faq-section">
-  <h2>FAQ</h2>
+  <h2>{{ t.ws_faq }}</h2>
   <dl class="ws-faq">
     {% for item in w.faq %}
     <dt>{{ item.q }}</dt>

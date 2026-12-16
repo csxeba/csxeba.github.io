@@ -1,6 +1,6 @@
-{% assign w = site.data.workshop %}
+{% assign w = site.data.workshop %}{% if page.lang == "hu" %}{% assign w = site.data.hu.workshop %}{% endif %}{% assign t = site.data.i18n[page.lang] %}
 <section id="outcomes" class="ws-section ws-outcomes">
-  <h2>What your team leaves with</h2>
+  <h2>{{ t.ws_outcomes }}</h2>
   <ul>
     {% for item in w.outcomes %}
     <li>{{ item }}</li>

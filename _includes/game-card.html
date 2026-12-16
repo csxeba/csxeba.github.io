@@ -1,16 +1,16 @@
-<article class="game-card" data-slug="{{ include.game.slug }}">
+{% assign t = site.data.i18n[page.lang] %}<article class="game-card" data-slug="{{ include.game.slug }}">
   <a class="game-thumb" href="{{ include.game.url }}"{% if include.game.url contains 'http' %} target="_blank" rel="noopener"{% endif %}>
-    <img src="{{ include.game.image | relative_url }}" alt="{{ include.game.title }} screenshot" loading="lazy" width="1200" height="750">
+    <img src="{{ include.game.image | relative_url }}" alt="{{ include.game.title }} {{ t.screenshot }}" loading="lazy" width="1200" height="750">
   </a>
   <div class="game-body">
     <h3>{{ include.game.title }}</h3>
     <div class="game-tags">
-      <span class="stark-tag">Built with agents</span>
+      <span class="stark-tag">{{ t.built_with_agents }}</span>
       {% if include.game.status == "wip" %}
       <span class="stark-tag stark-tag-wip">WIP</span>
       {% endif %}
     </div>
     <p>{{ include.game.description }}</p>
-    <a class="play" href="{{ include.game.url }}"{% if include.game.url contains 'http' %} target="_blank" rel="noopener"{% endif %}>Play &rarr;</a>
+    <a class="play" href="{{ include.game.url }}"{% if include.game.url contains 'http' %} target="_blank" rel="noopener"{% endif %}>{{ t.play }} &rarr;</a>
   </div>
 </article>

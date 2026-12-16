@@ -1,4 +1,5 @@
 ---
+ref: workshop
 layout: default
 title: From chat to agents
 permalink: /

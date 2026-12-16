@@ -1,6 +1,6 @@
-<header class="site-header">
+{% assign t = site.data.i18n[page.lang] %}<header class="site-header">
   <div class="container header-inner">
-    <a class="site-logo" href="{{ '/' | relative_url }}">
+    <a class="site-logo" href="{{ t.base | append: '/' | relative_url }}">
       <span class="logo-mark" aria-hidden="true">CG</span>
       <span class="logo-text">{{ site.title }}</span>
     </a>
@@ -18,28 +18,33 @@
           <line x1="4" y1="12" x2="20" y2="12"/>
           <line x1="4" y1="17" x2="20" y2="17"/>
         </svg>
-        <span>Menu</span>
+        <span>{{ t.menu }}</span>
       </button>
 
       <ul id="site-menu" class="site-menu" popover="auto">
         <li>
-          <a href="{{ '/' | relative_url }}"{% if page.url == '/' or page.url == '/index.html' %} aria-current="page"{% endif %}>Workshop</a>
+          <a href="{{ t.base | append: '/' | relative_url }}"{% if page.ref == 'workshop' %} aria-current="page"{% endif %}>{{ t.nav_workshop }}</a>
         </li>
         <li>
-          <a href="{{ '/lab/' | relative_url }}"{% if page.url == '/lab/' %} aria-current="page"{% endif %}>Lab</a>
+          <a href="{{ t.base | append: '/lab/' | relative_url }}"{% if page.ref == 'lab' %} aria-current="page"{% endif %}>{{ t.nav_lab }}</a>
         </li>
         <li>
-          <a href="{{ '/cv/' | relative_url }}"{% if page.url == '/cv/' %} aria-current="page"{% endif %}>CV</a>
+          <a href="{{ t.base | append: '/cv/' | relative_url }}"{% if page.ref == 'cv' %} aria-current="page"{% endif %}>{{ t.nav_cv }}</a>
         </li>
       </ul>
     </nav>
+
+    {% if page.lang == 'hu' %}{% assign other = 'en' %}{% assign fallback = '/' %}{% else %}{% assign other = 'hu' %}{% assign fallback = '/hu/' %}{% endif %}
+    {% assign twin = site.pages | where: "ref", page.ref | where: "lang", other | first %}
+    {% if page.ref and twin %}{% assign switch_url = twin.url %}{% else %}{% assign switch_url = fallback %}{% endif %}
+    <a class="lang-switch" href="{{ switch_url | relative_url }}" hreflang="{{ other }}" lang="{{ other }}" aria-label="{{ t.switch_label }}">{{ t.switch_code }}</a>
 
     <button class="theme-toggle" type="button" id="theme-toggle">
       <span class="theme-option theme-option-dark">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
         </svg>
-        <span class="sr-only">Switch to dark theme</span>
+        <span class="sr-only">{{ t.theme_dark }}</span>
       </span>
       <span class="theme-option theme-option-light">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -49,7 +54,7 @@
           <path d="M2 12h2"/><path d="M20 12h2"/>
           <path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
         </svg>
-        <span class="sr-only">Switch to light theme</span>
+        <span class="sr-only">{{ t.theme_light }}</span>
       </span>
     </button>
   </div>

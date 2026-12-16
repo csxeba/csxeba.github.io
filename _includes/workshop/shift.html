@@ -1,6 +1,6 @@
-{% assign w = site.data.workshop %}
+{% assign w = site.data.workshop %}{% if page.lang == "hu" %}{% assign w = site.data.hu.workshop %}{% endif %}{% assign t = site.data.i18n[page.lang] %}
 <section id="shift" class="ws-section ws-shift">
-  <h2>From chat-mode to agent-mode</h2>
+  <h2>{{ t.ws_shift }}</h2>
   <table class="ws-shift-table">
     <thead>
       <tr>
@@ -19,7 +19,7 @@
   </table>
   <figure class="ws-shift-figure">
     <svg viewBox="260 300 1080 460" role="img" aria-labelledby="ws-car-title">
-      <title id="ws-car-title">A car whose engine is the LLM and whose other parts are the harness: agent equals LLM plus harness</title>
+      <title id="ws-car-title">{{ t.ws_car_title }}</title>
       <line class="road" x1="260" y1="733" x2="1340" y2="733"/>
       <rect class="part" x="315" y="600" width="980" height="22" rx="8"/>
       <line class="ink" x1="1050" y1="592" x2="440" y2="648" stroke-width="8"/>

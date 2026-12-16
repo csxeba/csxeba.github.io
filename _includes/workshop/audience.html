@@ -1,6 +1,6 @@
-{% assign w = site.data.workshop %}
+{% assign w = site.data.workshop %}{% if page.lang == "hu" %}{% assign w = site.data.hu.workshop %}{% endif %}{% assign t = site.data.i18n[page.lang] %}
 <section id="audience" class="ws-section ws-audience">
-  <h2>Who it is for</h2>
+  <h2>{{ t.ws_audience }}</h2>
   <p>{{ w.audience.primary }}</p>
   <p>{{ w.audience.secondary }}</p>
 </section>

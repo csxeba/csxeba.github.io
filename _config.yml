@@ -42,3 +42,10 @@ plugins:
   - jekyll-feed
   - jekyll-seo-tag
   - jekyll-redirect-from
+
+defaults:
+  - scope:
+      path: ""
+    values:
+      lang: en
+      locale: en_US

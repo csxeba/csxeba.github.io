@@ -1,6 +1,6 @@
-{% assign w = site.data.workshop %}
+{% assign w = site.data.workshop %}{% if page.lang == "hu" %}{% assign w = site.data.hu.workshop %}{% endif %}{% assign t = site.data.i18n[page.lang] %}
 <section id="format" class="ws-section ws-format">
-  <h2>Format</h2>
+  <h2>{{ t.ws_format }}</h2>
   <ol class="ws-steps">
     {% for step in w.format %}
     <li class="ws-step{% if step.open %} ws-step-open{% endif %}">

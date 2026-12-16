@@ -1,4 +1,5 @@
 ---
+ref: lab
 layout: page
 title: Lab
 permalink: /lab/
@@ -8,19 +9,20 @@ redirect_from:
 description: Games built with AI agents and open-source ML projects.
 ---
 
+{% assign lab = site.data.lab %}{% if page.lang == "hu" %}{% assign lab = site.data.hu.lab %}{% endif %}{% assign t = site.data.i18n[page.lang] %}
 <section id="games" class="lab-section">
-  <h2>Built with agents</h2>
+  <h2>{{ t.built_with_agents }}</h2>
   <div class="lab-grid">
-    {% for g in site.data.lab.games %}
+    {% for g in lab.games %}
     {% include game-card.html game=g %}
     {% endfor %}
   </div>
 </section>
 
 <section id="ml-projects" class="lab-section">
-  <h2>ML open source - click for a demo</h2>
+  <h2>{{ t.lab_ml }}</h2>
   <div class="lab-grid">
-    {% for p in site.data.lab.projects %}
+    {% for p in lab.projects %}
     {% include project-card.html project=p %}
     {% endfor %}
   </div>

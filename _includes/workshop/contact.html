@@ -1,6 +1,6 @@
-{% assign w = site.data.workshop %}
+{% assign w = site.data.workshop %}{% if page.lang == "hu" %}{% assign w = site.data.hu.workshop %}{% endif %}{% assign t = site.data.i18n[page.lang] %}
 <section id="contact" class="ws-section ws-contact">
-  <h2>Let's talk</h2>
+  <h2>{{ t.ws_contact }}</h2>
   <p>{{ w.contact_prompt }}</p>
   <a class="ws-cta" href="mailto:{{ site.email }}?subject={{ w.cta_subject | uri_escape }}">{{ w.cta_label }}</a>
   {% if site.linkedin_url and site.linkedin_url != "" %}

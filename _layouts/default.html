@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ page.lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -32,7 +32,7 @@
   {% endif %}
 </head>
 <body{% if page.stylesheet == "stark" %} class="stark"{% endif %}>
-  <a class="skip-link" href="#main-content">Skip to content</a>
+  {% assign t = site.data.i18n[page.lang] %}<a class="skip-link" href="#main-content">{{ t.skip }}</a>
   {% include header.html %}
   <main id="main-content" class="site-main">
     {{ content }}

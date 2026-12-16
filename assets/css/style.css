@@ -403,6 +403,7 @@ img {
   border-radius: var(--radius-sm) var(--radius-sm) 2px 2px;
 }
 
+.lang-switch,
 .theme-toggle {
   display: inline-grid;
   place-items: center;
@@ -417,6 +418,12 @@ img {
   transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
+.lang-switch {
+  font: 600 0.75rem/1 var(--font-mono, monospace);
+  text-decoration: none;
+}
+
+.lang-switch:hover,
 .theme-toggle:hover {
   border-color: var(--border-strong);
   background: var(--surface-subtle);
