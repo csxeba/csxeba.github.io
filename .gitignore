@@ -1,7 +1,7 @@
 raw/
 GEMINI.md
 _site/
-vendor/
+/vendor/
 .bundle/
 .jekyll-cache/
 __pycache__/
