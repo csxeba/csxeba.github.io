@@ -17,6 +17,7 @@ import { createZoomGauge } from "./zoom-gauge.js";
 import { createRollFeed } from "./roll-feed.js";
 import { createSoundEngine } from "./sound.js";
 import { createHeroPreviewStage } from "./hero-preview.js";
+import { shouldIgnoreSyntheticClick } from "./touch-input-model.js";
 
 const SPEED_FACTORS = {
   "0.5": 2,
@@ -509,6 +510,7 @@ function buildScene(fight) {
   renderer?.dispose();
   renderer = createScene3d(elements.canvas, elements.overlay, assets, fight, {
     initialView: null,
+    onTap: null,
     onRightClick: null,
   });
 }
@@ -1056,7 +1058,13 @@ if (elements.soundToggle !== null) {
 if (elements.enterGame !== null) {
   elements.enterGame.addEventListener("click", dismissTitleScreen);
 }
-elements.menu.addEventListener("click", showStart);
+elements.menu.addEventListener("click", () => {
+  if (mission !== null) {
+    mission.requestExit();
+    return;
+  }
+  showStart();
+});
 elements.playToggle.addEventListener("click", togglePlay);
 elements.stepBack.addEventListener("click", stepBack);
 elements.stepForward.addEventListener("click", stepForward);
@@ -1124,6 +1132,11 @@ elements.canvas.addEventListener("mouseleave", () => {
   mission?.hoverAt({ x: -1, y: -1 });
 });
 elements.canvas.addEventListener("click", (event) => {
+  if (
+    shouldIgnoreSyntheticClick(Number(elements.canvas.dataset.lastTouchAt || 0), performance.now())
+  ) {
+    return;
+  }
   mission?.clickAt({ x: event.clientX, y: event.clientY });
 });
 

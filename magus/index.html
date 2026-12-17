@@ -2,7 +2,7 @@
 <html lang="hu">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>M.A.G.U.S. taktikai harcszimulátor</title>
 <meta name="claude:search" content="A M.A.G.U.S.-alapú taktikai harcszimulátor visszajátszó oldala. Izometrikus 3D arénában két harcos küzdelmét lehet lépésenként vagy folyamatosan visszajátszani, magyar harcnaplóval és Fp/Ép sávokkal.">
 <link rel="icon" href="data:,">
@@ -91,6 +91,18 @@
     <button id="log-toggle" class="log-toggle" type="button" aria-expanded="false">Napló ▾</button>
     <ol id="log-list" class="log-list" aria-live="polite"></ol>
   </section>
+</div>
+<div id="rotate-overlay" class="rotate-overlay" role="status" aria-live="polite">
+  <div class="rotate-card">
+    <svg class="rotate-icon" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+      <rect x="20" y="8" width="24" height="44" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"></rect>
+      <circle cx="32" cy="45" r="2" fill="currentColor"></circle>
+      <path d="M50 22 A20 20 0 0 1 42 50" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path>
+      <polyline points="42,44 42,50 48,50" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></polyline>
+    </svg>
+    <h2 class="rotate-heading">Fordítsd el a készüléket fekvő módba</h2>
+    <p class="rotate-subtext">A játék fekvő (landscape) módban játszható.</p>
+  </div>
 </div>
 <script type="importmap">
 {

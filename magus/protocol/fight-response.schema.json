@@ -313,6 +313,36 @@
           "items": {
             "$ref": "#/$defs/scene_object"
           }
+        },
+        "doors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "cells",
+              "open"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "cells": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/position"
+                }
+              },
+              "open": {
+                "type": "boolean"
+              }
+            }
+          }
         }
       }
     },

@@ -39,6 +39,7 @@ import {
 import { PROP_FOR_EVENT, poseFor } from "./anim-model.js";
 import { weaponAttachRotation, weaponModel } from "./weapon-models.js";
 import { sideOrder } from "./sides.js";
+import { LONG_PRESS_MS, createTouchInputState } from "./touch-input-model.js";
 import { GLOW_INTENSITY, addStatic, cloneModel } from "./scene3d-objects.js";
 import {
   TORCH_BASE_INTENSITY,
@@ -177,7 +178,7 @@ function doorHinge(x, y, yaw) {
 }
 
 export function createScene3d(canvas, overlayCanvas, assets, response, options = {}) {
-  const { initialView = null, onRightClick = null } = options;
+  const { initialView = null, onTap = null, onRightClick = null } = options;
   const scene = response.scene;
   const width = scene.width;
   const height = scene.height;
@@ -205,6 +206,9 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
   let canvasRect = { left: 0, top: 0, width: 1, height: 1 };
   let focus = null;
   let drag = null;
+  const touchState = createTouchInputState();
+  let holdTimer = null;
+  let holdRing = null;
   let lastFrame = performance.now();
   let disposed = false;
   let handledDoorEvent = null;
@@ -1478,9 +1482,82 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     };
   }
 
+  function applyPanDelta(dx, dy) {
+    const perPixel =
+      (camera.top - camera.bottom) / camera.zoom / Math.max(1, canvas.clientHeight || 1);
+    panRight.set(Math.sin(currentAngle), 0, -Math.cos(currentAngle));
+    panForward.set(-Math.cos(currentAngle), 0, -Math.sin(currentAngle));
+    pan.addScaledVector(panRight, -dx * perPixel);
+    pan.addScaledVector(panForward, (dy * perPixel) / Math.sin(CAMERA_ELEVATION));
+  }
+
+  function clearHoldTimer() {
+    if (holdTimer !== null) {
+      view.clearTimeout(holdTimer);
+      holdTimer = null;
+    }
+  }
+
+  function hideHoldRing() {
+    if (holdRing !== null) {
+      holdRing.remove();
+      holdRing = null;
+    }
+  }
+
+  function showHoldRing(x, y) {
+    hideHoldRing();
+    const host = canvas.parentElement;
+    const doc = canvas.ownerDocument;
+    if (!host || !doc?.createElement) {
+      return;
+    }
+    const rect = host.getBoundingClientRect?.() ?? null;
+    const ring = doc.createElement("div");
+    ring.className = "touch-hold-ring";
+    ring.style.left = `${x - (rect?.left ?? 0)}px`;
+    ring.style.top = `${y - (rect?.top ?? 0)}px`;
+    host.appendChild(ring);
+    holdRing = ring;
+  }
+
+  function markTouchHandled() {
+    if (canvas.dataset) {
+      canvas.dataset.lastTouchAt = String(performance.now());
+    }
+  }
+
   listen(view, "resize", resize);
   listen(canvas, "contextmenu", (event) => event.preventDefault());
   listen(canvas, "pointerdown", (event) => {
+    if (event.pointerType === "touch") {
+      event.preventDefault();
+      const action = touchState.pointerDown(event.pointerId, event.clientX, event.clientY);
+      if (action.type === "hold-start") {
+        clearHoldTimer();
+        showHoldRing(action.x, action.y);
+        holdTimer = view.setTimeout(() => {
+          holdTimer = null;
+          if (disposed) {
+            return;
+          }
+          const longAction = touchState.fireLongPress();
+          if (longAction.type !== "long-press") {
+            return;
+          }
+          hideHoldRing();
+          view.navigator?.vibrate?.(15);
+          markTouchHandled();
+          if (typeof onRightClick === "function") {
+            onRightClick(cellAt({ x: longAction.x, y: longAction.y }), event);
+          }
+        }, LONG_PRESS_MS);
+      } else if (action.type === "pinch-start") {
+        clearHoldTimer();
+        hideHoldRing();
+      }
+      return;
+    }
     if (event.button !== 1 && event.button !== 2) {
       return;
     }
@@ -1495,6 +1572,28 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     event.preventDefault();
   });
   listen(view, "pointermove", (event) => {
+    if (event.pointerType === "touch") {
+      if (touchState.activeCount() === 0) {
+        return;
+      }
+      const action = touchState.pointerMove(event.pointerId, event.clientX, event.clientY);
+      if (action.type === "pan") {
+        if (action.cancelHold) {
+          clearHoldTimer();
+          hideHoldRing();
+        }
+        cancelFocus();
+        applyPanDelta(action.dx, action.dy);
+      } else if (action.type === "pinch") {
+        clearHoldTimer();
+        hideHoldRing();
+        cancelFocus();
+        userZoom = clampZoom(userZoom * action.scale);
+        applyPanDelta(action.dx, action.dy);
+        updateCamera();
+      }
+      return;
+    }
     if (drag === null) {
       return;
     }
@@ -1506,21 +1605,48 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
         cancelFocus();
       }
     }
-    const perPixel =
-      (camera.top - camera.bottom) / camera.zoom / Math.max(1, canvas.clientHeight || 1);
-    panRight.set(Math.sin(currentAngle), 0, -Math.cos(currentAngle));
-    panForward.set(-Math.cos(currentAngle), 0, -Math.sin(currentAngle));
-    pan.addScaledVector(panRight, -(event.clientX - drag.x) * perPixel);
-    pan.addScaledVector(
-      panForward,
-      ((event.clientY - drag.y) * perPixel) / Math.sin(CAMERA_ELEVATION),
-    );
+    applyPanDelta(event.clientX - drag.x, event.clientY - drag.y);
     drag.x = event.clientX;
     drag.y = event.clientY;
   });
   listen(view, "pointerup", (event) => {
+    if (event.pointerType === "touch") {
+      if (touchState.activeCount() === 0) {
+        return;
+      }
+      const action = touchState.pointerUp(event.pointerId, event.clientX, event.clientY);
+      if (touchState.activeCount() === 0) {
+        clearHoldTimer();
+        hideHoldRing();
+        markTouchHandled();
+      }
+      if (action.type === "tap") {
+        if (typeof onTap === "function") {
+          onTap({ x: action.x, y: action.y }, event);
+        }
+      } else if (action.type === "hold-cancel") {
+        clearHoldTimer();
+        hideHoldRing();
+        touchState.reset();
+      }
+      return;
+    }
     if (drag !== null && drag.button === 2 && !drag.moved && typeof onRightClick === "function") {
       onRightClick(cellAt({ x: event.clientX, y: event.clientY }), event);
+    }
+    drag = null;
+  });
+  listen(view, "pointercancel", (event) => {
+    if (event.pointerType === "touch") {
+      if (touchState.activeCount() === 0) {
+        return;
+      }
+      const action = touchState.pointerCancel(event.pointerId);
+      if (action.type === "hold-cancel" || touchState.activeCount() === 0) {
+        clearHoldTimer();
+        hideHoldRing();
+      }
+      return;
     }
     drag = null;
   });
@@ -1542,6 +1668,9 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       return;
     }
     disposed = true;
+    clearHoldTimer();
+    hideHoldRing();
+    touchState.reset();
     clear();
     removeListeners();
     for (const fighterView of fighterViews.values()) {

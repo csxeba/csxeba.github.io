@@ -180,7 +180,6 @@ export function createMission(options) {
   let currentSceneId = null;
   let savedCameraView = null;
   let exitConfirm = null;
-  let pendingExitIntent = null;
   let selectedHero = null;
   let missionLog = [];
   let previewPlayback = null;
@@ -529,6 +528,7 @@ export function createMission(options) {
     renderer?.dispose();
     renderer = createRenderer(canvas, overlay, assets, response, {
       initialView: savedCameraView,
+      onTap: clickAt,
       onRightClick: rightClickCell,
     });
     currentSceneId = sceneId;
@@ -540,33 +540,28 @@ export function createMission(options) {
     }
     exitConfirm.remove();
     exitConfirm = null;
-    pendingExitIntent = null;
   }
 
-  function showExitConfirm(exit, intent) {
+  function showConfirmDialog({ titleText, questionText, confirmText, onConfirm }) {
     closeExitConfirm();
-    pendingExitIntent = intent;
     const panel = document.createElement("section");
     panel.className = "mission-card mission-overlay exit-confirm";
     panel.setAttribute("role", "alertdialog");
     panel.setAttribute("aria-modal", "true");
     const title = document.createElement("h2");
     title.className = "mission-card-title";
-    title.textContent = "Elhagyod ezt a szobát?";
+    title.textContent = titleText;
     const question = document.createElement("p");
     question.className = "exit-confirm-question";
-    question.textContent = `Elhagyod ezt a szobát és elindulsz a ${exit.label ?? exit.id} irányába?`;
+    question.textContent = questionText;
     const actions = document.createElement("div");
     actions.className = "exit-confirm-actions";
     const confirm = document.createElement("button");
     confirm.type = "button";
-    confirm.textContent = "Igen, tovább";
+    confirm.textContent = confirmText;
     confirm.addEventListener("click", () => {
-      const next = pendingExitIntent;
       closeExitConfirm();
-      if (next !== null) {
-        sendIntent(next);
-      }
+      onConfirm();
     });
     const stay = document.createElement("button");
     stay.type = "button";
@@ -577,6 +572,31 @@ export function createMission(options) {
     panel.append(title, question, actions);
     sceneScreen.append(panel);
     exitConfirm = panel;
+  }
+
+  function showExitConfirm(exit, intent) {
+    showConfirmDialog({
+      titleText: "Elhagyod ezt a szobát?",
+      questionText: `Elhagyod ezt a szobát és elindulsz a ${exit.label ?? exit.id} irányába?`,
+      confirmText: "Igen, tovább",
+      onConfirm: () => sendIntent(intent),
+    });
+  }
+
+  function requestExit() {
+    if (stopped) {
+      return;
+    }
+    if (phase === "debrief") {
+      onExit();
+      return;
+    }
+    showConfirmDialog({
+      titleText: "Elhagyod a küldetést?",
+      questionText: "A küldetésben elért haladás elvész, és visszatérsz a karakterválasztóba.",
+      confirmText: "Igen, kilépek",
+      onConfirm: () => onExit(),
+    });
   }
 
   function answering() {
@@ -1043,6 +1063,9 @@ export function createMission(options) {
   }
 
   function clickCell(cell) {
+    if (exitConfirm !== null) {
+      return;
+    }
     if (combatActive) {
       interactive?.clickCell(cell);
       return;
@@ -1083,6 +1106,9 @@ export function createMission(options) {
   }
 
   function rightClickCell(cell) {
+    if (exitConfirm !== null) {
+      return;
+    }
     if (!Array.isArray(cell) || cell.length !== 2) {
       return;
     }
@@ -1397,5 +1423,6 @@ export function createMission(options) {
     clearToast,
     rotate,
     getZoom,
+    requestExit,
   };
 }

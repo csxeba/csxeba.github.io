@@ -507,9 +507,22 @@ export function createInteractive(options) {
       preview = note === null ? null : { path: [], text: note, cell: hover };
       return;
     }
+    const doorResult = intentForDoor(request.options, hover);
+    if (doorResult !== null && doorResult.intent !== undefined) {
+      preview = { path: [], text: "Ajtó nyitása (szabad)", cell: hover };
+      return;
+    }
     const path = previewPath(request.reach, moveMode, hover);
-    const text = previewText(request.reach, moveMode, hover);
-    preview = path === null ? null : { path, text, cell: hover };
+    if (path !== null) {
+      const text = previewText(request.reach, moveMode, hover);
+      preview = { path, text, cell: hover };
+      return;
+    }
+    if (doorResult !== null && typeof doorResult.reason === "string") {
+      preview = { path: [], text: doorResult.reason, cell: hover };
+      return;
+    }
+    preview = null;
   }
 
   function send(intent) {
@@ -741,20 +754,20 @@ export function createInteractive(options) {
       return;
     }
     const doorResult = intentForDoor(request.options, cell);
-    if (doorResult !== null) {
-      if (doorResult.intent !== undefined) {
-        send(doorResult.intent);
-      } else {
-        showToast(doorResult.reason ?? "Ezt az ajtót most nem lehet kinyitni.");
-      }
+    if (doorResult !== null && doorResult.intent !== undefined) {
+      send(doorResult.intent);
       return;
     }
     const intent = intentForGround(request.reach, moveMode, cell);
-    if (intent === null) {
-      showToast("Erre a mezőre most nem tud eljutni.");
+    if (intent !== null) {
+      send(intent);
       return;
     }
-    send(intent);
+    if (doorResult !== null) {
+      showToast(doorResult.reason ?? "Ezt az ajtót most nem lehet kinyitni.");
+      return;
+    }
+    showToast("Erre a mezőre most nem tud eljutni.");
   }
 
   function chooseAbility(id) {
