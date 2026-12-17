@@ -235,6 +235,7 @@
     "sword": "models/adventurers/sword_1handed.gltf"
   },
   "procedural": [
-    "lever"
+    "lever",
+    "parchment"
   ]
 }

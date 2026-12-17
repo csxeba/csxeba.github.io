@@ -137,6 +137,7 @@ export function createMission(options) {
     onInvalidStart = () => {},
     onDisconnect = () => {},
     onUpdate = () => {},
+    onEvents = null,
     setStatus = () => {},
     transport: providedTransport = null,
     schemas = undefined,
@@ -196,6 +197,7 @@ export function createMission(options) {
   let lastStateMessage = null;
   let pendingSceneView = null;
   let pendingDialogue = null;
+  let pendingDebrief = null;
   let combatVision = { source: null, seen: null, visible: null };
   let exploreSeenCache = { source: null, seen: null };
   let exploreExtrasCache = {
@@ -296,10 +298,16 @@ export function createMission(options) {
   }
 
   function drainDeferredMessages() {
-    if (pendingSceneView === null && pendingDialogue === null) {
+    if (pendingSceneView === null && pendingDialogue === null && pendingDebrief === null) {
       return;
     }
     if (combatBusy()) {
+      return;
+    }
+    if (pendingDebrief !== null) {
+      const message = pendingDebrief;
+      pendingDebrief = null;
+      handleDebrief(message);
       return;
     }
     if (pendingSceneView !== null) {
@@ -818,6 +826,7 @@ export function createMission(options) {
     );
     allEvents = progress.replayEvents;
     missionLog = progress.log;
+    onEvents?.(events, latestState?.fighters ?? []);
     let timed = 0;
     for (const event of events) {
       pendingEvents.push(event);
@@ -961,6 +970,10 @@ export function createMission(options) {
   }
 
   function handleDebrief(message) {
+    if (combatBusy()) {
+      pendingDebrief = message;
+      return;
+    }
     freezeCombat();
     showDebrief(debriefView(message));
     notify();
@@ -1325,6 +1338,7 @@ export function createMission(options) {
     dialogueSpeakerId = null;
     pendingSceneView = null;
     pendingDialogue = null;
+    pendingDebrief = null;
     sceneScreen.classList.remove("is-dialogue");
     renderer?.dispose();
     renderer = null;
@@ -1358,6 +1372,7 @@ export function createMission(options) {
       onUpdate: notify,
       onFow: handleCombatFow,
       onCinematic: handleCombatCinematic,
+      onEvents,
       cinematic,
       getScene3d: () => renderer,
       canPlayCinematic: () => combatActive,

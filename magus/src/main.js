@@ -14,6 +14,9 @@ import { createPartyPanel } from "./mission-panels.js";
 import { partyErrors } from "./mission-model.js";
 import { fillModeOptions } from "./start-modes.js";
 import { createZoomGauge } from "./zoom-gauge.js";
+import { createRollFeed } from "./roll-feed.js";
+import { createSoundEngine } from "./sound.js";
+import { createHeroPreviewStage } from "./hero-preview.js";
 
 const SPEED_FACTORS = {
   "0.5": 2,
@@ -72,6 +75,7 @@ const elements = {
   logCard: document.getElementById("log-card"),
   logToggle: document.getElementById("log-toggle"),
   status: document.getElementById("status"),
+  soundToggle: document.getElementById("sound-toggle"),
   menu: document.getElementById("menu-toggle"),
   playToggle: document.getElementById("play-toggle"),
   stepBack: document.getElementById("step-back"),
@@ -94,6 +98,42 @@ const zoomGauge = createZoomGauge(
   elements.zoomGaugeFill,
   elements.zoomGaugeValue,
 );
+const sound = createSoundEngine();
+const rollFeed = createRollFeed(elements.sceneScreen);
+
+window.addEventListener("pointerdown", () => sound.unlock(), { once: true, capture: true });
+window.addEventListener("keydown", () => sound.unlock(), { once: true, capture: true });
+
+function syncSoundToggle() {
+  if (elements.soundToggle === null) {
+    return;
+  }
+  const muted = sound.isMuted();
+  elements.soundToggle.textContent = muted ? "🔇" : "🔊";
+  elements.soundToggle.setAttribute("aria-pressed", String(muted));
+  elements.soundToggle.title = muted ? "Hang kikapcsolva" : "Hang bekapcsolva";
+}
+
+function fighterNameMap(fighters) {
+  const names = new Map();
+  if (!Array.isArray(fighters)) {
+    return names;
+  }
+  for (const fighter of fighters) {
+    if (fighter && fighter.id !== undefined && fighter.id !== null) {
+      names.set(fighter.id, fighter.name ?? fighter.id);
+    }
+  }
+  return names;
+}
+
+function handleSceneEvents(events, fighters) {
+  const names = fighterNameMap(fighters);
+  rollFeed.pushBatch(events, names);
+  sound.playEvents(events);
+}
+
+syncSoundToggle();
 
 let scenes = [];
 let staticMode = false;
@@ -118,6 +158,8 @@ let missionList = [];
 let missionEntry = null;
 let missionPanel = null;
 let missionsLoading = false;
+let heroPreviewStage = null;
+let previewLoadSeq = 0;
 
 function setStartStatus(message, isError = false) {
   elements.startStatus.textContent = message;
@@ -169,6 +211,11 @@ function drawFrame(tween) {
   const state = playback.state();
   renderer.draw(state, tween, !playing);
   if (state.index !== lastHudIndex) {
+    const event = state.event ?? state.lastEvent;
+    if (state.index > lastHudIndex && event && event.type !== "none") {
+      rollFeed.push(event, fighterNameMap(response?.fighters));
+      sound.playEvent(event);
+    }
     hud.update(state);
     lastHudIndex = state.index;
   }
@@ -255,10 +302,14 @@ function stepBack() {
 }
 
 function dismissTitleScreen() {
+  sound.play("ui_click");
   if (elements.titleScreen !== null) {
     elements.titleScreen.hidden = true;
   }
   elements.startScreen.hidden = false;
+  if (missionModeSelected()) {
+    heroPreviewStage?.resume();
+  }
 }
 
 function currentScene() {
@@ -308,6 +359,7 @@ function applySeedBounds(scene) {
 }
 
 function showScene() {
+  heroPreviewStage?.pause();
   if (elements.titleScreen !== null) {
     elements.titleScreen.hidden = true;
   }
@@ -333,6 +385,7 @@ function clearSceneArtifacts() {
 
 function showStart() {
   loadSeq += 1;
+  rollFeed.clear();
   pause();
   if (mission !== null) {
     mission.stop();
@@ -371,7 +424,35 @@ function showStart() {
   }
   elements.sceneScreen.hidden = true;
   elements.startScreen.hidden = false;
+  if (missionModeSelected()) {
+    heroPreviewStage?.resume();
+  }
   syncMissionSetup();
+}
+
+function disposeHeroPreview() {
+  heroPreviewStage?.dispose();
+  heroPreviewStage = null;
+}
+
+async function attachHeroPreviews(panel, roster) {
+  const seq = ++previewLoadSeq;
+  try {
+    if (assets === null) {
+      assets = await loadAssets3d();
+    }
+  } catch {
+    return;
+  }
+  if (seq !== previewLoadSeq || missionPanel !== panel) {
+    return;
+  }
+  disposeHeroPreview();
+  heroPreviewStage = createHeroPreviewStage(assets, roster);
+  panel.setPreviewStage(heroPreviewStage);
+  if (elements.startScreen.hidden) {
+    heroPreviewStage.pause();
+  }
 }
 
 function ensureToast() {
@@ -433,6 +514,7 @@ function buildScene(fight) {
 }
 
 function enterReplay(fight, playerSide) {
+  rollFeed.clear();
   response = fight;
   playback = createPlayback(fight);
   pacer = createPacer({ playback, durationOf: eventDuration });
@@ -497,6 +579,27 @@ function moveFlyout(state) {
   return flyout;
 }
 
+function signedStat(value) {
+  return value >= 0 ? `+${value}` : String(value);
+}
+
+function weaponStatLine(weapon) {
+  if (!weapon) {
+    return "";
+  }
+  const damage = weapon.damage ?? "";
+  if (weapon.kind === "ranged" || weapon.kind === "thrown") {
+    if (!damage && !Number.isInteger(weapon.ce)) {
+      return "";
+    }
+    return `CÉ ${signedStat(weapon.ce ?? 0)} · ${damage}`.trim();
+  }
+  if (!damage && !Number.isInteger(weapon.te)) {
+    return "";
+  }
+  return `TÉ ${signedStat(weapon.te ?? 0)} · VÉ ${signedStat(weapon.ve ?? 0)} · ${damage}`.trim();
+}
+
 function weaponFlyout(entry, state) {
   const flyout = document.createElement("div");
   flyout.className = "ability-flyout";
@@ -508,7 +611,18 @@ function weaponFlyout(entry, state) {
       Number.isInteger(weapon.action_cost) && weapon.action_cost > 1
         ? ` (${weapon.action_cost} cselekedet)`
         : "";
-    button.textContent = `${weapon.name}${cost}`;
+    const ammo = Number.isInteger(weapon.ammo) ? ` (${weapon.ammo} db)` : "";
+    const name = document.createElement("span");
+    name.className = "weapon-option-name";
+    name.textContent = `${weapon.name}${cost}${ammo}`;
+    const statLine = weaponStatLine(weapon);
+    button.append(name);
+    if (statLine !== "") {
+      const stats = document.createElement("span");
+      stats.className = "weapon-option-stats";
+      stats.textContent = statLine;
+      button.append(stats);
+    }
     if (weapon.slot === state.activeSlot) {
       button.classList.add("is-active");
     }
@@ -571,6 +685,7 @@ function abilitySlot(entry, state) {
   icon.className = "ability-icon";
   const label = document.createElement("span");
   label.className = "ability-label";
+  let activeWeaponStats = null;
   if (entry.id === "move") {
     icon.textContent = MODE_ICONS[state.moveMode] ?? MODE_ICONS.walk;
     label.textContent = MODE_NAMES[state.moveMode] ?? MODE_NAMES.walk;
@@ -581,7 +696,15 @@ function abilitySlot(entry, state) {
     });
   } else if (entry.id === "weapon") {
     icon.textContent = ABILITY_ICONS.weapon;
-    label.textContent = ABILITY_LABELS.weapon;
+    const activeWeapon =
+      (entry.slots ?? []).find((w) => w.slot === state.activeSlot) ?? entry.slots?.[0] ?? null;
+    label.textContent = activeWeapon?.name ?? ABILITY_LABELS.weapon;
+    const statLine = weaponStatLine(activeWeapon);
+    if (statLine !== "") {
+      activeWeaponStats = document.createElement("span");
+      activeWeaponStats.className = "weapon-active-stats";
+      activeWeaponStats.textContent = statLine;
+    }
     button.setAttribute("aria-expanded", String(abilityOpen === "weapon"));
     button.addEventListener("click", () => {
       abilityOpen = abilityOpen === "weapon" ? null : "weapon";
@@ -607,6 +730,9 @@ function abilitySlot(entry, state) {
     });
   }
   button.append(icon, label);
+  if (activeWeaponStats !== null) {
+    button.append(activeWeaponStats);
+  }
   wrap.append(button);
   if (entry.id === "move" && abilityOpen === "move") {
     wrap.append(moveFlyout(state));
@@ -744,6 +870,7 @@ function syncModeTexts() {
 
 function syncMissionSetup() {
   const selected = missionModeSelected();
+  elements.startForm.classList.toggle("is-mission-mode", selected);
   if (elements.modeField !== null) {
     elements.modeField.hidden = !staticMode;
   }
@@ -760,6 +887,11 @@ function syncMissionSetup() {
     elements.missionSetup.hidden = !selected;
   }
   syncModeTexts();
+  if (!selected) {
+    heroPreviewStage?.pause();
+  } else if (!elements.startScreen.hidden) {
+    heroPreviewStage?.resume();
+  }
   if (selected) {
     loadMissionSetup();
   }
@@ -769,6 +901,7 @@ function buildMissionPanel() {
   if (elements.missionSetup === null || missionEntry === null) {
     return;
   }
+  disposeHeroPreview();
   elements.missionSetup.replaceChildren();
   if (missionList.length > 1) {
     const select = document.createElement("select");
@@ -790,6 +923,7 @@ function buildMissionPanel() {
     startMission(party, scout);
   });
   elements.missionSetup.append(missionPanel.element);
+  attachHeroPreviews(missionPanel, missionEntry.party.roster);
 }
 
 async function loadMissionSetup() {
@@ -822,6 +956,7 @@ async function startMission(party, scout) {
   if (missionEntry === null) {
     return;
   }
+  sound.play("ui_click");
   const seed = Number(elements.seed.value);
   if (!Number.isInteger(seed) || seed < 0) {
     setStartStatus("A seed nem negatív egész szám.", true);
@@ -871,6 +1006,7 @@ async function startMission(party, scout) {
       setStartStatus(reason, true);
     },
     onUpdate: syncMission,
+    onEvents: handleSceneEvents,
     setStatus: setSceneStatus,
     transport: staticMode ? getBrowserEngine().transport() : null,
   });
@@ -909,6 +1045,13 @@ elements.scene.addEventListener("change", () => {
 });
 if (elements.modeSelect !== null) {
   elements.modeSelect.addEventListener("change", syncMissionSetup);
+}
+if (elements.soundToggle !== null) {
+  elements.soundToggle.addEventListener("click", () => {
+    sound.toggleMuted();
+    syncSoundToggle();
+    sound.play("ui_click");
+  });
 }
 if (elements.enterGame !== null) {
   elements.enterGame.addEventListener("click", dismissTitleScreen);

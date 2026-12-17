@@ -19,6 +19,8 @@ const RESTITUTION = 0.42;
 const MIN_BOUNCE = 1.4;
 const TENS_LABELS = ["00", "10", "20", "30", "40", "50", "60", "70", "80", "90"];
 const ONES_LABELS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+const D6_LABELS = ["1", "2", "3", "4", "5", "6"];
+const D10_LABELS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
 
 const SWORD_SVG = `<svg class="dice-sword" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
 <path class="dice-sword-slash" d="M8 104 C 34 92, 74 54, 112 16"/>
@@ -52,14 +54,14 @@ export function projectedY(centerY, upDistance, factor, lift) {
 }
 
 export function hasDiceRoll(cinematic) {
-  return (
-    cinematic !== null &&
-    cinematic !== undefined &&
-    cinematic.tens !== null &&
-    cinematic.tens !== undefined &&
-    cinematic.ones !== null &&
-    cinematic.ones !== undefined
-  );
+  if (cinematic === null || cinematic === undefined) {
+    return false;
+  }
+  if (Array.isArray(cinematic.dice) && cinematic.dice.length > 0) {
+    return true;
+  }
+  return cinematic.tens !== null && cinematic.tens !== undefined &&
+    cinematic.ones !== null && cinematic.ones !== undefined;
 }
 
 function toCell(raw) {
@@ -290,6 +292,39 @@ export function buildD10Faces(labels) {
   );
 }
 
+export function buildD6Faces(labels) {
+  const h = 0.72;
+  const raw = [
+    {
+      vertices: [[-h, -h, h], [h, -h, h], [h, h, h], [-h, h, h]],
+      upTarget: [0, 1, 0],
+    },
+    {
+      vertices: [[h, -h, -h], [-h, -h, -h], [-h, h, -h], [h, h, -h]],
+      upTarget: [0, 1, 0],
+    },
+    {
+      vertices: [[h, -h, h], [h, -h, -h], [h, h, -h], [h, h, h]],
+      upTarget: [0, 1, 0],
+    },
+    {
+      vertices: [[-h, -h, -h], [-h, -h, h], [-h, h, h], [-h, h, -h]],
+      upTarget: [0, 1, 0],
+    },
+    {
+      vertices: [[-h, h, h], [h, h, h], [h, h, -h], [-h, h, -h]],
+      upTarget: [0, 0, -1],
+    },
+    {
+      vertices: [[-h, -h, -h], [h, -h, -h], [h, -h, h], [-h, -h, h]],
+      upTarget: [0, 0, 1],
+    },
+  ];
+  return raw.map((entry, position) =>
+    makeFace(entry.vertices, entry.upTarget, labels[position], position),
+  );
+}
+
 function faceQuaternion(face) {
   const normal = face.normal;
   const up = normalize(subtract(face.up, multiply(normal, dot(face.up, normal))));
@@ -325,9 +360,9 @@ function createRandom(seed) {
   };
 }
 
-function createDie(canvas, labels, view) {
+function createDie(canvas, labels, view, shape = "d10") {
   const context = typeof canvas.getContext === "function" ? canvas.getContext("2d") : null;
-  const faces = buildD10Faces(labels);
+  const faces = shape === "d6" ? buildD6Faces(labels) : buildD10Faces(labels);
   let quaternion = quatFromMatrix([1, 0, 0, 0, 1, 0, 0, 0, 1]);
   let settleFrom = quaternion;
   let targetQuaternion = quaternion;
@@ -492,7 +527,7 @@ function createDie(canvas, labels, view) {
   }
 
   function roll(valueIndex, seed) {
-    targetFace = clampNumber(Math.round(valueIndex), 0, 9);
+    targetFace = clampNumber(Math.round(valueIndex), 0, faces.length - 1);
     targetQuaternion = faceQuaternion(faces[targetFace]);
     canvas.classList.remove("is-landed");
     if (prefersReducedMotion(view)) {
@@ -580,8 +615,7 @@ export function createDiceCinematic(container) {
   let titleNode = null;
   let subtitleNode = null;
   let rowNode = null;
-  let tensDie = null;
-  let onesDie = null;
+  let activeDice = [];
   let frameHandle = null;
   let lastFrame = 0;
   let runId = 0;
@@ -603,20 +637,9 @@ export function createDiceCinematic(container) {
     titleNode = element("div", "dice-title");
     subtitleNode = element("div", "dice-subtitle");
     rowNode = element("div", "dice-row");
-    const tensCanvas = element("canvas", "dice-canvas");
-    tensCanvas.setAttribute("aria-hidden", "true");
-    const onesCanvas = element("canvas", "dice-canvas");
-    onesCanvas.setAttribute("aria-hidden", "true");
-    const tensSlot = element("div", "dice-slot");
-    tensSlot.append(tensCanvas, element("span", "dice-die-label", "SZÁZAS"));
-    const onesSlot = element("div", "dice-slot");
-    onesSlot.append(onesCanvas, element("span", "dice-die-label", "TÍZES"));
-    rowNode.append(tensSlot, onesSlot);
     card.append(iconNode, titleNode, rowNode, subtitleNode);
     overlay.append(card);
     host.append(overlay);
-    tensDie = createDie(tensCanvas, TENS_LABELS, view);
-    onesDie = createDie(onesCanvas, ONES_LABELS, view);
   }
 
   function setIcon(cinematic) {
@@ -640,17 +663,15 @@ export function createDiceCinematic(container) {
   }
 
   function diceAnimating() {
-    return (
-      (tensDie !== null && tensDie.isAnimating()) ||
-      (onesDie !== null && onesDie.isAnimating())
-    );
+    return activeDice.some((die) => die.isAnimating());
   }
 
   function tick(now) {
     const delta = lastFrame === 0 ? 16 : now - lastFrame;
     lastFrame = now;
-    tensDie?.step(now, delta);
-    onesDie?.step(now, delta);
+    for (const die of activeDice) {
+      die.step(now, delta);
+    }
     if (diceAnimating()) {
       frameHandle = view.requestAnimationFrame(tick);
     } else {
@@ -669,17 +690,33 @@ export function createDiceCinematic(container) {
 
   function resetDice() {
     stopDiceLoop();
-    tensDie?.reset();
-    onesDie?.reset();
+    for (const die of activeDice) {
+      die.reset();
+    }
   }
 
   function seedFor(cinematic, index) {
-    const base = Number.isFinite(cinematic.k100Value) ? cinematic.k100Value : 1;
+    const base = Number.isFinite(cinematic.k100Value)
+      ? cinematic.k100Value
+      : (cinematic.dice?.[index]?.value ?? 1);
     return base * 31 + index * 17 + (cinematic.isDoubleZero ? 7 : 0);
+  }
+
+  function mountDieSlot(dieLabel, labels, value, index, cinematic, shape) {
+    const canvasNode = element("canvas", "dice-canvas");
+    canvasNode.setAttribute("aria-hidden", "true");
+    const slot = element("div", "dice-slot");
+    slot.append(canvasNode, element("span", "dice-die-label", dieLabel));
+    rowNode.append(slot);
+    const die = createDie(canvasNode, labels, view, shape);
+    activeDice.push(die);
+    die.roll(labelIndex(labels, value), seedFor(cinematic, index));
   }
 
   function startRolling(cinematic) {
     resetDice();
+    activeDice = [];
+    rowNode?.replaceChildren();
     titleNode.textContent = cinematic.title;
     subtitleNode.textContent = cinematic.subtitle;
     setIcon(cinematic);
@@ -690,16 +727,32 @@ export function createDiceCinematic(container) {
     if (rowNode !== null) {
       rowNode.hidden = !showDice;
     }
-    if (showDice) {
-      tensDie?.roll(labelIndex(TENS_LABELS, cinematic.tens), seedFor(cinematic, 0));
-      onesDie?.roll(labelIndex(ONES_LABELS, cinematic.ones), seedFor(cinematic, 1));
-      startDiceLoop();
+    if (!showDice || rowNode === null) {
+      return;
     }
+    if (Array.isArray(cinematic.dice) && cinematic.dice.length > 0) {
+      cinematic.dice.forEach((entry, index) => {
+        const isD6 = entry.sides === 6;
+        mountDieSlot(
+          entry.tag,
+          isD6 ? D6_LABELS : D10_LABELS,
+          entry.label,
+          index,
+          cinematic,
+          isD6 ? "d6" : "d10",
+        );
+      });
+    } else {
+      mountDieSlot("SZÁZAS", TENS_LABELS, cinematic.tens, 0, cinematic, "d10");
+      mountDieSlot("TÍZES", ONES_LABELS, cinematic.ones, 1, cinematic, "d10");
+    }
+    startDiceLoop();
   }
 
   function landDice() {
-    tensDie?.land();
-    onesDie?.land();
+    for (const die of activeDice) {
+      die.land();
+    }
     startDiceLoop();
   }
 
@@ -912,8 +965,7 @@ export function createDiceCinematic(container) {
     titleNode = null;
     subtitleNode = null;
     rowNode = null;
-    tensDie = null;
-    onesDie = null;
+    activeDice = [];
     rosterRef = null;
     trackedPositions = new Map();
   }

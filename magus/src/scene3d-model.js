@@ -202,7 +202,7 @@ export function projectilePoint(from, to, tween) {
   };
 }
 
-export const WALL_MOUNTED_PROPS = new Set(["torch_mounted", "lever"]);
+export const WALL_MOUNTED_PROPS = new Set(["torch_mounted", "lever", "sword"]);
 export const LIGHT_SOURCE_PROPS = new Set(["torch_mounted", "torch_lit", "candle_lit", "candle_thin_lit"]);
 
 const MOUNT_DIRECTIONS = [

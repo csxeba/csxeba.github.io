@@ -3,7 +3,7 @@ import { PROTOCOL_VERSION, checkFightResponse, validate } from "./protocol.js";
 const SHOWN_ERRORS = 3;
 
 async function fetchJson(url) {
-  const response = await fetch(url);
+  const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) {
     throw new Error(`A protokollséma betöltése nem sikerült (${response.status}).`);
   }

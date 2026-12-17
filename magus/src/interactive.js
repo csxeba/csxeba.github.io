@@ -23,6 +23,171 @@ import {
 const ABILITIES = new Set(["attack", "charge"]);
 const ACTIVE_ABILITIES = new Set(["attack", "charge", "defend"]);
 const DIRECTIONS = new Set(["n", "ne", "e", "se", "s", "sw", "w", "nw"]);
+const HIT_RESULTS = new Set(["hit", "overhit", "overstrike"]);
+const INCAPACITATING_STATES = new Set(["dead", "unconscious"]);
+const INCAPACITATING_PARTS = new Set(["head", "torso", "weapon_arm"]);
+
+function eventData(event) {
+  return event?.data !== null && typeof event?.data === "object" ? event.data : {};
+}
+
+function isIncapacitatingEvent(event) {
+  if (event?.type !== "state_change") {
+    return false;
+  }
+  const data = eventData(event);
+  if (INCAPACITATING_STATES.has(data.state)) {
+    return true;
+  }
+  return (
+    (data.state === "severed" ||
+      data.state === "paralysed" ||
+      data.state === "paralyzed") &&
+    (data.part === null || data.part === undefined || INCAPACITATING_PARTS.has(data.part))
+  );
+}
+
+function attackIsDoubleZero(attack) {
+  const data = eventData(attack);
+  return data.roll === 100 || data.roll === 0 || data.auto === "00";
+}
+
+function attackIsOverhit(attack) {
+  const result = eventData(attack).result;
+  return result === "overhit" || result === "overstrike";
+}
+
+function attackIsArchery(attack, damage) {
+  if (eventData(attack).kind !== "ranged") {
+    return false;
+  }
+  if (
+    attack?.archery === true ||
+    eventData(attack).archery === true ||
+    attackIsOverhit(attack) ||
+    attackIsDoubleZero(attack)
+  ) {
+    return true;
+  }
+  const damageData = eventData(damage);
+  if (
+    damageData.exploding === true ||
+    damageData.archery === true ||
+    (Array.isArray(damageData.bonus_rolls) && damageData.bonus_rolls.length > 0)
+  ) {
+    return true;
+  }
+  return damage?.exploding === true || damage?.archery === true;
+}
+
+function pairedDamageIndex(events, attackIndex) {
+  const attack = events[attackIndex];
+  for (let index = attackIndex + 1; index < events.length; index += 1) {
+    const candidate = events[index];
+    if (
+      candidate?.type === "damage" &&
+      candidate.actor === attack.actor &&
+      candidate.target === attack.target
+    ) {
+      return index;
+    }
+  }
+  return -1;
+}
+
+function attackCinematicRank(events, index) {
+  const attack = events[index];
+  const damageIndex = pairedDamageIndex(events, index);
+  const damage = damageIndex >= 0 ? events[damageIndex] : null;
+  if (attackIsDoubleZero(attack)) {
+    return 3;
+  }
+  if (attackIsArchery(attack, damage)) {
+    return 2;
+  }
+  if (attackIsOverhit(attack)) {
+    return 1;
+  }
+  return 0;
+}
+
+function impactIndex(startIndex, attackIndex, events) {
+  const damageIndex = pairedDamageIndex(events, attackIndex);
+  return startIndex + (damageIndex >= 0 ? damageIndex : attackIndex + 1);
+}
+
+function cinematicTriggerIndex(events, startIndex) {
+  let endIndex = -1;
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    if (events[index]?.type === "combat_end") {
+      endIndex = index;
+      break;
+    }
+  }
+  if (endIndex >= 0) {
+    const endKind = eventData(events[endIndex]).kind;
+    const endsWithKill =
+      endKind === null ||
+      endKind === undefined ||
+      endKind === "win" ||
+      endKind === "draw";
+    const incapacitated = events.filter(isIncapacitatingEvent);
+    if (endsWithKill && incapacitated.length > 0) {
+      for (let index = events.length - 1; index >= 0; index -= 1) {
+        const candidate = events[index];
+        if (
+          candidate?.type !== "attack" ||
+          !HIT_RESULTS.has(eventData(candidate).result)
+        ) {
+          continue;
+        }
+        const damageIndex = pairedDamageIndex(events, index);
+        const damage = damageIndex >= 0 ? events[damageIndex] : null;
+        const targetId = candidate.target ?? damage?.target ?? null;
+        if (targetId === null) {
+          continue;
+        }
+        const matched = incapacitated.some((event) => {
+          const stateTarget = event.actor ?? eventData(event).target ?? null;
+          return stateTarget === targetId;
+        });
+        if (matched) {
+          return impactIndex(startIndex, index, events);
+        }
+      }
+    }
+  }
+  let bestIndex = -1;
+  let bestRank = 0;
+  for (let index = 0; index < events.length; index += 1) {
+    if (events[index]?.type !== "attack") {
+      continue;
+    }
+    const rank = attackCinematicRank(events, index);
+    if (rank > bestRank) {
+      bestIndex = index;
+      bestRank = rank;
+    }
+  }
+  if (bestIndex < 0) {
+    for (let index = 0; index < events.length; index += 1) {
+      if (events[index]?.type !== "attack") {
+        continue;
+      }
+      if (pairedDamageIndex(events, index) >= 0) {
+        bestIndex = index;
+        break;
+      }
+    }
+  }
+  if (bestIndex < 0) {
+    bestIndex = events.findIndex((item) => item?.type === "attack");
+  }
+  if (bestIndex < 0) {
+    return startIndex;
+  }
+  return impactIndex(startIndex, bestIndex, events);
+}
 
 function cellKey(cell) {
   return `${cell[0]},${cell[1]}`;
@@ -108,6 +273,7 @@ export function createInteractive(options) {
     onUpdate = () => {},
     onFow = () => {},
     onCinematic = () => {},
+    onEvents = null,
     cinematic = null,
     getScene3d = () => null,
     canPlayCinematic = () => true,
@@ -134,6 +300,8 @@ export function createInteractive(options) {
   let toast = null;
   let ended = null;
   let pendingEnd = null;
+  const pendingCinematics = [];
+  let eventTotal = 0;
   let fow = null;
   let lastPaceFactor = 1;
 
@@ -258,6 +426,21 @@ export function createInteractive(options) {
     }
   }
 
+  function triggerPendingCinematics(completed) {
+    if (pendingCinematics.length === 0) {
+      return;
+    }
+    const index = playback?.state().index ?? -1;
+    while (pendingCinematics.length > 0) {
+      const entry = pendingCinematics[0];
+      if (!completed && index < entry.triggerIndex) {
+        break;
+      }
+      pendingCinematics.shift();
+      playCinematic(entry.events, entry.isCombatEnd);
+    }
+  }
+
   function chooseCharacter(id) {
     if (playerFighter(id) === null) {
       return false;
@@ -358,6 +541,8 @@ export function createInteractive(options) {
     eligibleActors = [];
     ended = null;
     pendingEnd = null;
+    pendingCinematics.length = 0;
+    eventTotal = 0;
     fow = null;
     lastPaceFactor = 1;
     cinematic?.clear?.();
@@ -371,11 +556,15 @@ export function createInteractive(options) {
       return;
     }
     applyFow(message);
+    const startIndex = eventTotal;
+    eventTotal += message.events.length;
     playback.append(message.events);
-    playCinematic(
-      message.events,
-      message.events.some((event) => event?.type === "combat_end"),
-    );
+    pendingCinematics.push({
+      events: message.events,
+      isCombatEnd: message.events.some((event) => event?.type === "combat_end"),
+      triggerIndex: cinematicTriggerIndex(message.events, startIndex),
+    });
+    onEvents?.(message.events, fighters);
     playing = true;
     paused = false;
     pacer.reset(performance.now());
@@ -487,7 +676,9 @@ export function createInteractive(options) {
       lastPaceFactor = nextFactor;
     }
     const tween = pacer.advance(now, nextFactor);
-    if (tween === 1 && playback.done()) {
+    const completed = tween === 1 && playback.done();
+    triggerPendingCinematics(completed);
+    if (completed) {
       finish();
       return 1;
     }
@@ -499,6 +690,7 @@ export function createInteractive(options) {
       return 1;
     }
     pacer.advance(Number.MAX_SAFE_INTEGER, 1);
+    triggerPendingCinematics(true);
     finish();
     return 1;
   }
@@ -705,6 +897,7 @@ export function createInteractive(options) {
 
   function stop() {
     playing = false;
+    pendingCinematics.length = 0;
     if (!ownsSession) {
       return;
     }

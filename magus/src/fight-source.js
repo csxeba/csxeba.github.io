@@ -103,7 +103,7 @@ function apiScenes() {
 async function fetchSchema() {
   let response;
   try {
-    response = await fetch(SCHEMA_URL);
+    response = await fetch(SCHEMA_URL, { cache: "no-store" });
   } catch {
     throw new Error("A protokollséma nem érhető el.");
   }

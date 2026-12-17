@@ -37,10 +37,18 @@ import {
   pathPoint,
 } from "./scene3d-model.js";
 import { PROP_FOR_EVENT, poseFor } from "./anim-model.js";
-import { weaponModel } from "./weapon-models.js";
+import { weaponAttachRotation, weaponModel } from "./weapon-models.js";
 import { sideOrder } from "./sides.js";
 import { GLOW_INTENSITY, addStatic, cloneModel } from "./scene3d-objects.js";
-import { TORCH_BASE_INTENSITY, createFlame, createLeverModel, createTorchLight } from "./scene3d-fixtures.js";
+import {
+  TORCH_BASE_INTENSITY,
+  animateInteractableRing,
+  createFlame,
+  createInteractableRing,
+  createLeverModel,
+  createParchmentModel,
+  createTorchLight,
+} from "./scene3d-fixtures.js";
 import { createWallLayer, doorFrameBody, doorLeafBody } from "./scene3d-walls.js";
 import { createProjectiles } from "./scene3d-projectiles.js";
 import { createOverlayLayer } from "./scene3d-overlay.js";
@@ -66,10 +74,11 @@ const BED_SCALE = 0.33;
 const BED_YAW = Math.PI / 2;
 const SHELF_SCALE = 1;
 const SHELF_LIFT = 0.3;
-const PROP_SCALES = { shelf: SHELF_SCALE };
-const PROP_LIFTS = { shelf: SHELF_LIFT };
-const MOUNT_HEIGHTS = { torch_mounted: 0.55, lever: 0.45 };
+const PROP_SCALES = { shelf: SHELF_SCALE, parchment: 0.72 };
+const PROP_LIFTS = { shelf: SHELF_LIFT, sword: 0.22 };
+const MOUNT_HEIGHTS = { torch_mounted: 0.55, lever: 0.45, sword: 0.15 };
 const MOUNT_INSET = 0.6;
+const MOUNT_INSETS = { sword: 0.52 };
 const FLAME_OFFSETS = {
   torch_mounted: new THREE.Vector3(0, 0.78, 0.42),
   torch_lit: new THREE.Vector3(0, 0.82, 0),
@@ -77,7 +86,10 @@ const FLAME_OFFSETS = {
   candle_thin_lit: new THREE.Vector3(0, 0.6, 0),
 };
 const LIGHT_LIFT = 0.25;
-const leverModel = createLeverModel();
+const PROCEDURAL_MODELS = {
+  lever: createLeverModel(),
+  parchment: createParchmentModel(),
+};
 const TARGET_HEIGHT = 0.9;
 const RING_INNER = 0.26;
 const RING_OUTER = 0.36;
@@ -547,6 +559,14 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     }
   }
 
+  function animateInteractableRings(now) {
+    for (const view of propViews.values()) {
+      if (view.ring !== null) {
+        animateInteractableRing(view.ring, now, view.seed);
+      }
+    }
+  }
+
   function propKey(item, index) {
     if (typeof item.id === "string") {
       return item.id;
@@ -570,13 +590,14 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     const position = propPosition(sourceScene, item);
     const mount = WALL_MOUNTED_PROPS.has(item.prop) ? wallMount(sourceScene?.rows, item.pos ?? [0, 0]) : null;
     if (mount !== null) {
-      position.x += mount.dx * MOUNT_INSET;
-      position.z += mount.dz * MOUNT_INSET;
+      const inset = MOUNT_INSETS[item.prop] ?? MOUNT_INSET;
+      position.x += mount.dx * inset;
+      position.z += mount.dz * inset;
       position.y += MOUNT_HEIGHTS[item.prop] ?? 0;
     }
     const object = addStatic(
       threeScene,
-      item.prop === "lever" ? leverModel : assets.dungeon.get(item.prop),
+      PROCEDURAL_MODELS[item.prop] ?? assets.dungeon.get(item.prop),
       position,
       PROP_SCALES[item.prop] ?? PROP_SCALE,
       true,
@@ -596,10 +617,21 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       light.position.set(offset.x, offset.y + LIGHT_LIFT, offset.z + LIGHT_LIFT);
       object.add(light);
     }
+    let ring = null;
+    if (glowing) {
+      ring = createInteractableRing();
+      const pos = Array.isArray(item.pos) ? item.pos : [0, 0];
+      const cell = sourceScene?.rows?.[pos[1]]?.[pos[0]];
+      const raised = cell === "t" ? TABLE_SCALE : cell === "b" ? BARREL_TOP : 0;
+      const ringY = raised > 0 ? raised + 0.03 : 0.06;
+      ring.group.position.set(pos[0] + 0.5, ringY, pos[1] + 0.5);
+      threeScene.add(ring.group);
+    }
     propViews.set(key, {
       object,
       materials,
       light,
+      ring,
       seed: (item.pos?.[0] ?? 0) * 7.3 + (item.pos?.[1] ?? 0) * 3.1,
       glowing,
       prop: item.prop,
@@ -613,6 +645,17 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     }
   }
 
+  function disposeRing(ring) {
+    if (ring === null) {
+      return;
+    }
+    ring.group.removeFromParent();
+    disposeMaterials(ring.materials);
+    for (const geometry of ring.geometries) {
+      geometry.dispose();
+    }
+  }
+
   function removeProp(key) {
     const view = propViews.get(key);
     if (view === undefined) {
@@ -620,6 +663,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     }
     view.object?.removeFromParent();
     view.light?.dispose();
+    disposeRing(view.ring);
     disposeMaterials(view.materials);
     propViews.delete(key);
   }
@@ -1296,6 +1340,8 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     if (object === null) {
       return;
     }
+    const [rx, ry, rz] = weaponAttachRotation(desired.model);
+    object.rotation.set(rx, ry, rz);
     bone.add(object);
     fighterView.weapon = { key: desired.key, object };
   }
@@ -1362,6 +1408,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     updateHoverMarker(extras);
     updateWallFading(extras);
     flickerLights(now);
+    animateInteractableRings(now);
     renderer.render(threeScene, camera);
     overlay.draw(state, showPopups, progress, extras);
   }
@@ -1511,6 +1558,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     }
     for (const view of propViews.values()) {
       view.light?.dispose();
+      disposeRing(view.ring);
       disposeMaterials(view.materials);
     }
     for (const geometry of flameGeometries) {

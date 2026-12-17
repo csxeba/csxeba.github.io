@@ -44,10 +44,18 @@ export const WEAPON_MODELS = Object.fromEntries([
   ...entries("bow", "bow", ["rovid_ij", "hosszu_ij"]),
 ]);
 
+const WEAPON_ATTACH_ROTATIONS = {
+  bow: [0, 0, Math.PI],
+};
+
 export function weaponModel(weaponId) {
   if (!Object.hasOwn(WEAPON_MODELS, weaponId)) {
     return { model: "sword", grip: "1h", known: false };
   }
   const entry = WEAPON_MODELS[weaponId];
   return { model: entry.model, grip: entry.grip, known: true };
+}
+
+export function weaponAttachRotation(model) {
+  return Object.hasOwn(WEAPON_ATTACH_ROTATIONS, model) ? WEAPON_ATTACH_ROTATIONS[model] : [0, 0, 0];
 }

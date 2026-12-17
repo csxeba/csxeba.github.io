@@ -908,6 +908,11 @@
         "id",
         "name",
         "kind",
+        "ke",
+        "te",
+        "ve",
+        "ce",
+        "damage",
         "action_cost",
         "ammo"
       ],
@@ -927,6 +932,21 @@
             "ranged",
             "thrown"
           ]
+        },
+        "ke": {
+          "type": "integer"
+        },
+        "te": {
+          "type": "integer"
+        },
+        "ve": {
+          "type": "integer"
+        },
+        "ce": {
+          "type": "integer"
+        },
+        "damage": {
+          "type": "string"
         },
         "action_cost": {
           "type": "integer"

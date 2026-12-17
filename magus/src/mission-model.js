@@ -4,6 +4,7 @@ import { POTION_TIER_NAMES } from "./potion-model.js";
 const NIGHT_LIGHTING = "night";
 const ENEMY_SIDE = "ellenfel";
 const NPC_SIDE = "npc";
+const HERO_SIDE = "hosok";
 const STRAIGHT_STEP_COST = 10;
 const DIAGONAL_STEP_COST = 14;
 const POTION_TIERS = ["tiny", "small", "normal"];
@@ -222,6 +223,40 @@ export function partyErrors(rules, selection, scout) {
   return errors;
 }
 
+export function requiredHeroIds(rules) {
+  const roster = Array.isArray(rules?.roster) ? rules.roster : [];
+  const mandatory = new Set();
+  for (const requirement of rules?.required_races ?? []) {
+    const matches = roster.filter((hero) => hero.race === requirement.race);
+    if (matches.length > 0 && matches.length <= requirement.min) {
+      for (const hero of matches) {
+        mandatory.add(hero.id);
+      }
+    }
+  }
+  const ids = [];
+  const seen = new Set();
+  for (const hero of roster) {
+    if (mandatory.has(hero.id) && !seen.has(hero.id)) {
+      seen.add(hero.id);
+      ids.push(hero.id);
+    }
+  }
+  return ids;
+}
+
+function signedStat(value) {
+  return value >= 0 ? `+${value}` : String(value);
+}
+
+export function formatWeaponStats(weapon) {
+  const damage = weapon?.damage ?? "—";
+  if (weapon?.kind === "ranged" || weapon?.kind === "thrown") {
+    return `CÉ ${signedStat(weapon.ce ?? 0)} · Sebzés ${damage}`;
+  }
+  return `TÉ ${signedStat(weapon?.te ?? 0)} · VÉ ${signedStat(weapon?.ve ?? 0)} · Sebzés ${damage}`;
+}
+
 export function exploreResponse(state) {
   return {
     scene: { ...state.scene, lighting: NIGHT_LIGHTING },
@@ -295,6 +330,26 @@ export function exploreTargets(state, selected = state?.selected) {
       });
       continue;
     }
+    if (fighter.side === HERO_SIDE) {
+      if (fighter.id === selected || fighter.alive === false || fighter.conscious !== false) {
+        continue;
+      }
+      if (!Object.hasOwn(heroOptions(state, selected)?.interact ?? {}, fighter.id)) {
+        continue;
+      }
+      const cell = targetCell(fighter.position);
+      if (cell === null) {
+        continue;
+      }
+      targets.push({
+        kind: "ally",
+        id: fighter.id,
+        name: fighter.name,
+        cells: [cell],
+        reason: interactReason(state, fighter.id, selected),
+      });
+      continue;
+    }
     if (fighter.side !== ENEMY_SIDE) {
       continue;
     }
@@ -353,7 +408,10 @@ export function rightClickIntent(state, selected, cell) {
   const target = targetAt(state, cell, selected);
   if (
     target !== null &&
-    (target.kind === "object" || target.kind === "door" || target.kind === "npc") &&
+    (target.kind === "object" ||
+      target.kind === "door" ||
+      target.kind === "npc" ||
+      target.kind === "ally") &&
     target.reason === null
   ) {
     return { type: "interact", actor: selected, target: target.id };
@@ -393,6 +451,9 @@ export function hoverHint(state, cell, selected = state?.selected) {
   }
   if (target.reason !== null) {
     return target.reason;
+  }
+  if (target.kind === "ally") {
+    return `Jobb klikk: ${target.name} felrázása`;
   }
   return `Jobb klikk: ${target.name}`;
 }

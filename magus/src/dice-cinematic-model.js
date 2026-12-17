@@ -189,6 +189,31 @@ function pairedDamage(events, attackIndex, attack) {
   );
 }
 
+export function parseDamageDice(damageEvent) {
+  if (damageEvent === null || damageEvent === undefined) {
+    return null;
+  }
+  const data = eventData(damageEvent);
+  const diceText = typeof data.dice === "string" ? data.dice : "";
+  const sidesMatch = /[kKdD](\d+)/.exec(diceText);
+  const sides = sidesMatch === null ? null : Number(sidesMatch[1]);
+  const rolls = Array.isArray(data.rolls)
+    ? data.rolls
+        .filter((value) => Number.isFinite(value))
+        .map((value) => Math.round(value))
+        .filter((value) => value >= 1 && value <= sides)
+    : [];
+  if ((sides !== 6 && sides !== 10) || rolls.length === 0) {
+    return null;
+  }
+  return rolls.map((value) => ({
+    sides,
+    value,
+    label: String(value),
+    tag: `K${sides}`,
+  }));
+}
+
 export function splitPercentileRoll(roll) {
   if (roll === null || roll === undefined) {
     return { tens: null, ones: null, total: null, isDoubleZero: false };
@@ -214,16 +239,21 @@ function buildCinematic(kind, fields) {
   const split = splitPercentileRoll(fields.roll);
   const attackerCell = fields.attackerCell ?? null;
   const defenderCell = fields.defenderCell ?? null;
+  const damageMode = kind === "archery" || kind === "finishing_move";
+  const dice = damageMode ? parseDamageDice(fields.damage) : null;
+  const percentile = damageMode ? null : split;
   return {
     kind,
     title: meta.title,
     subtitle: meta.subtitle,
     icon: meta.icon,
     roll: split.total === null ? null : fields.roll,
-    k100Value: split.total,
-    tens: split.tens,
-    ones: split.ones,
-    isDoubleZero: split.isDoubleZero,
+    k100Value: percentile === null ? null : percentile.total,
+    tens: percentile === null ? null : percentile.tens,
+    ones: percentile === null ? null : percentile.ones,
+    isDoubleZero: percentile === null ? false : percentile.isDoubleZero,
+    diceMode: dice !== null ? "damage" : damageMode ? "none" : "percentile",
+    dice,
     attackerCell,
     defenderCell,
     focus: focusOf(attackerCell, defenderCell),
@@ -253,6 +283,7 @@ function attackCinematic(events, index, context) {
   const targetId = attack.target ?? damage?.target ?? null;
   return buildCinematic(kind, {
     roll: attackRoll(attack),
+    damage,
     attackerCell: resolveCell(context.fighters, actorId, eventFocus(attack)),
     defenderCell: resolveCell(context.fighters, targetId, null),
     isRanged: attackIsRanged(attack),
@@ -309,6 +340,7 @@ function detectFinishing(events, context) {
     return null;
   }
   let attack = null;
+  let attackDamage = null;
   let targetId = null;
   for (let index = events.length - 1; index >= 0; index -= 1) {
     const candidate = events[index];
@@ -322,6 +354,7 @@ function detectFinishing(events, context) {
       incapacitated.some((event) => stateChangeTarget(event) === candidateTarget)
     ) {
       attack = candidate;
+      attackDamage = damage;
       targetId = candidateTarget;
       break;
     }
@@ -332,6 +365,7 @@ function detectFinishing(events, context) {
   const actorId = attack.actor ?? null;
   return buildCinematic("finishing_move", {
     roll: attackRoll(attack),
+    damage: attackDamage,
     attackerCell: resolveCell(context.fighters, actorId, eventFocus(attack)),
     defenderCell: resolveCell(context.fighters, targetId, null),
     isRanged: attackIsRanged(attack),
