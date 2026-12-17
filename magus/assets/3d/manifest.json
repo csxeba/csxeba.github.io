@@ -233,5 +233,8 @@
     "trunk_small_b": "dungeon/trunk_small_B.gltf",
     "trunk_small_c": "dungeon/trunk_small_C.gltf",
     "sword": "models/adventurers/sword_1handed.gltf"
-  }
+  },
+  "procedural": [
+    "lever"
+  ]
 }

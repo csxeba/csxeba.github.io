@@ -30,12 +30,17 @@ import {
   doorYaw,
   floorKind,
   isKnownCharacter,
+  isLightSource,
+  torchFlicker,
+  WALL_MOUNTED_PROPS,
+  wallMount,
   pathPoint,
 } from "./scene3d-model.js";
 import { PROP_FOR_EVENT, poseFor } from "./anim-model.js";
 import { weaponModel } from "./weapon-models.js";
 import { sideOrder } from "./sides.js";
 import { GLOW_INTENSITY, addStatic, cloneModel } from "./scene3d-objects.js";
+import { TORCH_BASE_INTENSITY, createFlame, createLeverModel, createTorchLight } from "./scene3d-fixtures.js";
 import { createWallLayer, doorFrameBody, doorLeafBody } from "./scene3d-walls.js";
 import { createProjectiles } from "./scene3d-projectiles.js";
 import { createOverlayLayer } from "./scene3d-overlay.js";
@@ -63,6 +68,16 @@ const SHELF_SCALE = 1;
 const SHELF_LIFT = 0.3;
 const PROP_SCALES = { shelf: SHELF_SCALE };
 const PROP_LIFTS = { shelf: SHELF_LIFT };
+const MOUNT_HEIGHTS = { torch_mounted: 0.55, lever: 0.45 };
+const MOUNT_INSET = 0.6;
+const FLAME_OFFSETS = {
+  torch_mounted: new THREE.Vector3(0, 0.78, 0.42),
+  torch_lit: new THREE.Vector3(0, 0.82, 0),
+  candle_lit: new THREE.Vector3(0, 0.5, 0),
+  candle_thin_lit: new THREE.Vector3(0, 0.6, 0),
+};
+const LIGHT_LIFT = 0.25;
+const leverModel = createLeverModel();
 const TARGET_HEIGHT = 0.9;
 const RING_INNER = 0.26;
 const RING_OUTER = 0.36;
@@ -522,6 +537,15 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     }
   }
   const propViews = new Map();
+  const flameGeometries = [];
+
+  function flickerLights(now) {
+    for (const view of propViews.values()) {
+      if (view.light !== null) {
+        view.light.intensity = TORCH_BASE_INTENSITY * torchFlicker(now, view.seed);
+      }
+    }
+  }
 
   function propKey(item, index) {
     if (typeof item.id === "string") {
@@ -543,19 +567,40 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     const key = propKey(item, index);
     const glowing = item.kind !== "prop";
     const materials = [];
+    const position = propPosition(sourceScene, item);
+    const mount = WALL_MOUNTED_PROPS.has(item.prop) ? wallMount(sourceScene?.rows, item.pos ?? [0, 0]) : null;
+    if (mount !== null) {
+      position.x += mount.dx * MOUNT_INSET;
+      position.z += mount.dz * MOUNT_INSET;
+      position.y += MOUNT_HEIGHTS[item.prop] ?? 0;
+    }
     const object = addStatic(
       threeScene,
-      assets.dungeon.get(item.prop),
-      propPosition(sourceScene, item),
+      item.prop === "lever" ? leverModel : assets.dungeon.get(item.prop),
+      position,
       PROP_SCALES[item.prop] ?? PROP_SCALE,
       true,
-      0,
+      mount === null ? 0 : mount.yaw,
       glowing ? GLOW_INTENSITY : 0,
       materials,
     );
+    let light = null;
+    if (object !== null && isLightSource(item)) {
+      const offset = FLAME_OFFSETS[item.prop];
+      const flame = createFlame();
+      flame.position.copy(offset);
+      object.add(flame);
+      materials.push(flame.material);
+      flameGeometries.push(flame.geometry);
+      light = createTorchLight();
+      light.position.set(offset.x, offset.y + LIGHT_LIFT, offset.z + LIGHT_LIFT);
+      object.add(light);
+    }
     propViews.set(key, {
       object,
       materials,
+      light,
+      seed: (item.pos?.[0] ?? 0) * 7.3 + (item.pos?.[1] ?? 0) * 3.1,
       glowing,
       prop: item.prop,
       pos: Array.isArray(item.pos) ? [item.pos[0], item.pos[1]] : [0, 0],
@@ -574,6 +619,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       return;
     }
     view.object?.removeFromParent();
+    view.light?.dispose();
     disposeMaterials(view.materials);
     propViews.delete(key);
   }
@@ -1315,6 +1361,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     updateEligibleMarkers(state, extras, now);
     updateHoverMarker(extras);
     updateWallFading(extras);
+    flickerLights(now);
     renderer.render(threeScene, camera);
     overlay.draw(state, showPopups, progress, extras);
   }
@@ -1463,7 +1510,11 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       resource.dispose();
     }
     for (const view of propViews.values()) {
+      view.light?.dispose();
       disposeMaterials(view.materials);
+    }
+    for (const geometry of flameGeometries) {
+      geometry.dispose();
     }
     propViews.clear();
     sun.shadow.map?.depthTexture?.dispose();

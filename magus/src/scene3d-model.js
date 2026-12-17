@@ -201,3 +201,31 @@ export function projectilePoint(from, to, tween) {
     z: from.z + (to.z - from.z) * progress,
   };
 }
+
+export const WALL_MOUNTED_PROPS = new Set(["torch_mounted", "lever"]);
+export const LIGHT_SOURCE_PROPS = new Set(["torch_mounted", "torch_lit", "candle_lit", "candle_thin_lit"]);
+
+const MOUNT_DIRECTIONS = [
+  [0, -1],
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+];
+
+export function wallMount(rows, pos) {
+  for (const [dx, dz] of MOUNT_DIRECTIONS) {
+    if (rows?.[pos[1] + dz]?.[pos[0] + dx] === "#") {
+      return { dx, dz, yaw: Math.atan2(-dx, -dz) };
+    }
+  }
+  return null;
+}
+
+export function isLightSource(item) {
+  return item?.kind === "prop" && LIGHT_SOURCE_PROPS.has(item.prop);
+}
+
+export function torchFlicker(now, seed) {
+  const t = now / 1000;
+  return 1 + 0.12 * Math.sin(t * 9.1 + seed) + 0.07 * Math.sin(t * 23.7 + seed * 2.3);
+}
