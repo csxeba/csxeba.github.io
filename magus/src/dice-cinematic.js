@@ -1,5 +1,3 @@
-import { detectCinematic } from "./dice-cinematic-model.js";
-
 const OVERLAY_CLASS = "dice-cinematic-overlay";
 const CARD_CLASS = "dice-cinematic-card";
 const FOCUS_MS = 420;
@@ -9,7 +7,6 @@ const FADE_MS = 360;
 const ROLL_MS = 900;
 const SETTLE_MS = 460;
 const INTRO_MS = 140;
-const SLOW_MOTION_SCALE = 0.32;
 const DIE_SIZE = 108;
 export const D10_APEX_HEIGHT = 1.08;
 export const D10_RING_HEIGHT = D10_APEX_HEIGHT * Math.tan(Math.PI / 10) ** 2;
@@ -62,21 +59,6 @@ export function hasDiceRoll(cinematic) {
   }
   return cinematic.tens !== null && cinematic.tens !== undefined &&
     cinematic.ones !== null && cinematic.ones !== undefined;
-}
-
-function toCell(raw) {
-  if (!Array.isArray(raw) || raw.length < 2) {
-    return null;
-  }
-  const x = Number(raw[0]);
-  const y = Number(raw[1]);
-  return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
-}
-
-function eventData(event) {
-  return event !== null && event !== undefined && typeof event.data === "object" && event.data !== null
-    ? event.data
-    : {};
 }
 
 function vectorLength(vector) {
@@ -600,7 +582,7 @@ function cellSpan(left, right) {
 
 function cameraZoom(cinematic) {
   const span = cellSpan(cinematic.attackerCell, cinematic.defenderCell);
-  const preferred = cinematic.isRanged ? 1.25 : cinematic.slowMo ? 2.2 : 1.85;
+  const preferred = cinematic.isRanged ? 1.25 : cinematic.kind === "finishing_move" ? 2.2 : 1.85;
   const fitted = 9 / (span + 4) + 0.35;
   return clampNumber(Math.min(preferred, fitted), 0.8, 2.4);
 }
@@ -621,8 +603,6 @@ export function createDiceCinematic(container) {
   let runId = 0;
   let activeResolve = null;
   let activeScene = null;
-  let rosterRef = null;
-  let trackedPositions = new Map();
   let disposed = false;
   const timers = new Map();
 
@@ -720,7 +700,7 @@ export function createDiceCinematic(container) {
     titleNode.textContent = cinematic.title;
     subtitleNode.textContent = cinematic.subtitle;
     setIcon(cinematic);
-    card.classList.toggle("is-finishing", cinematic.slowMo === true);
+    card.classList.toggle("is-finishing", cinematic.kind === "finishing_move");
     overlay.classList.add("is-visible");
     overlay.setAttribute("aria-hidden", "false");
     const showDice = hasDiceRoll(cinematic);
@@ -859,9 +839,6 @@ export function createDiceCinematic(container) {
       return;
     }
     startRolling(cinematic);
-    if (cinematic.slowMo && scene3d !== null && typeof scene3d.setTimeScale === "function") {
-      scene3d.setTimeScale(SLOW_MOTION_SCALE);
-    }
     if (!(await wait(id, ROLL_MS)) || !isAlive(id)) {
       return;
     }
@@ -885,49 +862,14 @@ export function createDiceCinematic(container) {
     settle(id, cinematic);
   }
 
-  function trackFighters(fighters, events) {
-    if (!Array.isArray(fighters)) {
-      return fighters ?? null;
-    }
-    if (rosterRef !== fighters) {
-      rosterRef = fighters;
-      trackedPositions = new Map();
-      for (const fighter of fighters) {
-        if (fighter === null || fighter === undefined) {
-          continue;
-        }
-        const cell = toCell(fighter.position ?? fighter.pos);
-        if (fighter.id !== null && fighter.id !== undefined && cell !== null) {
-          trackedPositions.set(fighter.id, cell);
-        }
-      }
-    }
-    for (const event of events) {
-      if (event.type !== "move" || event.actor === null || event.actor === undefined) {
-        continue;
-      }
-      const cell = toCell(eventData(event).to);
-      if (cell !== null) {
-        trackedPositions.set(event.actor, cell);
-      }
-    }
-    return fighters.map((fighter) => {
-      if (fighter === null || fighter === undefined) {
-        return fighter;
-      }
-      const cell = trackedPositions.get(fighter.id);
-      return cell === undefined ? fighter : { ...fighter, position: cell };
-    });
-  }
-
-  function playForEvents(events, options = {}) {
-    const list = Array.isArray(events) ? events : [];
-    const liveFighters = trackFighters(options.fighters ?? null, list);
-    const cinema = detectCinematic(list, {
-      fighters: liveFighters,
-      isCombatEnd: options.isCombatEnd === true,
-    });
-    if (cinema === null || disposed || typeof document === "undefined" || host === null) {
+  function play(cinematic, { scene3d = null } = {}) {
+    if (
+      cinematic === null ||
+      cinematic === undefined ||
+      disposed ||
+      typeof document === "undefined" ||
+      host === null
+    ) {
       return null;
     }
     cancelActive({ restoreCamera: false });
@@ -935,13 +877,12 @@ export function createDiceCinematic(container) {
     if (overlay === null) {
       return null;
     }
-    const scene3d = options.scene3d ?? null;
     const id = runId;
     activeScene = scene3d;
     const promise = new Promise((resolve) => {
       activeResolve = resolve;
     });
-    run(id, cinema, scene3d).catch(() => failRun(id, scene3d));
+    run(id, cinematic, scene3d).catch(() => failRun(id, scene3d));
     return promise;
   }
 
@@ -966,9 +907,7 @@ export function createDiceCinematic(container) {
     subtitleNode = null;
     rowNode = null;
     activeDice = [];
-    rosterRef = null;
-    trackedPositions = new Map();
   }
 
-  return { playForEvents, clear, dispose };
+  return { play, clear, dispose };
 }

@@ -232,6 +232,9 @@ export function poseFor({
   if (fighter.posture === "sitting") {
     return loop("Sit_Chair_Idle");
   }
+  if (typeof fighter.moving === "string" && fighter.moving.length > 0) {
+    return movementPose(grip, fighter.moving);
+  }
   if (event?.actor === fighterId) {
     const pose = actorPose(event, grip, tween);
     if (pose !== null) {

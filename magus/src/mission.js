@@ -138,6 +138,8 @@ export function createMission(options) {
     onDisconnect = () => {},
     onUpdate = () => {},
     onEvents = null,
+    onRollCard = () => {},
+    onEventSound = () => {},
     setStatus = () => {},
     transport: providedTransport = null,
     schemas = undefined,
@@ -163,7 +165,6 @@ export function createMission(options) {
   let combatActive = false;
   let combatFow = null;
   let combatRoster = [];
-  let combatCinematic = null;
   let playing = false;
   let explorePaceFactor = 1;
   let lastHudIndex = -2;
@@ -414,10 +415,7 @@ export function createMission(options) {
   }
 
   function combatBusy() {
-    return (
-      combatCinematic !== null ||
-      (interactive !== null && interactive.state().playing === true)
-    );
+    return interactive !== null && interactive.state().playing === true;
   }
 
   function flushDeferredExploreState() {
@@ -428,24 +426,6 @@ export function createMission(options) {
     if (message !== null) {
       applyExploreStateMessage(message);
     }
-  }
-
-  function handleCombatCinematic(promise) {
-    if (promise === null || promise === undefined || typeof promise.then !== "function") {
-      return;
-    }
-    combatCinematic = promise;
-    promise.then(() => {
-      if (combatCinematic !== promise) {
-        return;
-      }
-      combatCinematic = null;
-      if (stopped) {
-        return;
-      }
-      flushDeferredExploreState();
-      drainDeferredMessages();
-    });
   }
 
   function showMoney() {
@@ -882,7 +862,6 @@ export function createMission(options) {
     combatActive = false;
     combatFow = null;
     combatRoster = [];
-    combatCinematic = null;
     exploreGate.clear();
     queuedExploreEvents.length = 0;
     toast = null;
@@ -978,7 +957,6 @@ export function createMission(options) {
     previewPlayback = null;
     exploreGate.clear();
     queuedExploreEvents.length = 0;
-    combatCinematic = null;
     cinematic.clear();
     if (combatActive) {
       interactive?.flush();
@@ -1358,7 +1336,6 @@ export function createMission(options) {
     cinematic.dispose();
     closeExitConfirm();
     exploreGate.clear();
-    combatCinematic = null;
     combatFow = null;
     combatRoster = [];
     dialogueSpeakerId = null;
@@ -1397,8 +1374,8 @@ export function createMission(options) {
       onStarted: handleCombatStarted,
       onUpdate: notify,
       onFow: handleCombatFow,
-      onCinematic: handleCombatCinematic,
-      onEvents,
+      onCard: onRollCard,
+      onEventStart: onEventSound,
       cinematic,
       getScene3d: () => renderer,
       canPlayCinematic: () => combatActive,

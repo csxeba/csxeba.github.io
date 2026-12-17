@@ -3,39 +3,29 @@ const HIT_RESULTS = new Set(["hit", "overhit", "overstrike"]);
 const INCAPACITATING_STATES = new Set(["dead", "unconscious"]);
 const INCAPACITATING_PARTS = new Set(["head", "torso", "weapon_arm"]);
 
-const KIND_RANK = {
-  roll_00: 3,
-  archery: 2,
-  overhit: 1,
-};
-
 const KIND_META = {
   overhit: {
     title: "Túlütés!",
     subtitle: "A csapás ereje megduplázódik.",
     durationMs: 3000,
-    slowMo: false,
     icon: "sword",
   },
   roll_00: {
     title: "100!",
     subtitle: "Dupla nulla — a találat automatikus.",
     durationMs: 3000,
-    slowMo: false,
     icon: null,
   },
   archery: {
     title: "Íjászszabály!",
     subtitle: "A legnagyobb sebzéskocka újradobható.",
     durationMs: 2600,
-    slowMo: false,
     icon: null,
   },
   finishing_move: {
     title: "Végső csapás!",
     subtitle: "Lassítás — a harc véget ér.",
     durationMs: 3600,
-    slowMo: true,
     icon: "sword",
   },
 };
@@ -149,26 +139,6 @@ function attackIsRanged(event) {
   return attackKind(event) === "ranged";
 }
 
-function attackIsArchery(event, damage) {
-  if (!attackIsRanged(event)) {
-    return false;
-  }
-  if (event.archery === true || eventData(event).archery === true) {
-    return true;
-  }
-  if (attackIsOverhit(event) || attackIsDoubleZero(event)) {
-    return true;
-  }
-  const damageData = eventData(damage);
-  if (damageData.exploding === true || damageData.archery === true) {
-    return true;
-  }
-  if (Array.isArray(damageData.bonus_rolls) && damageData.bonus_rolls.length > 0) {
-    return true;
-  }
-  return damage !== null && (damage.exploding === true || damage.archery === true);
-}
-
 function pairedDamage(events, attackIndex, attack) {
   for (let index = attackIndex + 1; index < events.length; index += 1) {
     const candidate = events[index];
@@ -234,12 +204,43 @@ export function splitPercentileRoll(roll) {
   };
 }
 
+export function damageExploded(damage) {
+  if (damage === null || damage === undefined) {
+    return false;
+  }
+  const data = eventData(damage);
+  if (typeof data.dice !== "string") {
+    return false;
+  }
+  const countMatch = /(\d*)[kKdD]/.exec(data.dice);
+  if (countMatch === null) {
+    return false;
+  }
+  const count = countMatch[1] === "" ? 1 : Number(countMatch[1]);
+  const rolls = Array.isArray(data.rolls) ? data.rolls : [];
+  return rolls.length > count;
+}
+
+export function strikeCinematicKinds(attack, isFinishing) {
+  const kinds = [];
+  if (attackIsDoubleZero(attack)) {
+    kinds.push("roll_00");
+  }
+  if (attackIsOverhit(attack)) {
+    kinds.push("overhit");
+  }
+  if (isFinishing === true) {
+    kinds.push("finishing_move");
+  }
+  return kinds;
+}
+
 function buildCinematic(kind, fields) {
   const meta = KIND_META[kind];
   const split = splitPercentileRoll(fields.roll);
   const attackerCell = fields.attackerCell ?? null;
   const defenderCell = fields.defenderCell ?? null;
-  const damageMode = kind === "archery" || kind === "finishing_move";
+  const damageMode = kind === "archery";
   const dice = damageMode ? parseDamageDice(fields.damage) : null;
   const percentile = damageMode ? null : split;
   return {
@@ -260,32 +261,18 @@ function buildCinematic(kind, fields) {
     isRanged: fields.isRanged === true,
     actorId: fields.actorId ?? null,
     targetId: fields.targetId ?? null,
-    slowMo: meta.slowMo,
     durationMs: meta.durationMs,
   };
 }
 
-function attackCinematic(events, index, context) {
-  const attack = events[index];
-  const damage = pairedDamage(events, index, attack);
-  let kind = null;
-  if (attackIsDoubleZero(attack)) {
-    kind = "roll_00";
-  } else if (attackIsArchery(attack, damage)) {
-    kind = "archery";
-  } else if (attackIsOverhit(attack)) {
-    kind = "overhit";
-  }
-  if (kind === null) {
-    return null;
-  }
+export function cinematicFor(kind, { attack, damage = null, fighters = null }) {
   const actorId = attack.actor ?? null;
   const targetId = attack.target ?? damage?.target ?? null;
   return buildCinematic(kind, {
     roll: attackRoll(attack),
     damage,
-    attackerCell: resolveCell(context.fighters, actorId, eventFocus(attack)),
-    defenderCell: resolveCell(context.fighters, targetId, null),
+    attackerCell: resolveCell(fighters, attack.actor, eventFocus(attack)),
+    defenderCell: resolveCell(fighters, attack.target ?? damage?.target, null),
     isRanged: attackIsRanged(attack),
     actorId,
     targetId,
@@ -331,68 +318,30 @@ function combatEndsWithKill(events, context) {
   return kind === null || kind === undefined || kind === "win" || kind === "draw";
 }
 
-function detectFinishing(events, context) {
-  if (!combatEndsWithKill(events, context)) {
-    return null;
+export function finishingAttackIndex(events, context = {}) {
+  const list = toEventList(events);
+  const settings = context ?? {};
+  if (!combatEndsWithKill(list, settings)) {
+    return -1;
   }
-  const incapacitated = events.filter(isIncapacitating);
+  const incapacitated = list.filter(isIncapacitating);
   if (incapacitated.length === 0) {
-    return null;
+    return -1;
   }
-  let attack = null;
-  let attackDamage = null;
-  let targetId = null;
-  for (let index = events.length - 1; index >= 0; index -= 1) {
-    const candidate = events[index];
+  for (let index = list.length - 1; index >= 0; index -= 1) {
+    const candidate = list[index];
     if (candidate.type !== "attack" || !HIT_RESULTS.has(attackResult(candidate))) {
       continue;
     }
-    const damage = pairedDamage(events, index, candidate);
+    const damage = pairedDamage(list, index, candidate);
     const candidateTarget = candidate.target ?? damage?.target ?? null;
     if (
       candidateTarget !== null &&
       incapacitated.some((event) => stateChangeTarget(event) === candidateTarget)
     ) {
-      attack = candidate;
-      attackDamage = damage;
-      targetId = candidateTarget;
-      break;
+      return index;
     }
   }
-  if (attack === null) {
-    return null;
-  }
-  const actorId = attack.actor ?? null;
-  return buildCinematic("finishing_move", {
-    roll: attackRoll(attack),
-    damage: attackDamage,
-    attackerCell: resolveCell(context.fighters, actorId, eventFocus(attack)),
-    defenderCell: resolveCell(context.fighters, targetId, null),
-    isRanged: attackIsRanged(attack),
-    actorId,
-    targetId,
-  });
+  return -1;
 }
 
-export function detectCinematic(events, context = {}) {
-  const list = toEventList(events);
-  const settings = context ?? {};
-  const finishing = detectFinishing(list, settings);
-  if (finishing !== null) {
-    return finishing;
-  }
-  let best = null;
-  for (let index = 0; index < list.length; index += 1) {
-    if (list[index].type !== "attack") {
-      continue;
-    }
-    const candidate = attackCinematic(list, index, settings);
-    if (candidate === null) {
-      continue;
-    }
-    if (best === null || KIND_RANK[candidate.kind] > KIND_RANK[best.kind]) {
-      best = candidate;
-    }
-  }
-  return best;
-}

@@ -4,7 +4,6 @@ const MAX_CARDS = 3;
 const SCRAMBLE_MS = 380;
 const CARD_LIFETIME_MS = 4200;
 const LEAVE_MS = 300;
-const BATCH_STAGGER_MS = 140;
 
 function prefersReducedMotion() {
   return Boolean(
@@ -126,7 +125,6 @@ export function createRollFeed(container) {
   container.appendChild(root);
 
   const cards = [];
-  const batchTimers = new Set();
 
   function removeCard(state) {
     cancelCard(state);
@@ -135,7 +133,7 @@ export function createRollFeed(container) {
     state.el.remove();
   }
 
-  function pushCard(card) {
+  function pushCard(card, lifetimeMs = CARD_LIFETIME_MS) {
     if (!card) return null;
     const state = buildCardElement(card);
     root.appendChild(state.el);
@@ -143,37 +141,16 @@ export function createRollFeed(container) {
     while (cards.length > MAX_CARDS) {
       removeCard(cards[0]);
     }
-    scheduleCardTimer(state, () => state.el.classList.add("is-leaving"), CARD_LIFETIME_MS - LEAVE_MS);
-    scheduleCardTimer(state, () => removeCard(state), CARD_LIFETIME_MS);
+    scheduleCardTimer(state, () => state.el.classList.add("is-leaving"), Math.max(0, lifetimeMs - LEAVE_MS));
+    scheduleCardTimer(state, () => removeCard(state), lifetimeMs);
     return state.el;
   }
 
-  function push(event, names) {
-    return pushCard(formatRollCard(event, names));
-  }
-
-  function pushBatch(events, names) {
-    if (!Array.isArray(events)) return;
-    const batch = events
-      .map((event) => formatRollCard(event, names))
-      .filter((card) => card !== null);
-    if (batch.length === 0) return;
-    batch.forEach((card, index) => {
-      if (index === 0) {
-        pushCard(card);
-        return;
-      }
-      const id = setTimeout(() => {
-        batchTimers.delete(id);
-        pushCard(card);
-      }, index * BATCH_STAGGER_MS);
-      batchTimers.add(id);
-    });
+  function push(event, names, lifetimeMs = 1500) {
+    return pushCard(formatRollCard(event, names), lifetimeMs);
   }
 
   function clear() {
-    for (const id of batchTimers) clearTimeout(id);
-    batchTimers.clear();
     for (const state of [...cards]) removeCard(state);
   }
 
@@ -182,5 +159,5 @@ export function createRollFeed(container) {
     root.remove();
   }
 
-  return { push, pushBatch, clear, dispose };
+  return { push, clear, dispose };
 }

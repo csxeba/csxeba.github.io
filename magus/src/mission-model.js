@@ -64,13 +64,14 @@ export function planPose(plan, nowMs, fallbackFacing = null) {
   const lastStepFacing =
     path.length > 1 ? directionBetween(path[path.length - 2], path[path.length - 1]) : null;
   if (path.length === 1) {
-    return { position: [first[0], first[1]], facing: fallbackFacing ?? null };
+    return { position: [first[0], first[1]], facing: fallbackFacing ?? null, moving: false };
   }
   const startMs = Number.isFinite(plan.start_ms) ? plan.start_ms : 0;
   if (Number.isFinite(nowMs) && nowMs < startMs) {
     return {
       position: [first[0], first[1]],
       facing: fallbackFacing ?? directionBetween(path[0], path[1]),
+      moving: false,
     };
   }
   const msPerCell =
@@ -93,6 +94,7 @@ export function planPose(plan, nowMs, fallbackFacing = null) {
           from[1] + (to[1] - from[1]) * fraction,
         ],
         facing: directionBetween(from, to) ?? fallbackFacing ?? null,
+        moving: true,
       };
     }
     cumulative += cost;
@@ -101,6 +103,7 @@ export function planPose(plan, nowMs, fallbackFacing = null) {
   return {
     position: [last[0], last[1]],
     facing: fallbackFacing ?? lastStepFacing ?? null,
+    moving: false,
   };
 }
 
@@ -129,6 +132,7 @@ export function liveExploreState(state, nowMs = null) {
       ...fighter,
       position: pose.position,
       facing: pose.facing ?? fighter.facing ?? null,
+      moving: pose.moving ? (fighter.plan.mode ?? "walk") : null,
     };
   });
   if (!changed) {
@@ -530,6 +534,7 @@ export function exploreHudState(playbackState, state, nowMs = null, liveState = 
       ...fighter,
       potions: { ...(fighter.potions ?? {}) },
       motion: null,
+      moving: null,
     };
   }
   for (const fighter of live?.fighters ?? []) {
@@ -541,6 +546,7 @@ export function exploreHudState(playbackState, state, nowMs = null, liveState = 
     fighters[fighter.id] = {
       ...current,
       ...(hasPosition ? { pos: copyCell(fighter.position), motion: null } : {}),
+      moving: fighter.moving ?? null,
       facing: fighter.facing ?? current.facing ?? null,
       ep: fighter.ep,
       fp: fighter.fp,

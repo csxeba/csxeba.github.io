@@ -9,6 +9,9 @@ import { createHud } from "./hud.js";
 import { MODE_NAMES } from "./decision-model.js";
 import { eventDuration } from "./anim-model.js";
 import { createPacer } from "./pacing.js";
+import { createTimeline } from "./combat-timeline-model.js";
+import { cinematicFor } from "./dice-cinematic-model.js";
+import { createDiceCinematic } from "./dice-cinematic.js";
 import { createMission, loadMissions } from "./mission.js";
 import { createPartyPanel } from "./mission-panels.js";
 import { partyErrors } from "./mission-model.js";
@@ -101,6 +104,7 @@ const zoomGauge = createZoomGauge(
 );
 const sound = createSoundEngine();
 const rollFeed = createRollFeed(elements.sceneScreen);
+const replayCinematic = createDiceCinematic(elements.sceneScreen);
 
 window.addEventListener("pointerdown", () => sound.unlock(), { once: true, capture: true });
 window.addEventListener("keydown", () => sound.unlock(), { once: true, capture: true });
@@ -130,7 +134,9 @@ function fighterNameMap(fighters) {
 
 function handleSceneEvents(events, fighters) {
   const names = fighterNameMap(fighters);
-  rollFeed.pushBatch(events, names);
+  for (const event of events) {
+    rollFeed.push(event, names, 4200);
+  }
   sound.playEvents(events);
 }
 
@@ -141,6 +147,7 @@ let staticMode = false;
 let response = null;
 let playback = null;
 let pacer = null;
+let timeline = null;
 let renderer = null;
 let hud = null;
 let assets = null;
@@ -172,8 +179,42 @@ function setSceneStatus(message, isError = false) {
   elements.status.classList.toggle("is-error", isError);
 }
 
-function speedFactor() {
+function userSpeedFactor() {
   return SPEED_FACTORS[elements.speed.value] ?? 1;
+}
+
+function speedFactor() {
+  const user = userSpeedFactor();
+  const scale = renderer?.getTimeScale?.();
+  if (Number.isFinite(scale) && scale > 0 && scale !== 1) {
+    return user / scale;
+  }
+  return user;
+}
+
+function replayBeat(beat) {
+  if (beat.type === "card") {
+    rollFeed.push(beat.event, fighterNameMap(response?.fighters), beat.lifetimeMs * userSpeedFactor());
+    return null;
+  }
+  if (beat.type === "cinematic") {
+    if (renderer === null) {
+      return null;
+    }
+    const live = playback.state().fighters;
+    const fighters = (response?.fighters ?? []).map((fighter) => ({
+      ...fighter,
+      position: live[fighter.id]?.pos ?? fighter.position,
+    }));
+    return replayCinematic.play(
+      cinematicFor(beat.kind, { attack: beat.attack, damage: beat.damage, fighters }),
+      { scene3d: renderer },
+    );
+  }
+  if (beat.type === "timeScale") {
+    renderer?.setTimeScale?.(beat.value);
+  }
+  return null;
 }
 
 function updatePlayButton() {
@@ -214,7 +255,6 @@ function drawFrame(tween) {
   if (state.index !== lastHudIndex) {
     const event = state.event ?? state.lastEvent;
     if (state.index > lastHudIndex && event && event.type !== "none") {
-      rollFeed.push(event, fighterNameMap(response?.fighters));
       sound.playEvent(event);
     }
     hud.update(state);
@@ -250,14 +290,19 @@ function tickScene(now) {
   if (playback === null || renderer === null || hud === null) {
     return;
   }
+  const factor = speedFactor();
+  if (pacer !== null && factor !== lastSpeedFactor) {
+    pacer.retime(now, lastSpeedFactor, factor);
+    lastSpeedFactor = factor;
+  }
   let tween = 1;
   if (playing && pacer !== null) {
-    tween = pacer.advance(now, speedFactor());
-    if (tween === 1 && playback.done()) {
+    tween = pacer.advance(now, factor);
+    if (pacer.isFinished()) {
       pause();
     }
   } else if (pacer !== null) {
-    tween = pacer.pausedTween(speedFactor()) ?? 1;
+    tween = pacer.pausedTween(factor) ?? 1;
   }
   drawFrame(tween);
 }
@@ -271,6 +316,8 @@ function togglePlay() {
     return;
   }
   if (playbackAtEnd()) {
+    replayCinematic.clear();
+    renderer?.setTimeScale?.(1);
     playback.seek(-1);
     lastHudIndex = -2;
   }
@@ -286,6 +333,8 @@ function stepForward() {
   }
   hideEndCard();
   pause();
+  replayCinematic.clear();
+  renderer?.setTimeScale?.(1);
   playback.step();
   pacer?.clearPause();
   updatePlayButton();
@@ -297,6 +346,8 @@ function stepBack() {
   }
   hideEndCard();
   pause();
+  replayCinematic.clear();
+  renderer?.setTimeScale?.(1);
   playback.stepBack();
   pacer?.clearPause();
   updatePlayButton();
@@ -387,6 +438,8 @@ function clearSceneArtifacts() {
 function showStart() {
   loadSeq += 1;
   rollFeed.clear();
+  replayCinematic.clear();
+  renderer?.setTimeScale?.(1);
   pause();
   if (mission !== null) {
     mission.stop();
@@ -519,8 +572,12 @@ function enterReplay(fight, playerSide) {
   rollFeed.clear();
   response = fight;
   playback = createPlayback(fight);
-  pacer = createPacer({ playback, durationOf: eventDuration });
+  timeline = createTimeline();
+  timeline.add(fight.events ?? []);
+  pacer = createPacer({ playback, durationOf: eventDuration, beats: timeline, onBeat: replayBeat });
   buildScene(fight);
+  replayCinematic.clear();
+  renderer?.setTimeScale?.(1);
   hud = createHud(elements, fight, playerSide);
   playing = false;
   lastHudIndex = -2;
@@ -1009,6 +1066,8 @@ async function startMission(party, scout) {
     },
     onUpdate: syncMission,
     onEvents: handleSceneEvents,
+    onRollCard: (event, names, lifetimeMs) => rollFeed.push(event, names, lifetimeMs),
+    onEventSound: (event) => sound.playEvent(event),
     setStatus: setSceneStatus,
     transport: staticMode ? getBrowserEngine().transport() : null,
   });
@@ -1068,13 +1127,6 @@ elements.menu.addEventListener("click", () => {
 elements.playToggle.addEventListener("click", togglePlay);
 elements.stepBack.addEventListener("click", stepBack);
 elements.stepForward.addEventListener("click", stepForward);
-elements.speed.addEventListener("change", () => {
-  const factor = speedFactor();
-  if (pacer !== null) {
-    pacer.retime(performance.now(), lastSpeedFactor, factor);
-  }
-  lastSpeedFactor = factor;
-});
 elements.logToggle.addEventListener("click", () => {
   const open = elements.logCard.classList.toggle("is-open");
   elements.logToggle.setAttribute("aria-expanded", String(open));

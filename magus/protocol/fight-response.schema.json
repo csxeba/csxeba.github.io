@@ -428,7 +428,8 @@
       "required": [
         "path",
         "start_ms",
-        "ms_per_cell"
+        "ms_per_cell",
+        "mode"
       ],
       "properties": {
         "path": {
@@ -442,6 +443,12 @@
         },
         "ms_per_cell": {
           "type": "number"
+        },
+        "mode": {
+          "enum": [
+            "walk",
+            "sprint"
+          ]
         }
       }
     },
