@@ -17,7 +17,6 @@ kramdown:
   math_engine: mathjax
 
 include:
-  - magus/vendor
   - _pages
 
 collections:
@@ -34,7 +33,7 @@ exclude:
   - Gemfile.lock
   - README.md
   - specification.md
-  - vendor/
+  - vendor/bundle/
   - .bundle/
   - raw/
   - GEMINI.md
