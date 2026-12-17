@@ -1,0 +1,1885 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://magus.example/protocol/session-messages.schema.json",
+  "title": "SessionMessage",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/start"
+    },
+    {
+      "$ref": "#/$defs/started"
+    },
+    {
+      "$ref": "#/$defs/decide"
+    },
+    {
+      "$ref": "#/$defs/select_actor"
+    },
+    {
+      "$ref": "#/$defs/abort"
+    },
+    {
+      "$ref": "#/$defs/events"
+    },
+    {
+      "$ref": "#/$defs/decision_request"
+    },
+    {
+      "$ref": "#/$defs/invalid"
+    },
+    {
+      "$ref": "#/$defs/end"
+    },
+    {
+      "$ref": "#/$defs/mission_start"
+    },
+    {
+      "$ref": "#/$defs/briefing_accept"
+    },
+    {
+      "$ref": "#/$defs/explore_decide"
+    },
+    {
+      "$ref": "#/$defs/explore_drink"
+    },
+    {
+      "$ref": "#/$defs/dialogue_choose"
+    },
+    {
+      "$ref": "#/$defs/mission_abort"
+    },
+    {
+      "$ref": "#/$defs/mission_briefing"
+    },
+    {
+      "$ref": "#/$defs/explore_state"
+    },
+    {
+      "$ref": "#/$defs/explore_events"
+    },
+    {
+      "$ref": "#/$defs/bark"
+    },
+    {
+      "$ref": "#/$defs/dialogue_open"
+    },
+    {
+      "$ref": "#/$defs/mission_state"
+    },
+    {
+      "$ref": "#/$defs/mission_debrief"
+    },
+    {
+      "$ref": "#/$defs/scene_view"
+    }
+  ],
+  "$defs": {
+    "start": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "scene",
+        "seed"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "start"
+        },
+        "scene": {
+          "type": "string"
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "player_side": {
+          "type": "string"
+        }
+      }
+    },
+    "started": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "scene",
+        "fighters"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "started"
+        },
+        "scene": {
+          "type": "object"
+        },
+        "fighters": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "fow": {
+          "$ref": "#/$defs/fow"
+        }
+      }
+    },
+    "decide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "request_id",
+        "intent"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "decide"
+        },
+        "request_id": {
+          "type": "integer"
+        },
+        "intent": {
+          "$ref": "#/$defs/intent"
+        }
+      }
+    },
+    "abort": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "abort"
+        }
+      }
+    },
+    "select_actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "request_id",
+        "actor"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "select_actor"
+        },
+        "request_id": {
+          "type": "integer"
+        },
+        "actor": {
+          "type": "string"
+        }
+      }
+    },
+    "events": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "events"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "events"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "fow": {
+          "$ref": "#/$defs/fow"
+        }
+      }
+    },
+    "decision_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "request_id",
+        "actor",
+        "round",
+        "pass",
+        "actions_left",
+        "weapons",
+        "in_hand",
+        "options",
+        "reach",
+        "can_exit_combat",
+        "eligible_actors"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "decision_request"
+        },
+        "request_id": {
+          "type": "integer"
+        },
+        "actor": {
+          "type": "string"
+        },
+        "round": {
+          "type": "integer"
+        },
+        "pass": {
+          "type": "integer"
+        },
+        "actions_left": {
+          "type": "integer"
+        },
+        "weapons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fighter_weapon"
+          }
+        },
+        "in_hand": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "options": {
+          "$ref": "#/$defs/options"
+        },
+        "reach": {
+          "$ref": "#/$defs/reach"
+        },
+        "can_exit_combat": {
+          "type": "boolean"
+        },
+        "eligible_actors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fow": {
+          "$ref": "#/$defs/fow"
+        }
+      }
+    },
+    "invalid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "request_id",
+        "reason"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "invalid"
+        },
+        "request_id": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "end": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "outcome",
+        "fight"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "end"
+        },
+        "outcome": {
+          "$ref": "#/$defs/outcome"
+        },
+        "fight": {
+          "type": "object"
+        }
+      }
+    },
+    "mission_start": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "mission",
+        "party",
+        "scout",
+        "seed"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "mission_start"
+        },
+        "mission": {
+          "type": "string"
+        },
+        "party": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "scout": {
+          "type": "string"
+        },
+        "seed": {
+          "type": "integer"
+        }
+      }
+    },
+    "briefing_accept": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "briefing_accept"
+        }
+      }
+    },
+    "explore_decide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "request_id",
+        "intent"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "explore_decide"
+        },
+        "request_id": {
+          "type": "integer"
+        },
+        "intent": {
+          "$ref": "#/$defs/explore_intent"
+        }
+      }
+    },
+    "explore_drink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "request_id",
+        "actor",
+        "tier"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "explore_drink"
+        },
+        "request_id": {
+          "type": "integer"
+        },
+        "actor": {
+          "type": "string"
+        },
+        "tier": {
+          "enum": [
+            "tiny",
+            "small",
+            "normal"
+          ]
+        }
+      }
+    },
+    "dialogue_choose": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "choice"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "dialogue_choose"
+        },
+        "choice": {
+          "type": "string"
+        }
+      }
+    },
+    "mission_abort": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "mission_abort"
+        }
+      }
+    },
+    "mission_briefing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "title",
+        "patron",
+        "hook",
+        "objective",
+        "night_warning"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "mission_briefing"
+        },
+        "title": {
+          "type": "string"
+        },
+        "patron": {
+          "type": "string"
+        },
+        "hook": {
+          "type": "string"
+        },
+        "objective": {
+          "type": "string"
+        },
+        "night_warning": {
+          "type": "string"
+        }
+      }
+    },
+    "explore_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "request_id",
+        "selected",
+        "now_ms",
+        "scene",
+        "fighters",
+        "seen",
+        "cones",
+        "options",
+        "exits"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "explore_state"
+        },
+        "request_id": {
+          "type": "integer"
+        },
+        "now_ms": {
+          "type": "integer"
+        },
+        "scene": {
+          "$ref": "#/$defs/explore_scene"
+        },
+        "fighters": {
+          "type": "array",
+          "items": {
+            "$ref": "fight-response.schema.json#/$defs/fighter"
+          }
+        },
+        "seen": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/position"
+          }
+        },
+        "cones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "guard",
+              "cells"
+            ],
+            "properties": {
+              "guard": {
+                "type": "string"
+              },
+              "cells": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/position"
+                }
+              }
+            }
+          }
+        },
+        "options": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/explore_options"
+          }
+        },
+        "exits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "selected": {
+          "type": "string"
+        }
+      }
+    },
+    "explore_events": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "events"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "explore_events"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/event"
+          }
+        }
+      }
+    },
+    "bark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "text"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "bark"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "dialogue_open": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "dialogue",
+        "node",
+        "speaker",
+        "text",
+        "choices"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "dialogue_open"
+        },
+        "dialogue": {
+          "type": "string"
+        },
+        "node": {
+          "type": "string"
+        },
+        "speaker": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "label"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "mission_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "node",
+        "flags",
+        "silver",
+        "gold",
+        "inventory",
+        "heroes"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "mission_state"
+        },
+        "node": {
+          "type": "string"
+        },
+        "flags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "silver": {
+          "type": "integer"
+        },
+        "gold": {
+          "type": "integer"
+        },
+        "inventory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "description"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "heroes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "ep",
+              "fp",
+              "on_map"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "ep": {
+                "type": "integer"
+              },
+              "fp": {
+                "type": "integer"
+              },
+              "on_map": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "mission_debrief": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "outcome",
+        "headline",
+        "text",
+        "silver",
+        "gold",
+        "modifiers"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "mission_debrief"
+        },
+        "outcome": {
+          "enum": [
+            "victory",
+            "abandoned",
+            "defeat",
+            "unfinished"
+          ]
+        },
+        "headline": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "silver": {
+          "type": "integer"
+        },
+        "gold": {
+          "type": "integer"
+        },
+        "modifiers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "text",
+              "bonus_silver"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "bonus_silver": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "position": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "fow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seen_cells",
+        "visible_cells"
+      ],
+      "properties": {
+        "seen_cells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/position"
+          }
+        },
+        "visible_cells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/position"
+          }
+        }
+      }
+    },
+    "fighter_weapon": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slot",
+        "id",
+        "name",
+        "kind",
+        "action_cost",
+        "ammo"
+      ],
+      "properties": {
+        "slot": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "melee",
+            "ranged",
+            "thrown"
+          ]
+        },
+        "action_cost": {
+          "type": "integer"
+        },
+        "ammo": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "availability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "legal",
+        "reason"
+      ],
+      "properties": {
+        "legal": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "defend_option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "legal",
+        "reason",
+        "retreats"
+      ],
+      "properties": {
+        "legal": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "retreats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/position"
+          }
+        }
+      }
+    },
+    "target_option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "slot",
+        "legal",
+        "reason",
+        "note"
+      ],
+      "properties": {
+        "target": {
+          "type": "string"
+        },
+        "slot": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "legal": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "potion_option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tier",
+        "count",
+        "legal",
+        "reason"
+      ],
+      "properties": {
+        "tier": {
+          "enum": [
+            "tiny",
+            "small",
+            "normal"
+          ]
+        },
+        "count": {
+          "type": "integer"
+        },
+        "legal": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actor",
+        "actions_left",
+        "defending",
+        "move",
+        "drink",
+        "melee",
+        "ranged",
+        "charge",
+        "defend",
+        "doors"
+      ],
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "actions_left": {
+          "type": "integer"
+        },
+        "defending": {
+          "enum": [
+            "open",
+            "pinned",
+            null
+          ]
+        },
+        "move": {
+          "$ref": "#/$defs/availability"
+        },
+        "drink": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/potion_option"
+          }
+        },
+        "melee": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/target_option"
+          }
+        },
+        "ranged": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/target_option"
+          }
+        },
+        "charge": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/target_option"
+          }
+        },
+        "defend": {
+          "$ref": "#/$defs/defend_option"
+        },
+        "doors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/door_option"
+          }
+        }
+      }
+    },
+    "reach": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "moves",
+        "charges"
+      ],
+      "properties": {
+        "moves": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "walk",
+            "sprint"
+          ],
+          "properties": {
+            "walk": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/reach_entry"
+              }
+            },
+            "sprint": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/reach_entry"
+              }
+            }
+          }
+        },
+        "charges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/charge_entry"
+          }
+        }
+      }
+    },
+    "reach_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "to",
+        "path"
+      ],
+      "properties": {
+        "to": {
+          "$ref": "#/$defs/position"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/position"
+          }
+        }
+      }
+    },
+    "charge_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "dest",
+        "path"
+      ],
+      "properties": {
+        "target": {
+          "type": "string"
+        },
+        "dest": {
+          "$ref": "#/$defs/position"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/position"
+          }
+        }
+      }
+    },
+    "intent": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/move_intent"
+        },
+        {
+          "$ref": "#/$defs/melee_intent"
+        },
+        {
+          "$ref": "#/$defs/ranged_intent"
+        },
+        {
+          "$ref": "#/$defs/charge_intent"
+        },
+        {
+          "$ref": "#/$defs/drink_intent"
+        },
+        {
+          "$ref": "#/$defs/defend_intent"
+        },
+        {
+          "$ref": "#/$defs/draw_intent"
+        },
+        {
+          "$ref": "#/$defs/turn_intent"
+        },
+        {
+          "$ref": "#/$defs/pass_intent"
+        },
+        {
+          "$ref": "#/$defs/open_door_intent"
+        },
+        {
+          "$ref": "#/$defs/exit_combat_intent"
+        }
+      ]
+    },
+    "move_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "dest",
+        "mode"
+      ],
+      "properties": {
+        "kind": {
+          "const": "move"
+        },
+        "dest": {
+          "$ref": "#/$defs/position"
+        },
+        "mode": {
+          "enum": [
+            "walk",
+            "sprint"
+          ]
+        }
+      }
+    },
+    "charge_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "target"
+      ],
+      "properties": {
+        "kind": {
+          "const": "charge"
+        },
+        "target": {
+          "type": "string"
+        }
+      }
+    },
+    "melee_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "target"
+      ],
+      "properties": {
+        "kind": {
+          "const": "melee"
+        },
+        "target": {
+          "type": "string"
+        }
+      }
+    },
+    "ranged_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "target",
+        "slot"
+      ],
+      "properties": {
+        "kind": {
+          "const": "ranged"
+        },
+        "target": {
+          "type": "string"
+        },
+        "slot": {
+          "type": "integer"
+        }
+      }
+    },
+    "drink_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "tier"
+      ],
+      "properties": {
+        "kind": {
+          "const": "drink"
+        },
+        "tier": {
+          "enum": [
+            "tiny",
+            "small",
+            "normal"
+          ]
+        }
+      }
+    },
+    "defend_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "retreat"
+      ],
+      "properties": {
+        "kind": {
+          "const": "defend"
+        },
+        "retreat": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/position"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "draw_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "slot"
+      ],
+      "properties": {
+        "kind": {
+          "const": "draw"
+        },
+        "slot": {
+          "type": "integer"
+        }
+      }
+    },
+    "turn_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "direction"
+      ],
+      "properties": {
+        "kind": {
+          "const": "turn"
+        },
+        "direction": {
+          "enum": [
+            "n",
+            "ne",
+            "e",
+            "se",
+            "s",
+            "sw",
+            "w",
+            "nw"
+          ]
+        }
+      }
+    },
+    "pass_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "const": "pass"
+        }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "winner",
+        "rounds"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "win",
+            "draw",
+            "timeout",
+            "exited",
+            "surrender"
+          ]
+        },
+        "winner": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rounds": {
+          "type": "integer"
+        }
+      }
+    },
+    "explore_scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "width",
+        "height",
+        "rows",
+        "objects",
+        "doors",
+        "exits"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "pos",
+              "prop"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "pos": {
+                "$ref": "#/$defs/position"
+              },
+              "prop": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "used": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "doors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "cells",
+              "open"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "cells": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/position"
+                }
+              },
+              "open": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "exits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "label",
+              "kind",
+              "cells"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "exit",
+                  "retreat_confirm"
+                ]
+              },
+              "cells": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/position"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "explore_intent": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/explore_move"
+        },
+        {
+          "$ref": "#/$defs/explore_turn"
+        },
+        {
+          "$ref": "#/$defs/explore_enter_combat"
+        },
+        {
+          "$ref": "#/$defs/explore_interact"
+        },
+        {
+          "$ref": "#/$defs/explore_attack"
+        },
+        {
+          "$ref": "#/$defs/explore_drink_intent"
+        }
+      ]
+    },
+    "explore_move": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "actor",
+        "dest",
+        "mode"
+      ],
+      "properties": {
+        "type": {
+          "const": "move"
+        },
+        "actor": {
+          "type": "string"
+        },
+        "dest": {
+          "$ref": "#/$defs/position"
+        },
+        "mode": {
+          "enum": [
+            "walk",
+            "sprint"
+          ]
+        }
+      }
+    },
+    "explore_turn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "actor"
+      ],
+      "properties": {
+        "type": {
+          "const": "turn"
+        },
+        "actor": {
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            "n",
+            "ne",
+            "e",
+            "se",
+            "s",
+            "sw",
+            "w",
+            "nw"
+          ]
+        },
+        "target": {
+          "$ref": "#/$defs/position"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "direction"
+          ]
+        },
+        {
+          "required": [
+            "target"
+          ]
+        }
+      ]
+    },
+    "explore_interact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "actor",
+        "target"
+      ],
+      "properties": {
+        "type": {
+          "const": "interact"
+        },
+        "actor": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        }
+      }
+    },
+    "explore_attack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "actor",
+        "target"
+      ],
+      "properties": {
+        "type": {
+          "const": "attack"
+        },
+        "actor": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        }
+      }
+    },
+    "explore_drink_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "actor",
+        "tier"
+      ],
+      "properties": {
+        "type": {
+          "const": "drink"
+        },
+        "actor": {
+          "type": "string"
+        },
+        "tier": {
+          "enum": [
+            "tiny",
+            "small",
+            "normal"
+          ]
+        }
+      }
+    },
+    "fighter": {
+      "$ref": "fight-response.schema.json#/$defs/fighter"
+    },
+    "event": {
+      "$ref": "fight-response.schema.json#/$defs/event"
+    },
+    "explore_options": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "moves",
+        "interact",
+        "attack",
+        "drink"
+      ],
+      "properties": {
+        "moves": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/position"
+            }
+          }
+        },
+        "interact": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "attack": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "drink": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "scene_view": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "scene",
+        "fighters"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "scene_view"
+        },
+        "scene": {
+          "$ref": "#/$defs/explore_scene"
+        },
+        "fighters": {
+          "type": "array",
+          "items": {
+            "$ref": "fight-response.schema.json#/$defs/fighter"
+          }
+        }
+      }
+    },
+    "exit_combat_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "const": "exit_combat"
+        }
+      }
+    },
+    "explore_enter_combat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "actor"
+      ],
+      "properties": {
+        "type": {
+          "const": "enter_combat"
+        },
+        "actor": {
+          "type": "string"
+        }
+      }
+    },
+    "open_door_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "door"
+      ],
+      "properties": {
+        "kind": {
+          "const": "open_door"
+        },
+        "door": {
+          "type": "string"
+        }
+      }
+    },
+    "door_option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "door",
+        "name",
+        "cells",
+        "legal",
+        "reason"
+      ],
+      "properties": {
+        "door": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "legal": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/position"
+          }
+        }
+      }
+    }
+  }
+}

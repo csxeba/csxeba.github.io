@@ -1,10 +1,14 @@
+import { statusBadges } from "./hud.js";
+import { POTION_TIER_NAMES } from "./potion-model.js";
+
 const SOURCES = {
   initiative: "könyv 170",
   move: "könyv 168",
   turn: "spec 5.2",
   weapon_draw: "könyv 168",
-  charge_broken: "könyv 172–173",
-  aim: "könyv 136",
+  action: "házi szabály",
+  defend: "könyv 174",
+  silent_kill: "házi szabály",
   attack: "könyv 171, 173",
   ranged_attack: "könyv 168, 171, 199",
   hit_location: "könyv 174",
@@ -12,6 +16,7 @@ const SOURCES = {
   armor_wear: "könyv 211–214",
   state_change: "könyv 173–174, 177",
   attribute_check: "könyv 11, 177",
+  potion_drink: "házi szabály",
 };
 
 const COMPASS = {
@@ -27,7 +32,6 @@ const COMPASS = {
 
 const MOVE_MODE_NAMES = {
   walk: "séta",
-  run: "futás",
   sprint: "rohanás",
 };
 
@@ -53,24 +57,6 @@ const BEHAVIOUR_BONUS = {
   still: 0,
   predictable: 10,
   unpredictable: 30,
-};
-
-const AIM_LOST_REASONS = {
-  target_down: "a célpont elesett",
-  unusable: "a fegyver nem használható",
-  line_of_sight: "megszakadt a látóvonal",
-  out_of_range: "a célpont lőtávon kívül került",
-  abandoned: "a lövő másik cselekedetet választott",
-};
-
-const CHARGE_BROKEN_REASONS = {
-  hold_off: "a feltartó támadás eltalálta",
-  hit: "eltalálták",
-  target_down: "a célpont elesett",
-  target_moved: "a célpont elmozdult, nem érte el",
-  path_blocked: "az út elzáródott",
-  early_arrival: "egy teljes rohanó szegmens előtt ért oda",
-  abandoned: "a rohamozó másik cselekedetet választott",
 };
 
 const OUTNUMBERED_VE_PENALTY = 5;
@@ -170,11 +156,9 @@ function meleeAttackCalc(data) {
     calc += ` (Túlerő: ${data.outnumbered} többlettámadó, VÉ −${data.outnumbered * OUTNUMBERED_VE_PENALTY})`;
   }
   if (data.charge) {
-    calc += ` (roham: TÉ +${CHARGE_TE_BONUS}, ${multiplierName(data.multiplier)} sebzés)`;
-  } else if (data.hold_off) {
-    calc += ` (feltartó támadás: ${multiplierName(data.multiplier)} sebzés)`;
+    calc += ` (roham: TÉ +${CHARGE_TE_BONUS}, ${multiplierName(data.multiplier ?? 1)} sebzés)`;
   } else if ((data.multiplier ?? 1) !== 1) {
-    calc += ` (${multiplierName(data.multiplier)} sebzés)`;
+    calc += ` (${multiplierName(data.multiplier ?? 1)} sebzés)`;
   }
   return calc;
 }
@@ -188,9 +172,6 @@ function rangedAttackCalc(data) {
     sum += ` + ${COVER_BONUS} (fedezék)`;
   }
   calc += ` (${sum} = ${data.ve})`;
-  if ((data.aim_bonus ?? 0) > 0) {
-    calc += ` (felkészülés: CÉ +${data.aim_bonus})`;
-  }
   for (const note of stanceNotes(data)) {
     calc += ` (${note})`;
   }
@@ -230,11 +211,8 @@ function attackBadges(data) {
   if (data.charge) {
     badges.push("roham");
   }
-  if (data.hold_off) {
-    badges.push("feltartó támadás");
-  }
-  if ((data.multiplier ?? 1) > 1 && (data.charge || data.hold_off)) {
-    badges.push(`${multiplierName(data.multiplier)} sebzés`);
+  if (data.charge && (data.multiplier ?? 1) > 1) {
+    badges.push(`${multiplierName(data.multiplier ?? 1)} sebzés`);
   }
   return badges;
 }
@@ -262,20 +240,7 @@ function turnCalc(data) {
 }
 
 function weaponDrawCalc(data, weapons) {
-  const name = weapons.get(data.weapon) ?? data.weapon;
-  return data.initiative_lost ? `${name} (kezdeményezést veszt)` : name;
-}
-
-function aimCalc(data, weapons) {
-  const name = weapons.get(data.weapon) ?? data.weapon;
-  if (!data.kept) {
-    return `${name}: ${AIM_LOST_REASONS[data.reason] ?? data.reason}`;
-  }
-  return `${name}: ${data.rounds}. kör, CÉ +${data.bonus}`;
-}
-
-function chargeBrokenCalc(data) {
-  return CHARGE_BROKEN_REASONS[data.reason] ?? data.reason;
+  return weapons.get(data.weapon) ?? data.weapon;
 }
 
 function initiativeDice(data, names) {
@@ -390,6 +355,40 @@ function attributeCheckCalc(data) {
   return `${data.roll} ${relation} ${data.limit} (${data.value} − 10)`;
 }
 
+function potionCalc(data) {
+  const tier = POTION_TIER_NAMES[data.tier] ?? data.tier;
+  const gains = [];
+  if (data.ep_gained > 0) {
+    gains.push(`+${data.ep_gained} Ép`);
+  }
+  if (data.fp_gained > 0) {
+    gains.push(`+${data.fp_gained} Fp`);
+  }
+  return `${tier}: ${gains.length > 0 ? gains.join(", ") : "hatás nélkül"}`;
+}
+
+function potionBadges(data) {
+  return (data.cured ?? []).length > 0 ? ["bénulás gyógyult"] : [];
+}
+
+function defendCalc(data) {
+  if (data.mode === "pinned") {
+    return "VÉ +25 (helyhez kötve)";
+  }
+  return "VÉ +40";
+}
+
+function defendResult(data) {
+  if (data.mode === "pinned") {
+    return "védekező harc helyhez kötve";
+  }
+  return "védekező harc";
+}
+
+function defendBadges(data) {
+  return data.mode === "pinned" ? ["helyhez kötve"] : [];
+}
+
 function describe(event, names, weapons) {
   const data = event.data ?? {};
   switch (event.type) {
@@ -421,21 +420,28 @@ function describe(event, names, weapons) {
         dice: "",
         calc: weaponDrawCalc(data, weapons),
         result: "fegyverrántás",
-        badges: data.initiative_lost ? ["kezdeményezést veszt"] : [],
+        badges: [],
       };
-    case "charge_broken":
+    case "action":
       return {
         dice: "",
-        calc: chargeBrokenCalc(data),
-        result: "roham megtört",
-        badges: ["megtört roham"],
+        calc: `${data.pass}. menet`,
+        result: "cselekszik",
+        badges: [],
       };
-    case "aim":
+    case "defend":
       return {
         dice: "",
-        calc: aimCalc(data, weapons),
-        result: data.kept ? "felkészülés" : "felkészülés elveszett",
-        badges: data.kept ? [] : ["elveszett felkészülés"],
+        calc: defendCalc(data),
+        result: defendResult(data),
+        badges: defendBadges(data),
+      };
+    case "silent_kill":
+      return {
+        dice: "",
+        calc: "",
+        result: "csendes leszúrás",
+        badges: [],
       };
     case "attack":
       return {
@@ -474,6 +480,13 @@ function describe(event, names, weapons) {
         result: data.success ? "sikerül" : "nem sikerül",
         badges: [],
       };
+    case "potion_drink":
+      return {
+        dice: "",
+        calc: potionCalc(data),
+        result: "gyógyital",
+        badges: potionBadges(data),
+      };
     case "combat_end":
       return { dice: "", calc: "", result: combatEndResult(data, names), badges: [] };
     default:
@@ -496,6 +509,9 @@ export function buildRows(response) {
   const fighters = response.fighters ?? [];
   const names = new Map(fighters.map((fighter) => [fighter.id, fighter.name]));
   const weapons = weaponNames(fighters);
+  const statuses = new Map(
+    fighters.map((fighter) => [fighter.id, statusBadges(fighter)]),
+  );
   const fpAfter = {};
   const epAfter = {};
   for (const fighter of fighters) {
@@ -508,12 +524,16 @@ export function buildRows(response) {
       fpAfter[event.target] = event.data.fp_after;
       epAfter[event.target] = event.data.ep_after;
     }
+    if (event.type === "potion_drink" && event.actor != null && event.data != null) {
+      fpAfter[event.actor] = event.data.fp_after;
+      epAfter[event.actor] = event.data.ep_after;
+    }
     const description = describe(event, names, weapons);
     const isRanged = event.type === "attack" && event.data?.kind === "ranged";
+    const actorStatuses = statuses.get(event.actor) ?? [];
     rows.push({
       index,
       round: event.round,
-      segment: event.segment,
       type: event.type,
       actor: event.actor ?? null,
       target: event.target ?? null,
@@ -522,7 +542,7 @@ export function buildRows(response) {
       result: description.result,
       fpAfter: { ...fpAfter },
       epAfter: { ...epAfter },
-      badges: description.badges,
+      badges: [...description.badges, ...actorStatuses],
       source: isRanged ? SOURCES.ranged_attack : SOURCES[event.type] ?? "",
       text: event.text ?? null,
       fpLoss: event.type === "damage" ? (event.data?.fp_loss ?? 0) : 0,

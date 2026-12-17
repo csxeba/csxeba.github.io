@@ -4,60 +4,101 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>M.A.G.U.S. taktikai harcszimulátor</title>
-<meta name="claude:search" content="A M.A.G.U.S.-alapú taktikai harcszimulátor visszajátszó oldala. 3/4-es pixelgrafikás arénában két harcos küzdelmét lehet lépésenként vagy folyamatosan visszajátszani, magyar harcnaplóval és Fp/Ép sávokkal.">
+<meta name="claude:search" content="A M.A.G.U.S.-alapú taktikai harcszimulátor visszajátszó oldala. Izometrikus 3D arénában két harcos küzdelmét lehet lépésenként vagy folyamatosan visszajátszani, magyar harcnaplóval és Fp/Ép sávokkal.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
-<body class="replay-page">
-<header class="replay-topbar">
-  <div class="replay-title">
-    <h1>M.A.G.U.S. taktikai harcszimulátor</h1>
-    <p class="replay-tagline">Harci visszajátszás: körről körre, szegmensről szegmensre</p>
+<body class="scene-page">
+<div id="title-screen" class="title-screen">
+  <div class="title-hero">
+    <img class="title-cover" src="assets/cover.jpg" alt="M.A.G.U.S. — Selra, Arvil és Kerreg harcra készen" width="1344" height="756">
+    <button id="enter-game" class="title-enter" type="button">Küldetés</button>
   </div>
-  <nav class="replay-nav" aria-label="Oldalak">
-    <a href="inspector.html">Napló-ellenőrző</a>
-  </nav>
-</header>
-<main id="app" class="replay-app">
-  <section class="replay-controls" aria-label="Vezérlők">
-    <button id="play-toggle" type="button" aria-pressed="false">Lejátszás</button>
-    <button id="step-back" type="button">Előző</button>
-    <button id="step-forward" type="button">Következő</button>
-    <label for="speed-select">Sebesség
-      <select id="speed-select">
-        <option value="0.5">0,5×</option>
-        <option value="1" selected>1×</option>
-        <option value="2">2×</option>
-        <option value="4">4×</option>
-      </select>
-    </label>
-    <form id="load-form" class="seed-group" novalidate>
-      <label for="scene-select">Jelenet</label>
-      <select id="scene-select"></select>
-      <label for="seed-input">Seed</label>
-      <input id="seed-input" type="number" min="0" step="1" value="1">
-      <button type="submit">Új harc</button>
-    </form>
-    <button id="download-log" type="button">Napló letöltése (JSON)</button>
-  </section>
-  <p id="status" class="replay-status" role="status">Pálya betöltése…</p>
-  <div class="replay-layout">
-    <section class="board-panel" aria-label="Harctér">
-      <canvas id="board" width="640" height="600" aria-label="Harctér"></canvas>
+</div>
+<div id="start-screen" class="start-screen" hidden>
+  <form id="start-form" class="start-card" novalidate>
+    <h1 id="start-heading">M.A.G.U.S. küldetés</h1>
+    <p id="start-tagline" class="start-tagline">Állítsd össze a csapatot és válassz felderítőt.</p>
+    <div class="start-fields">
+      <label id="mode-field" class="start-field" hidden>
+        <span>Mód</span>
+        <select id="mode-select"></select>
+      </label>
+      <label id="scene-field" class="start-field" hidden>
+        <span>Jelenet</span>
+        <select id="scene-select"></select>
+      </label>
+      <label class="start-field">
+        <span>Seed</span>
+        <input id="seed-input" type="number" min="0" step="1" value="1">
+      </label>
+      <label id="side-field" class="start-field" hidden>
+        <span>Oldal</span>
+        <select id="side-select"></select>
+      </label>
+    </div>
+    <div id="mission-setup" class="mission-setup"></div>
+    <button id="start-button" type="submit" hidden>Indítás</button>
+    <p id="start-status" class="start-status" role="status"></p>
+    <a class="inspector-link" href="inspector.html">Napló-ellenőrző</a>
+  </form>
+</div>
+<div id="scene-screen" class="scene-shell" hidden>
+  <canvas id="board" aria-label="Harctér"></canvas>
+  <canvas id="board-overlay" aria-hidden="true"></canvas>
+  <div class="camera-dock">
+    <div class="camera-controls" role="group" aria-label="Kamera forgatása">
+      <button id="rotate-left" class="camera-button" type="button" title="Forgatás balra" aria-label="Forgatás balra">⟲</button>
+      <button id="rotate-right" class="camera-button" type="button" title="Forgatás jobbra" aria-label="Forgatás jobbra">⟳</button>
+    </div>
+    <div id="zoom-gauge" class="zoom-gauge" role="meter" aria-label="Nagyítás" aria-orientation="vertical" aria-valuemin="50" aria-valuemax="300" aria-valuenow="100" aria-valuetext="100%" title="Nagyítás">
+      <div class="zoom-gauge-track">
+        <div id="zoom-gauge-fill" class="zoom-gauge-fill"></div>
+      </div>
+      <span id="zoom-gauge-value" class="zoom-gauge-value">100%</span>
+    </div>
+  </div>
+  <header class="scene-topbar">
+    <h1 id="round-label" class="round-label">1. kör</h1>
+    <p id="status" class="scene-status" role="status">Pálya betöltése…</p>
+    <p id="mission-money" class="mission-money" hidden></p>
+    <button id="mission-inventory" class="mission-inventory-toggle" type="button" hidden>Felszerelés</button>
+    <button id="mission-abort" class="mission-abort" type="button" hidden>Küldetés feladása</button>
+    <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Vissza az indítóképernyőre">☰</button>
+  </header>
+  <div class="scene-bottom">
+    <section id="portraits" class="portraits" aria-label="Saját oldal"></section>
+    <div class="ability-panel">
+      <div id="action-banner" class="action-banner" role="status" hidden></div>
+      <div id="ability-bar" class="ability-bar" aria-label="Képességek" hidden></div>
+    </div>
+    <section id="replay-controls" class="replay-controls" aria-label="Lejátszás">
+      <button id="play-toggle" type="button" aria-pressed="false">Lejátszás</button>
+      <button id="step-back" type="button">Előző</button>
+      <button id="step-forward" type="button">Következő</button>
+      <label class="speed-field" for="speed-select">Sebesség
+        <select id="speed-select">
+          <option value="0.5">0,5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+        </select>
+      </label>
     </section>
-    <aside class="hud-panel" aria-label="Harcállapot">
-      <section id="fighters" class="hud-fighters" aria-label="Harcosok"></section>
-      <section class="round-card" aria-label="Kör és szegmensek">
-        <h2 id="round-label" class="round-label">1. kör</h2>
-        <ol id="segment-strip" class="segment-strip" aria-label="Szegmensek"></ol>
-      </section>
-      <section class="log-card" aria-label="Harcnapló">
-        <h2>Harcnapló</h2>
-        <ol id="log-list" class="log-list" aria-live="polite"></ol>
-      </section>
-    </aside>
   </div>
-</main>
+  <section id="log-card" class="log-card" aria-label="Harcnapló">
+    <button id="log-toggle" class="log-toggle" type="button" aria-expanded="false">Napló ▾</button>
+    <ol id="log-list" class="log-list" aria-live="polite"></ol>
+  </section>
+</div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/addons/"
+  }
+}
+</script>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

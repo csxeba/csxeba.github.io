@@ -1,0 +1,303 @@
+export const MODE_NAMES = {
+  walk: "Séta",
+  sprint: "Rohanás",
+};
+
+export const MOVE_MODES = new Set(["walk", "sprint"]);
+const DEFAULT_MODE = "walk";
+const ACTIONS_PER_ROUND = 2;
+const DEFENDING_DRAW_REASON = "Védekező harcban nem ránthat fegyvert.";
+const TURN_DIRECTIONS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
+
+export function directionBetween(from, to) {
+  if (
+    !Array.isArray(from) ||
+    !Array.isArray(to) ||
+    from.length !== 2 ||
+    to.length !== 2 ||
+    !from.every(Number.isFinite) ||
+    !to.every(Number.isFinite)
+  ) {
+    return null;
+  }
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  if (dx === 0 && dy === 0) {
+    return null;
+  }
+  const angle = ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360;
+  return TURN_DIRECTIONS[Math.floor((angle + 22.5) / 45) % TURN_DIRECTIONS.length];
+}
+
+export function roundActionsLabel(round, actionsLeft) {
+  const value = Number.isInteger(round) ? round : 1;
+  if (!Number.isInteger(actionsLeft)) {
+    return `${value}. kör`;
+  }
+  return `${value}. kör · ${actionsLeft}/${ACTIONS_PER_ROUND} cselekedet`;
+}
+
+export function requestBanner(request) {
+  if (request === null || request === undefined) {
+    return null;
+  }
+  const actionsLeft = Number.isInteger(request.actions_left)
+    ? request.actions_left
+    : request.options?.actions_left;
+  return roundActionsLabel(request.round, actionsLeft);
+}
+
+function sameCell(left, right) {
+  return left[0] === right[0] && left[1] === right[1];
+}
+
+function findEntry(reach, mode, cell) {
+  if (!MOVE_MODES.has(mode)) {
+    return null;
+  }
+  const entries = reach?.moves?.[mode];
+  if (!Array.isArray(entries) || !Array.isArray(cell) || cell.length !== 2) {
+    return null;
+  }
+  return entries.find((entry) => Array.isArray(entry?.to) && sameCell(entry.to, cell)) ?? null;
+}
+
+function findOption(list, targetId, slot) {
+  return (
+    (list ?? []).find(
+      (option) => option.target === targetId && (slot === undefined || option.slot === slot),
+    ) ?? null
+  );
+}
+
+function anyLegal(list) {
+  return list.some((option) => option.legal === true);
+}
+
+function firstReason(list) {
+  return list.find((option) => !option.legal && option.reason !== null)?.reason ?? null;
+}
+
+function slotKind(weapons, activeSlot) {
+  return (weapons ?? []).find((weapon) => weapon.slot === activeSlot)?.kind ?? "melee";
+}
+
+function attackOptions(options, activeSlot, weapons) {
+  const active = (weapons ?? []).find((weapon) => weapon.slot === activeSlot);
+  if (active === undefined) {
+    return [...(options.melee ?? []), ...(options.ranged ?? [])];
+  }
+  if (active.kind === "melee") {
+    return options.melee ?? [];
+  }
+  return (options.ranged ?? []).filter((option) => option.slot === activeSlot);
+}
+
+function withNote(intent, option) {
+  if (option === null || option.note === null || option.note === undefined) {
+    return { intent };
+  }
+  return { intent, note: option.note };
+}
+
+export function previewText(reach, mode, cell) {
+  const entry = findEntry(reach, mode, cell);
+  const name = MODE_NAMES[mode];
+  if (entry === null || name === undefined) {
+    return null;
+  }
+  const steps = Array.isArray(entry.path) ? entry.path.length : 0;
+  return `${name}: ${steps} mező`;
+}
+
+export function previewPath(reach, mode, cell) {
+  return findEntry(reach, mode, cell)?.path ?? null;
+}
+
+export function reachableCells(reach, mode) {
+  if (!MOVE_MODES.has(mode)) {
+    return [];
+  }
+  const entries = reach?.moves?.[mode];
+  if (!Array.isArray(entries)) {
+    return [];
+  }
+  const cells = [];
+  for (const entry of entries) {
+    const to = entry?.to;
+    if (
+      !Array.isArray(to) ||
+      to.length !== 2 ||
+      !Number.isInteger(to[0]) ||
+      !Number.isInteger(to[1])
+    ) {
+      continue;
+    }
+    cells.push([to[0], to[1]]);
+  }
+  return cells;
+}
+
+export function intentForGround(reach, mode, cell) {
+  const entry = findEntry(reach, mode, cell);
+  if (entry === null || !MOVE_MODES.has(mode)) {
+    return null;
+  }
+  return { kind: "move", dest: [cell[0], cell[1]], mode };
+}
+
+export function defaultActiveSlot(request) {
+  const value = request?.in_hand;
+  return Number.isInteger(value) ? value : null;
+}
+
+function potionEntry(options, hasPotions) {
+  if (!hasPotions) {
+    return null;
+  }
+  const tiers = (options.drink ?? []).map((option) => ({
+    tier: option.tier,
+    count: option.count,
+    legal: option.legal,
+    reason: option.reason,
+  }));
+  const enabled = tiers.some((option) => option.legal === true);
+  return { id: "potion", enabled, reason: enabled ? null : firstReason(tiers), tiers };
+}
+
+export function abilityBar(
+  options,
+  activeSlot,
+  moveMode,
+  weapons,
+  hasPotions = false,
+  canExitCombat = false,
+) {
+  const source = options ?? {};
+  const move = source.move ?? { legal: false, reason: null };
+  const charge = source.charge ?? [];
+  const defend = source.defend ?? { legal: false, reason: null, retreats: [] };
+  const defendRetreats = Array.isArray(defend.retreats)
+    ? defend.retreats
+        .filter(
+          (cell) =>
+            Array.isArray(cell) &&
+            cell.length === 2 &&
+            Number.isInteger(cell[0]) &&
+            Number.isInteger(cell[1]),
+        )
+        .map((cell) => [cell[0], cell[1]])
+    : [];
+  const defending = source.defending ?? null;
+  const attacks = attackOptions(source, activeSlot, weapons);
+  const mode = MOVE_MODES.has(moveMode) ? moveMode : DEFAULT_MODE;
+  const selectable = weapons ?? [];
+  const attackEnabled = anyLegal(attacks);
+  const chargeEnabled = anyLegal(charge);
+  const activeCost = (weapons ?? []).find((weapon) => weapon.slot === activeSlot)?.action_cost;
+  const bar = [
+    {
+      id: "move",
+      enabled: move.legal === true,
+      reason: move.legal === true ? null : (move.reason ?? null),
+      mode,
+    },
+    {
+      id: "attack",
+      enabled: attackEnabled,
+      reason: attackEnabled ? null : firstReason(attacks),
+      action_cost: Number.isInteger(activeCost) ? activeCost : 1,
+    },
+    {
+      id: "charge",
+      enabled: chargeEnabled,
+      reason: chargeEnabled ? null : firstReason(charge),
+    },
+    {
+      id: "defend",
+      enabled: defend.legal === true,
+      reason: defend.legal === true ? null : (defend.reason ?? null),
+      retreats: defendRetreats,
+    },
+    {
+      id: "weapon",
+      enabled: selectable.length > 0 && defending === null,
+      reason: defending === null ? null : DEFENDING_DRAW_REASON,
+      active: activeSlot,
+      slots: selectable,
+    },
+  ];
+  const potion = potionEntry(source, hasPotions);
+  if (potion !== null) {
+    bar.push(potion);
+  }
+  bar.push({ id: "pass", enabled: true, reason: null });
+  if (canExitCombat) {
+    bar.push({ id: "exit_combat", enabled: true, reason: null });
+  }
+  return bar;
+}
+
+export function drinkIntent(tier) {
+  return { kind: "drink", tier };
+}
+
+export function defendIntent(retreat = null) {
+  return { kind: "defend", retreat };
+}
+
+export function passIntent() {
+  return { kind: "pass" };
+}
+
+export function drawIntent(slot) {
+  return { kind: "draw", slot };
+}
+
+export function turnIntent(direction) {
+  return { kind: "turn", direction };
+}
+
+export function intentForDoor(options, cell) {
+  const option = (options?.doors ?? []).find((candidate) =>
+    (candidate.cells ?? []).some((entry) => entry[0] === cell[0] && entry[1] === cell[1]),
+  );
+  if (option === undefined) {
+    return null;
+  }
+  if (option.legal === true) {
+    return { intent: { kind: "open_door", door: option.door } };
+  }
+  return { reason: option.reason ?? null };
+}
+
+export function intentForEnemy(options, reach, ability, activeSlot, weapons, targetId) {
+  if (ability === "attack") {
+    if (slotKind(weapons, activeSlot) === "melee") {
+      const option = findOption(options?.melee, targetId);
+      if (option !== null && option.legal === true) {
+        return withNote({ kind: "melee", target: targetId }, option);
+      }
+      return { reason: option?.reason ?? null };
+    }
+    const option = findOption(options?.ranged, targetId, activeSlot);
+    if (option !== null && option.legal === true) {
+      return withNote({ kind: "ranged", target: targetId, slot: activeSlot }, option);
+    }
+    return { reason: option?.reason ?? null };
+  }
+  if (ability === "charge") {
+    const option = findOption(options?.charge, targetId);
+    if (option !== null && option.legal === true) {
+      return withNote({ kind: "charge", target: targetId }, option);
+    }
+    if (option === null) {
+      const entry = (reach?.charges ?? []).find((candidate) => candidate.target === targetId);
+      if (entry !== undefined) {
+        return { intent: { kind: "charge", target: targetId } };
+      }
+    }
+    return { reason: option?.reason ?? null };
+  }
+  return { reason: null };
+}

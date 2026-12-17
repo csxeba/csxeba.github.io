@@ -1,0 +1,121 @@
+export const DIALOGUE_LAYER_CLASS = "dialogue-layer";
+export const DIALOGUE_BUBBLE_CLASS = "dialogue-bubble";
+export const DIALOGUE_BAR_CLASS = "dialogue-choice-bar";
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) {
+    node.className = className;
+  }
+  if (text !== undefined) {
+    node.textContent = text;
+  }
+  return node;
+}
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+export function dialogueView(dialogue, context = {}) {
+  const isHeroSpeaker = context.isHeroSpeaker === true;
+  return {
+    speakerName: typeof dialogue?.speaker === "string" ? dialogue.speaker : "",
+    heroName: typeof context.heroName === "string" ? context.heroName : "",
+    text: typeof dialogue?.text === "string" ? dialogue.text : "",
+    isHeroSpeaker,
+    showBubble: !isHeroSpeaker,
+    showTextInBar: isHeroSpeaker,
+    choices: (Array.isArray(dialogue?.choices) ? dialogue.choices : [])
+      .filter((choice) => choice !== null && choice !== undefined)
+      .map((choice) => ({
+        id: choice.id,
+        label: typeof choice.label === "string" ? choice.label : "",
+      })),
+  };
+}
+
+export function createDialoguePanel(dialogue, context, onChoose) {
+  const view = dialogueView(dialogue, context);
+  const layer = element("div", DIALOGUE_LAYER_CLASS);
+  const bubble = view.showBubble ? element("section", DIALOGUE_BUBBLE_CLASS) : null;
+  if (bubble !== null) {
+    bubble.setAttribute("role", "status");
+    bubble.append(element("h2", "dialogue-bubble-speaker", view.speakerName));
+    bubble.append(element("p", "dialogue-bubble-text", view.text));
+    layer.append(bubble);
+  }
+  const bar = element("section", DIALOGUE_BAR_CLASS);
+  bar.setAttribute("role", "region");
+  bar.setAttribute("aria-label", "Párbeszéd válaszlehetőségek");
+  bar.append(element("span", "dialogue-hero", view.heroName));
+  if (view.showTextInBar) {
+    bar.append(element("p", "dialogue-hero-line", view.text));
+  }
+  const choices = element("div", "dialogue-choices");
+  for (const choice of view.choices) {
+    const button = element("button", "dialogue-choice", choice.label);
+    button.type = "button";
+    button.addEventListener("click", () => onChoose(choice.id));
+    choices.append(button);
+  }
+  bar.append(choices);
+  layer.append(bar);
+
+  let measured = null;
+  let lastLeft = null;
+  let lastTop = null;
+  let lastTail = null;
+
+  function measurements() {
+    if (measured === null) {
+      measured = {
+        width: bubble.offsetWidth || 320,
+        height: bubble.offsetHeight || 120,
+        barHeight: bar.offsetHeight || 96,
+      };
+    }
+    return measured;
+  }
+
+  function setAnchor(point) {
+    if (bubble === null) {
+      return;
+    }
+    const windowRef =
+      layer.ownerDocument?.defaultView ?? (typeof window === "undefined" ? null : window);
+    const viewWidth = windowRef?.innerWidth ?? 1024;
+    const viewHeight = windowRef?.innerHeight ?? 768;
+    const { width, height, barHeight } = measurements();
+    const margin = 12;
+    const anchorX = Number.isFinite(point?.x) ? point.x : viewWidth / 2;
+    const anchorY = Number.isFinite(point?.y) ? point.y - 14 : viewHeight * 0.3;
+    const anchored = Number.isFinite(point?.x) && Number.isFinite(point?.y);
+    bubble.classList.toggle("is-unanchored", !anchored);
+    const minLeft = margin + width / 2;
+    const maxLeft = viewWidth - margin - width / 2;
+    const minTop = margin + height;
+    const maxTop = viewHeight - barHeight - margin;
+    const left = minLeft > maxLeft ? viewWidth / 2 : clamp(anchorX, minLeft, maxLeft);
+    const top =
+      minTop > maxTop ? Math.max(margin, maxTop) : clamp(anchorY, minTop, maxTop);
+    const roundedLeft = Math.round(left);
+    const roundedTop = Math.round(top);
+    if (roundedLeft !== lastLeft) {
+      bubble.style.left = `${roundedLeft}px`;
+      lastLeft = roundedLeft;
+    }
+    if (roundedTop !== lastTop) {
+      bubble.style.top = `${roundedTop}px`;
+      lastTop = roundedTop;
+    }
+    const maxTail = Math.max(14, Math.round(width - 14));
+    const tail = Math.round(clamp(width / 2 + (anchorX - left), 14, maxTail));
+    if (tail !== lastTail) {
+      bubble.style.setProperty("--dialogue-tail-x", `${tail}px`);
+      lastTail = tail;
+    }
+  }
+
+  return { element: layer, bubble, bar, setAnchor };
+}

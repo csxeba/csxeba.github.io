@@ -143,6 +143,10 @@ async function fetchFromApi(scene, seed) {
   return response.json();
 }
 
+export async function isStaticMode() {
+  return (await staticIndex()) !== null;
+}
+
 export async function availableScenes() {
   const index = await staticIndex();
   if (index === null) {

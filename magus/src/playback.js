@@ -1,3 +1,5 @@
+import { isDowningEvent } from "./anim-model.js";
+
 function initialAmmo(fighter) {
   const ammo = {};
   for (const weapon of fighter.weapons ?? []) {
@@ -6,6 +8,10 @@ function initialAmmo(fighter) {
     }
   }
   return ammo;
+}
+
+function disabledParts(fighter, kind) {
+  return fighter.disabled.filter((entry) => entry.kind === kind).map((entry) => entry.part);
 }
 
 function copyPosition(position) {
@@ -24,7 +30,7 @@ function copyMotion(motion) {
 }
 
 export function createPlayback(response) {
-  const events = response.events;
+  const events = [...response.events];
   const specs = new Map();
   for (const fighter of response.fighters) {
     specs.set(
@@ -33,6 +39,7 @@ export function createPlayback(response) {
     );
   }
   let index = -1;
+  let pass = 1;
   let fighters = {};
   let log = [];
 
@@ -40,22 +47,26 @@ export function createPlayback(response) {
     fighters = {};
     for (const fighter of response.fighters) {
       fighters[fighter.id] = {
-        fp: fighter.max_fp,
-        ep: fighter.max_ep,
+        fp: fighter.fp,
+        ep: fighter.ep,
         maxFp: fighter.max_fp,
         maxEp: fighter.max_ep,
-        conscious: true,
-        alive: true,
-        disabled: [],
-        paralysed: [],
+        disabled: disabledParts(fighter, "severed"),
+        paralysed: disabledParts(fighter, "paralysed"),
+        conscious: fighter.conscious ?? true,
+        alive: fighter.alive ?? true,
+        posture: fighter.posture ?? "standing",
         pos: copyPosition(fighter.position),
         facing: fighter.facing ?? null,
         inHand: fighter.in_hand ?? null,
+        defending: null,
         ammo: initialAmmo(fighter),
+        potions: { ...(fighter.potions ?? {}) },
         motion: null,
       };
     }
     log = [];
+    pass = 1;
     index = -1;
   }
 
@@ -66,22 +77,52 @@ export function createPlayback(response) {
   }
 
   function consumeAmmo(event) {
+    if (event.data.kind !== "ranged") {
+      return;
+    }
     const attacker = event.actor === null || event.actor === undefined ? undefined : fighters[event.actor];
     if (attacker === undefined || attacker.inHand === null) {
       return;
     }
     const weapon = specs.get(event.actor)?.get(attacker.inHand);
-    if (weapon?.kind === "thrown" && event.data.kind === "ranged") {
-      const remaining = attacker.ammo[weapon.id];
-      if (typeof remaining === "number") {
-        attacker.ammo[weapon.id] = Math.max(0, remaining - 1);
-      }
+    if (weapon === undefined) {
+      return;
+    }
+    const remaining = attacker.ammo[weapon.id];
+    if (typeof remaining !== "number") {
+      return;
+    }
+    const next = Math.max(0, remaining - 1);
+    attacker.ammo[weapon.id] = next;
+    if (next === 0) {
+      attacker.inHand = null;
     }
   }
 
   function apply(event) {
     clearMotions();
-    if (event.type === "move") {
+    if (event.type === "round_start") {
+      pass = 1;
+    } else if (event.type === "action") {
+      pass = event.data.pass;
+      const actor = fighters[event.actor];
+      if (actor !== undefined && pass === 1) {
+        actor.defending = null;
+      }
+    } else if (event.type === "defend") {
+      const defender = fighters[event.actor];
+      if (defender !== undefined) {
+        defender.defending = event.data.mode;
+      }
+    } else if (event.type === "silent_kill") {
+      const target =
+        event.target === null || event.target === undefined ? undefined : fighters[event.target];
+      if (target !== undefined) {
+        target.alive = false;
+        target.conscious = false;
+        target.posture = "lying";
+      }
+    } else if (event.type === "move") {
       const mover = fighters[event.actor];
       if (mover !== undefined) {
         mover.pos = copyPosition(event.data.to);
@@ -112,6 +153,15 @@ export function createPlayback(response) {
         target.fp = event.data.fp_after;
         target.ep = event.data.ep_after;
       }
+    } else if (event.type === "potion_drink") {
+      const drinker = fighters[event.actor];
+      if (drinker !== undefined) {
+        drinker.ep = event.data.ep_after;
+        drinker.fp = event.data.fp_after;
+        const cured = Array.isArray(event.data.cured) ? event.data.cured : [];
+        drinker.paralysed = drinker.paralysed.filter((part) => !cured.includes(part));
+        drinker.potions[event.data.tier] = event.data.remaining;
+      }
     } else if (event.type === "state_change") {
       const id = event.actor ?? event.target;
       const target = id === null || id === undefined ? undefined : fighters[id];
@@ -120,7 +170,7 @@ export function createPlayback(response) {
         if (state === "dead") {
           target.alive = false;
           target.conscious = false;
-        } else if (state === "unconscious") {
+        } else if (isDowningEvent(event)) {
           target.conscious = false;
         }
         if (
@@ -151,20 +201,6 @@ export function createPlayback(response) {
     index = bounded;
   }
 
-  function upcomingAttacks(round) {
-    const upcoming = [];
-    for (let position = index + 1; position < events.length; position += 1) {
-      const event = events[position];
-      if (event.round !== round) {
-        break;
-      }
-      if (event.type === "attack") {
-        upcoming.push({ segment: event.segment, actor: event.actor });
-      }
-    }
-    return upcoming;
-  }
-
   function state() {
     const current = index >= 0 ? events[index] : events[0];
     const round = current === undefined ? 1 : current.round;
@@ -176,17 +212,19 @@ export function createPlayback(response) {
         paralysed: [...fighter.paralysed],
         pos: copyPosition(fighter.pos),
         ammo: { ...fighter.ammo },
+        potions: { ...fighter.potions },
         motion: copyMotion(fighter.motion),
       };
     }
     return {
       index,
       round,
-      segment: current === undefined ? 0 : current.segment,
+      pass,
       fighters: snapshot,
       log: [...log],
       lastEvent: index >= 0 ? events[index] : null,
-      upcoming: upcomingAttacks(round),
+      previousEvent: index > 0 ? events[index - 1] : null,
+      nextEvent: index >= 0 && index < events.length - 1 ? events[index + 1] : null,
     };
   }
 
@@ -211,7 +249,11 @@ export function createPlayback(response) {
     return index >= events.length - 1;
   }
 
+  function append(newEvents) {
+    events.push(...newEvents);
+  }
+
   reset();
 
-  return { state, step, stepBack, seek, done };
+  return { state, step, stepBack, seek, done, append };
 }

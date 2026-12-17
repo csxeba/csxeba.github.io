@@ -4,10 +4,25 @@
   "title": "FightResponse",
   "type": "object",
   "additionalProperties": false,
-  "required": ["protocolVersion", "seed", "scene", "fighters", "events", "outcome"],
+  "required": [
+    "protocolVersion",
+    "mode",
+    "seed",
+    "scene",
+    "fighters",
+    "events",
+    "decisions",
+    "outcome"
+  ],
   "properties": {
     "protocolVersion": {
-      "const": "0.4.0"
+      "const": "0.10.0"
+    },
+    "mode": {
+      "enum": [
+        "auto",
+        "interactive"
+      ]
     },
     "seed": {
       "type": "integer"
@@ -27,15 +42,251 @@
         "$ref": "#/$defs/event"
       }
     },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/decision"
+      }
+    },
     "outcome": {
       "$ref": "#/$defs/outcome"
     }
   },
   "$defs": {
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actor",
+        "round",
+        "pass",
+        "intent"
+      ],
+      "properties": {
+        "actor": {
+          "type": "string"
+        },
+        "round": {
+          "type": "integer"
+        },
+        "pass": {
+          "type": "integer"
+        },
+        "intent": {
+          "$ref": "#/$defs/intent"
+        }
+      }
+    },
+    "intent": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/move_intent"
+        },
+        {
+          "$ref": "#/$defs/melee_intent"
+        },
+        {
+          "$ref": "#/$defs/ranged_intent"
+        },
+        {
+          "$ref": "#/$defs/charge_intent"
+        },
+        {
+          "$ref": "#/$defs/drink_intent"
+        },
+        {
+          "$ref": "#/$defs/defend_intent"
+        },
+        {
+          "$ref": "#/$defs/draw_intent"
+        },
+        {
+          "$ref": "#/$defs/turn_intent"
+        },
+        {
+          "$ref": "#/$defs/pass_intent"
+        },
+        {
+          "$ref": "#/$defs/open_door_intent"
+        },
+        {
+          "$ref": "#/$defs/exit_combat_intent"
+        }
+      ]
+    },
+    "move_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "dest",
+        "mode"
+      ],
+      "properties": {
+        "kind": {
+          "const": "move"
+        },
+        "dest": {
+          "$ref": "#/$defs/position"
+        },
+        "mode": {
+          "enum": [
+            "walk",
+            "sprint"
+          ]
+        }
+      }
+    },
+    "charge_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "target"
+      ],
+      "properties": {
+        "kind": {
+          "const": "charge"
+        },
+        "target": {
+          "type": "string"
+        }
+      }
+    },
+    "melee_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "target"
+      ],
+      "properties": {
+        "kind": {
+          "const": "melee"
+        },
+        "target": {
+          "type": "string"
+        }
+      }
+    },
+    "ranged_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "target",
+        "slot"
+      ],
+      "properties": {
+        "kind": {
+          "const": "ranged"
+        },
+        "target": {
+          "type": "string"
+        },
+        "slot": {
+          "type": "integer"
+        }
+      }
+    },
+    "drink_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "tier"
+      ],
+      "properties": {
+        "kind": {
+          "const": "drink"
+        },
+        "tier": {
+          "enum": [
+            "tiny",
+            "small",
+            "normal"
+          ]
+        }
+      }
+    },
+    "defend_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "retreat"
+      ],
+      "properties": {
+        "kind": {
+          "const": "defend"
+        },
+        "retreat": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/position"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "draw_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "slot"
+      ],
+      "properties": {
+        "kind": {
+          "const": "draw"
+        },
+        "slot": {
+          "type": "integer"
+        }
+      }
+    },
+    "turn_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "direction"
+      ],
+      "properties": {
+        "kind": {
+          "const": "turn"
+        },
+        "direction": {
+          "$ref": "#/$defs/direction"
+        }
+      }
+    },
+    "pass_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "const": "pass"
+        }
+      }
+    },
     "scene": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name", "width", "height", "rows"],
+      "required": [
+        "id",
+        "name",
+        "width",
+        "height",
+        "rows",
+        "objects"
+      ],
       "properties": {
         "id": {
           "type": "string"
@@ -56,6 +307,62 @@
           "items": {
             "type": "string"
           }
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scene_object"
+          }
+        }
+      }
+    },
+    "scene_object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "pos",
+        "prop"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "pos": {
+          "$ref": "#/$defs/position"
+        },
+        "prop": {
+          "type": "string"
+        }
+      }
+    },
+    "disabled_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "part",
+        "kind"
+      ],
+      "properties": {
+        "part": {
+          "enum": [
+            "head",
+            "torso",
+            "weapon_arm",
+            "off_arm",
+            "left_leg",
+            "right_leg"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "paralysed",
+            "severed"
+          ]
         }
       }
     },
@@ -74,12 +381,49 @@
       "maxItems": 2
     },
     "direction": {
-      "enum": ["n", "ne", "e", "se", "s", "sw", "w", "nw"]
+      "enum": [
+        "n",
+        "ne",
+        "e",
+        "se",
+        "s",
+        "sw",
+        "w",
+        "nw"
+      ]
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "start_ms",
+        "ms_per_cell"
+      ],
+      "properties": {
+        "path": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/position"
+          }
+        },
+        "start_ms": {
+          "type": "integer"
+        },
+        "ms_per_cell": {
+          "type": "number"
+        }
+      }
     },
     "weapon_entry": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name", "kind", "count"],
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "count"
+      ],
       "properties": {
         "id": {
           "type": "string"
@@ -88,10 +432,30 @@
           "type": "string"
         },
         "kind": {
-          "enum": ["melee", "ranged", "thrown"]
+          "enum": [
+            "melee",
+            "ranged",
+            "thrown"
+          ]
         },
         "count": {
-          "type": ["integer", "null"]
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "appearance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model"
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },
@@ -104,9 +468,14 @@
         "side",
         "max_fp",
         "max_ep",
+        "fp",
+        "ep",
+        "disabled",
+        "race",
         "weapons",
         "in_hand",
         "armor",
+        "appearance",
         "position",
         "facing"
       ],
@@ -126,6 +495,25 @@
         "max_ep": {
           "type": "integer"
         },
+        "fp": {
+          "type": "integer"
+        },
+        "ep": {
+          "type": "integer"
+        },
+        "disabled": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/disabled_entry"
+          }
+        },
+        "race": {
+          "enum": [
+            "ember",
+            "felelf",
+            "eloholt"
+          ]
+        },
         "weapons": {
           "type": "array",
           "items": {
@@ -133,29 +521,100 @@
           }
         },
         "in_hand": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "armor": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "appearance": {
+          "$ref": "#/$defs/appearance"
+        },
+        "potions": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "tiny",
+              "small",
+              "normal"
+            ]
+          },
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "status_effects": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "kabult",
+              "gyomorrontas",
+              "spicces",
+              "enyhe_mereg"
+            ]
+          }
         },
         "position": {
           "$ref": "#/$defs/position"
         },
         "facing": {
           "$ref": "#/$defs/direction"
+        },
+        "plan": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/plan"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "posture": {
+          "enum": [
+            "standing",
+            "sitting",
+            "lying"
+          ]
+        },
+        "conscious": {
+          "type": "boolean"
+        },
+        "alive": {
+          "type": "boolean"
         }
       }
     },
     "outcome": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "winner", "rounds"],
+      "required": [
+        "kind",
+        "winner",
+        "rounds"
+      ],
       "properties": {
         "kind": {
-          "enum": ["win", "draw", "timeout"]
+          "enum": [
+            "win",
+            "draw",
+            "timeout",
+            "exited",
+            "surrender"
+          ]
         },
         "winner": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "rounds": {
           "type": "integer"
@@ -165,49 +624,70 @@
     "event": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["round", "segment", "type", "actor", "target", "data", "text"],
+      "required": [
+        "round",
+        "type",
+        "actor",
+        "target",
+        "data",
+        "text"
+      ],
       "properties": {
         "round": {
-          "type": "integer"
-        },
-        "segment": {
           "type": "integer"
         },
         "type": {
           "enum": [
             "round_start",
+            "surprise",
             "initiative",
             "move",
             "turn",
             "weapon_draw",
-            "charge_broken",
-            "aim",
+            "action",
+            "defend",
+            "silent_kill",
             "attack",
             "hit_location",
             "damage",
             "armor_wear",
             "attribute_check",
             "state_change",
-            "combat_end"
+            "potion_drink",
+            "combat_end",
+            "door_open",
+            "explore_blocked",
+            "interact"
           ]
         },
         "actor": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "target": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "data": {
           "type": "object"
         },
         "text": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "allOf": [
         {
           "if": {
-            "required": ["type"],
+            "required": [
+              "type"
+            ],
             "properties": {
               "type": {
                 "const": "round_start"
@@ -224,7 +704,28 @@
         },
         {
           "if": {
-            "required": ["type"],
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "surprise"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/surprise_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
             "properties": {
               "type": {
                 "const": "initiative"
@@ -241,7 +742,9 @@
         },
         {
           "if": {
-            "required": ["type"],
+            "required": [
+              "type"
+            ],
             "properties": {
               "type": {
                 "const": "move"
@@ -258,7 +761,9 @@
         },
         {
           "if": {
-            "required": ["type"],
+            "required": [
+              "type"
+            ],
             "properties": {
               "type": {
                 "const": "turn"
@@ -275,7 +780,9 @@
         },
         {
           "if": {
-            "required": ["type"],
+            "required": [
+              "type"
+            ],
             "properties": {
               "type": {
                 "const": "weapon_draw"
@@ -292,41 +799,66 @@
         },
         {
           "if": {
-            "required": ["type"],
+            "required": [
+              "type"
+            ],
             "properties": {
               "type": {
-                "const": "charge_broken"
+                "const": "action"
               }
             }
           },
           "then": {
             "properties": {
               "data": {
-                "$ref": "#/$defs/charge_broken_data"
+                "$ref": "#/$defs/action_data"
               }
             }
           }
         },
         {
           "if": {
-            "required": ["type"],
+            "required": [
+              "type"
+            ],
             "properties": {
               "type": {
-                "const": "aim"
+                "const": "defend"
               }
             }
           },
           "then": {
             "properties": {
               "data": {
-                "$ref": "#/$defs/aim_data"
+                "$ref": "#/$defs/defend_data"
               }
             }
           }
         },
         {
           "if": {
-            "required": ["type"],
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "silent_kill"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/silent_kill_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
             "properties": {
               "type": {
                 "const": "attack"
@@ -343,7 +875,9 @@
         },
         {
           "if": {
-            "required": ["type"],
+            "required": [
+              "type"
+            ],
             "properties": {
               "type": {
                 "const": "hit_location"
@@ -360,7 +894,9 @@
         },
         {
           "if": {
-            "required": ["type"],
+            "required": [
+              "type"
+            ],
             "properties": {
               "type": {
                 "const": "damage"
@@ -377,7 +913,9 @@
         },
         {
           "if": {
-            "required": ["type"],
+            "required": [
+              "type"
+            ],
             "properties": {
               "type": {
                 "const": "armor_wear"
@@ -394,7 +932,9 @@
         },
         {
           "if": {
-            "required": ["type"],
+            "required": [
+              "type"
+            ],
             "properties": {
               "type": {
                 "const": "attribute_check"
@@ -411,7 +951,9 @@
         },
         {
           "if": {
-            "required": ["type"],
+            "required": [
+              "type"
+            ],
             "properties": {
               "type": {
                 "const": "state_change"
@@ -428,7 +970,28 @@
         },
         {
           "if": {
-            "required": ["type"],
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "potion_drink"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/potion_drink_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
             "properties": {
               "type": {
                 "const": "combat_end"
@@ -442,6 +1005,63 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "door_open"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/door_open_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "explore_blocked"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/explore_blocked_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "interact"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/interact_data"
+              }
+            }
+          }
         }
       ]
     },
@@ -449,10 +1069,29 @@
       "type": "object",
       "maxProperties": 0
     },
+    "surprise_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "side",
+        "te"
+      ],
+      "properties": {
+        "side": {
+          "type": "string"
+        },
+        "te": {
+          "type": "integer"
+        }
+      }
+    },
     "initiative_data": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["rolls", "groups"],
+      "required": [
+        "rolls",
+        "groups"
+      ],
       "properties": {
         "rolls": {
           "type": "object",
@@ -474,7 +1113,13 @@
     "initiative_roll": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["roll", "ke", "total", "forced_last", "stance"],
+      "required": [
+        "roll",
+        "ke",
+        "total",
+        "forced_last",
+        "stance"
+      ],
       "properties": {
         "roll": {
           "type": "integer"
@@ -494,7 +1139,11 @@
       }
     },
     "stance": {
-      "enum": ["standing", "pinned", "prone"]
+      "enum": [
+        "standing",
+        "pinned",
+        "prone"
+      ]
     },
     "attack_data": {
       "oneOf": [
@@ -524,8 +1173,7 @@
         "angle",
         "lost_modifiers",
         "outnumbered",
-        "charge",
-        "hold_off"
+        "charge"
       ],
       "properties": {
         "roll": {
@@ -546,7 +1194,11 @@
           "$ref": "#/$defs/attack_result"
         },
         "auto": {
-          "enum": ["00", "01", null]
+          "enum": [
+            "00",
+            "01",
+            null
+          ]
         },
         "simultaneous": {
           "type": "boolean"
@@ -565,12 +1217,20 @@
           "minimum": 1
         },
         "angle": {
-          "enum": ["front", "side", "half_back", "back"]
+          "enum": [
+            "front",
+            "side",
+            "half_back",
+            "back"
+          ]
         },
         "lost_modifiers": {
           "type": "array",
           "items": {
-            "enum": ["weapon", "shield"]
+            "enum": [
+              "weapon",
+              "shield"
+            ]
           }
         },
         "outnumbered": {
@@ -578,9 +1238,6 @@
           "minimum": 0
         },
         "charge": {
-          "type": "boolean"
-        },
-        "hold_off": {
           "type": "boolean"
         }
       }
@@ -604,13 +1261,11 @@
         "lost_modifiers",
         "outnumbered",
         "charge",
-        "hold_off",
         "distance",
         "target_behavior",
         "cover",
         "line",
-        "range",
-        "aim_bonus"
+        "range"
       ],
       "properties": {
         "roll": {
@@ -631,7 +1286,11 @@
           "$ref": "#/$defs/attack_result"
         },
         "auto": {
-          "enum": ["00", "01", null]
+          "enum": [
+            "00",
+            "01",
+            null
+          ]
         },
         "simultaneous": {
           "type": "boolean"
@@ -655,7 +1314,10 @@
         "lost_modifiers": {
           "type": "array",
           "items": {
-            "enum": ["weapon", "shield"]
+            "enum": [
+              "weapon",
+              "shield"
+            ]
           }
         },
         "outnumbered": {
@@ -665,14 +1327,15 @@
         "charge": {
           "type": "boolean"
         },
-        "hold_off": {
-          "type": "boolean"
-        },
         "distance": {
           "type": "integer"
         },
         "target_behavior": {
-          "enum": ["still", "predictable", "unpredictable"]
+          "enum": [
+            "still",
+            "predictable",
+            "unpredictable"
+          ]
         },
         "cover": {
           "type": "boolean"
@@ -684,21 +1347,31 @@
           }
         },
         "range": {
-          "type": ["integer", "null"]
-        },
-        "aim_bonus": {
-          "type": "integer",
-          "minimum": 0
+          "type": [
+            "integer",
+            "null"
+          ]
         }
       }
     },
     "attack_result": {
-      "enum": ["miss", "hit", "overstrike"]
+      "enum": [
+        "miss",
+        "hit",
+        "overstrike"
+      ]
     },
     "move_data": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["from", "to", "path", "mode", "charge", "facing"],
+      "required": [
+        "from",
+        "to",
+        "path",
+        "mode",
+        "charge",
+        "facing"
+      ],
       "properties": {
         "from": {
           "$ref": "#/$defs/position"
@@ -713,7 +1386,10 @@
           }
         },
         "mode": {
-          "enum": ["walk", "run", "sprint"]
+          "enum": [
+            "walk",
+            "sprint"
+          ]
         },
         "charge": {
           "type": "boolean"
@@ -726,7 +1402,10 @@
     "turn_data": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["from", "to"],
+      "required": [
+        "from",
+        "to"
+      ],
       "properties": {
         "from": {
           "$ref": "#/$defs/direction"
@@ -739,60 +1418,35 @@
     "weapon_draw_data": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["weapon", "initiative_lost"],
+      "required": [
+        "weapon"
+      ],
       "properties": {
         "weapon": {
           "type": "string"
-        },
-        "initiative_lost": {
-          "type": "boolean"
-        }
-      }
-    },
-    "charge_broken_data": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["reason"],
-      "properties": {
-        "reason": {
-          "enum": ["hold_off", "hit", "target_down", "target_moved", "path_blocked", "early_arrival", "abandoned"]
-        }
-      }
-    },
-    "aim_data": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["weapon", "rounds", "bonus", "kept", "reason"],
-      "properties": {
-        "weapon": {
-          "type": "string"
-        },
-        "rounds": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "bonus": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "kept": {
-          "type": "boolean"
-        },
-        "reason": {
-          "enum": ["target_down", "unusable", "line_of_sight", "out_of_range", "abandoned", null]
         }
       }
     },
     "hit_location_data": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["roll", "part"],
+      "required": [
+        "roll",
+        "part"
+      ],
       "properties": {
         "roll": {
           "type": "integer"
         },
         "part": {
-          "enum": ["head", "torso", "weapon_arm", "off_arm", "left_leg", "right_leg"]
+          "enum": [
+            "head",
+            "torso",
+            "weapon_arm",
+            "off_arm",
+            "left_leg",
+            "right_leg"
+          ]
         }
       }
     },
@@ -841,7 +1495,11 @@
           "type": "integer"
         },
         "pool": {
-          "enum": ["fp", "ep", "none"]
+          "enum": [
+            "fp",
+            "ep",
+            "none"
+          ]
         },
         "ep_loss": {
           "description": "Az összes Ép-veszteség; fp készletnél is lehet nem nulla: sima 00-nál az extra_ep.",
@@ -865,7 +1523,13 @@
     "armor_wear_data": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["armor", "stp_loss", "stp_after", "sfe_after", "destroyed"],
+      "required": [
+        "armor",
+        "stp_loss",
+        "stp_after",
+        "sfe_after",
+        "destroyed"
+      ],
       "properties": {
         "armor": {
           "type": "string"
@@ -887,7 +1551,14 @@
     "attribute_check_data": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["attribute", "value", "limit", "roll", "success", "reason"],
+      "required": [
+        "attribute",
+        "value",
+        "limit",
+        "roll",
+        "success",
+        "reason"
+      ],
       "properties": {
         "attribute": {
           "const": "endurance"
@@ -914,29 +1585,214 @@
     "state_change_data": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["state", "part"],
+      "required": [
+        "state",
+        "part"
+      ],
       "properties": {
         "state": {
-          "enum": ["unconscious", "dead", "paralysed", "severed"]
+          "enum": [
+            "unconscious",
+            "dead",
+            "paralysed",
+            "severed"
+          ]
         },
         "part": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "action_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pass"
+      ],
+      "properties": {
+        "pass": {
+          "type": "integer"
+        }
+      }
+    },
+    "defend_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "open",
+            "pinned"
+          ]
+        }
+      }
+    },
+    "silent_kill_data": {
+      "type": "object",
+      "maxProperties": 0
+    },
+    "potion_drink_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tier",
+        "ep_gained",
+        "fp_gained",
+        "ep_after",
+        "fp_after",
+        "cured",
+        "remaining"
+      ],
+      "properties": {
+        "tier": {
+          "enum": [
+            "tiny",
+            "small",
+            "normal"
+          ]
+        },
+        "ep_gained": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fp_gained": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ep_after": {
+          "type": "integer"
+        },
+        "fp_after": {
+          "type": "integer"
+        },
+        "cured": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "head",
+              "torso",
+              "weapon_arm",
+              "off_arm",
+              "left_leg",
+              "right_leg"
+            ]
+          }
+        },
+        "remaining": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
     "combat_end_data": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "winner", "rounds"],
+      "required": [
+        "kind",
+        "winner",
+        "rounds"
+      ],
       "properties": {
         "kind": {
-          "enum": ["win", "draw", "timeout"]
+          "enum": [
+            "win",
+            "draw",
+            "timeout",
+            "exited",
+            "surrender"
+          ]
         },
         "winner": {
-          "type": ["string", "null"]
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "rounds": {
           "type": "integer"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "door_open_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "door"
+      ],
+      "properties": {
+        "door": {
+          "type": "string"
+        }
+      }
+    },
+    "explore_blocked_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "by"
+      ],
+      "properties": {
+        "by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "interact_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "pos"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "pos": {
+          "$ref": "#/$defs/position"
+        }
+      }
+    },
+    "exit_combat_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "const": "exit_combat"
+        }
+      }
+    },
+    "open_door_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "door"
+      ],
+      "properties": {
+        "kind": {
+          "const": "open_door"
+        },
+        "door": {
+          "type": "string"
         }
       }
     }

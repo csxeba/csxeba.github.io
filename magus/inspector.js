@@ -1,20 +1,22 @@
 import { buildRows, filterRows, groupByRound } from "./src/inspector-model.js";
 import { availableScenes, loadFight, verifyFight } from "./src/fight-source.js";
 
-const EVENT_LABELS = {
+export const EVENT_LABELS = {
   round_start: "Kör kezdete",
   initiative: "Kezdeményezés",
   move: "Mozgás",
   turn: "Fordulás",
   weapon_draw: "Fegyverrántás",
-  charge_broken: "Roham megtört",
-  aim: "Felkészülés",
+  action: "Cselekedet",
+  defend: "Védekező harc",
+  silent_kill: "Csendes leszúrás",
   attack: "Támadás",
   hit_location: "Találati hely",
   damage: "Sebzés",
   armor_wear: "Páncélkopás",
   state_change: "Állapotváltozás",
   attribute_check: "Tulajdonságpróba",
+  potion_drink: "Gyógyital ivása",
   combat_end: "Harc vége",
 };
 
@@ -46,6 +48,7 @@ const sceneSelect = document.getElementById("scene-select");
 const goldenGroup = document.getElementById("golden-group");
 const goldenSelect = document.getElementById("golden-select");
 const goldenLoad = document.getElementById("golden-load");
+const fileGroup = document.getElementById("file-group");
 const fileInput = document.getElementById("file-input");
 const actorFilter = document.getElementById("actor-filter");
 const typeFilter = document.getElementById("type-filter");
@@ -137,7 +140,8 @@ function renderSummary() {
     }
     addPairs(list, "Fegyver", weaponSummary(fighter));
     addPairs(list, "Páncél", fighter.armor ?? "nincs");
-    addPairs(list, "Max Fp / Ép", `${fighter.max_fp} / ${fighter.max_ep}`);
+    const maxFp = fighter.max_fp > 0 ? String(fighter.max_fp) : "–";
+    addPairs(list, "Max Fp / Ép", `${maxFp} / ${fighter.max_ep}`);
     if (Array.isArray(fighter.position)) {
       const facing = fighter.facing === undefined ? "" : ` ${fighter.facing}`;
       addPairs(list, "Helyzet", `(${fighter.position.join(",")})${facing}`);
@@ -217,12 +221,11 @@ function summaryText(group) {
   return parts.join(" · ");
 }
 
-function tableHeader() {
+export function tableHeader() {
   const head = element("thead");
   const row = element("tr");
   for (const label of [
     "#",
-    "Szegmens",
     "Ki",
     "Esemény",
     "Dobás",
@@ -237,10 +240,9 @@ function tableHeader() {
   return head;
 }
 
-function tableRow(row) {
+export function tableRow(row) {
   const tr = element("tr", `event-row row-${row.type}`);
   tr.append(cell("col-index", String(row.index + 1)));
-  tr.append(cell("col-segment", String(row.segment)));
   tr.append(cell("col-who", whoText(row)));
 
   const typeCell = cell("col-event");
@@ -260,10 +262,10 @@ function tableRow(row) {
   return tr;
 }
 
-function narrationRow(row) {
+export function narrationRow(row) {
   const tr = element("tr", "narration-row");
   const td = element("td", "narration-text", row.text);
-  td.colSpan = 9;
+  td.colSpan = 8;
   tr.append(td);
   return tr;
 }
@@ -387,46 +389,48 @@ async function loadFile(file) {
   }
 }
 
-loadForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const seed = Number.parseInt(seedInput.value, 10);
-  if (!Number.isInteger(seed) || seed < 0) {
-    setStatus("A seed nem negatív egész szám lehet.", true);
-    return;
-  }
-  loadFromSource(sceneSelect.value, seed);
-});
+if (typeof window !== "undefined") {
+  loadForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const seed = Number.parseInt(seedInput.value, 10);
+    if (!Number.isInteger(seed) || seed < 0) {
+      setStatus("A seed nem negatív egész szám lehet.", true);
+      return;
+    }
+    loadFromSource(sceneSelect.value, seed);
+  });
 
-goldenLoad.addEventListener("click", () => {
-  loadGolden(goldenSelect.value);
-});
+  goldenLoad.addEventListener("click", () => {
+    loadGolden(goldenSelect.value);
+  });
 
-fileInput.addEventListener("change", () => {
-  const file = fileInput.files?.[0];
-  if (file) {
-    loadFile(file);
-  }
-});
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files?.[0];
+    if (file) {
+      loadFile(file);
+    }
+  });
 
-actorFilter.addEventListener("change", () => {
-  state.actor = actorFilter.value;
-  renderRounds();
-});
+  actorFilter.addEventListener("change", () => {
+    state.actor = actorFilter.value;
+    renderRounds();
+  });
 
-typeFilter.addEventListener("change", () => {
-  state.types = typeFilter.value ? [typeFilter.value] : [];
-  renderRounds();
-});
+  typeFilter.addEventListener("change", () => {
+    state.types = typeFilter.value ? [typeFilter.value] : [];
+    renderRounds();
+  });
 
-onlyHits.addEventListener("change", () => {
-  state.onlyHits = onlyHits.checked;
-  renderRounds();
-});
+  onlyHits.addEventListener("change", () => {
+    state.onlyHits = onlyHits.checked;
+    renderRounds();
+  });
 
-narrationToggle.addEventListener("change", () => {
-  state.narration = narrationToggle.checked;
-  renderRounds();
-});
+  narrationToggle.addEventListener("change", () => {
+    state.narration = narrationToggle.checked;
+    renderRounds();
+  });
+}
 
 function isStaticIndex(scenes) {
   return scenes.some((scene) => Array.isArray(scene.seeds));
@@ -472,6 +476,7 @@ async function initialize() {
   const staticMode = isStaticIndex(scenes);
   renderSceneOptions(scenes, sceneParam ?? scenes[0].id);
   goldenGroup.hidden = staticMode;
+  fileGroup.hidden = staticMode;
   if (staticMode) {
     const seeds = seedRange(scenes);
     if (seeds.length === 0) {
@@ -504,4 +509,6 @@ async function initialize() {
   loadGolden(goldenSelect.value);
 }
 
-initialize();
+if (typeof window !== "undefined") {
+  initialize();
+}
