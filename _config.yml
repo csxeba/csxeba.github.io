@@ -17,6 +17,7 @@ kramdown:
   math_engine: mathjax
 
 include:
+  - magus/vendor
   - _pages
 
 collections:
