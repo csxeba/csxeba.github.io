@@ -231,6 +231,14 @@ export function abilityBar(
   if (potion !== null) {
     bar.push(potion);
   }
+  if (source.delay !== undefined && source.delay !== null) {
+    const delayEnabled = source.delay.legal === true;
+    bar.push({
+      id: "delay",
+      enabled: delayEnabled,
+      reason: delayEnabled ? null : (source.delay.reason ?? null),
+    });
+  }
   bar.push({ id: "pass", enabled: true, reason: null });
   if (canExitCombat) {
     bar.push({ id: "exit_combat", enabled: true, reason: null });
@@ -248,6 +256,10 @@ export function defendIntent(retreat = null) {
 
 export function passIntent() {
   return { kind: "pass" };
+}
+
+export function delayIntent() {
+  return { kind: "delay" };
 }
 
 export function drawIntent(slot) {

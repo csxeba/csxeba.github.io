@@ -1085,6 +1085,7 @@
         "ranged",
         "charge",
         "defend",
+        "delay",
         "doors"
       ],
       "properties": {
@@ -1130,6 +1131,9 @@
         },
         "defend": {
           "$ref": "#/$defs/defend_option"
+        },
+        "delay": {
+          "$ref": "#/$defs/availability"
         },
         "doors": {
           "type": "array",
@@ -1244,6 +1248,9 @@
         },
         {
           "$ref": "#/$defs/turn_intent"
+        },
+        {
+          "$ref": "#/$defs/delay_intent"
         },
         {
           "$ref": "#/$defs/pass_intent"
@@ -1412,6 +1419,18 @@
             "w",
             "nw"
           ]
+        }
+      }
+    },
+    "delay_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "const": "delay"
         }
       }
     },

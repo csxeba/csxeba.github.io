@@ -63,6 +63,22 @@ export function createPacer({
     }
   }
 
+  function resetBefore(now) {
+    const index = playback.state().index;
+    pending = true;
+    finished = false;
+    start = now;
+    lastIndex = index;
+    paused = null;
+    token += 1;
+    active = null;
+    queue = [];
+    queueLoaded = false;
+    phase = "before";
+    phaseIndex = index + 1;
+    allowReplay = false;
+  }
+
   function pause(now) {
     if (paused !== null || finished || pending || playback.state().index !== lastIndex) {
       return;
@@ -288,5 +304,5 @@ export function createPacer({
     }
   }
 
-  return { reset, advance, pause, resume, retime, clearPause, pausedTween, isFinished };
+  return { reset, resetBefore, advance, pause, resume, retime, clearPause, pausedTween, isFinished };
 }

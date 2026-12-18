@@ -16,9 +16,6 @@ export function popupsFor(event) {
   }
   if (event.type === "attack") {
     const popups = [];
-    if (data.result === "overstrike") {
-      popups.push({ fighter: event.target, kind: "overstrike", value: null });
-    }
     if (data.auto === "00") {
       popups.push({ fighter: event.target, kind: "double_zero", value: null });
     }

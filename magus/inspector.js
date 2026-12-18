@@ -9,6 +9,7 @@ export const EVENT_LABELS = {
   weapon_draw: "Fegyverrántás",
   action: "Cselekedet",
   defend: "Védekező harc",
+  delay: "Kivárás",
   silent_kill: "Csendes leszúrás",
   attack: "Támadás",
   hit_location: "Találati hely",

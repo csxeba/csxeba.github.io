@@ -9,6 +9,7 @@ import {
   abilityBar,
   defaultActiveSlot,
   defendIntent,
+  delayIntent,
   drawIntent,
   drinkIntent,
   intentForDoor,
@@ -628,6 +629,14 @@ export function createInteractive(options) {
         return;
       }
       send(passIntent());
+      return;
+    }
+    if (id === "delay") {
+      if (!entry.enabled) {
+        showToast(entry.reason);
+        return;
+      }
+      send(delayIntent());
       return;
     }
     if (id === "defend") {

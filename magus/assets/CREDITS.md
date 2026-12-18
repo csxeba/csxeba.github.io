@@ -4,6 +4,7 @@
   - Author: Kay Lousberg (`kaylousberg.com`)
   - URL: https://kaylousberg.itch.io/kaykit-adventurers
   - License: CC0 1.0 Universal (Public Domain)
+  - Módosítás: a „princess” figura a Rogue modell átszínezett textúrájú változata (client-web/tools/character-variants.json).
 
 - **KayKit Skeletons 1.1**
   - Author: Kay Lousberg (`kaylousberg.com`)

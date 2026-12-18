@@ -1,4 +1,5 @@
 import { isDowningEvent } from "./anim-model.js";
+import { createInitiativeTracker } from "./initiative-model.js";
 
 function initialAmmo(fighter) {
   const ammo = {};
@@ -42,6 +43,7 @@ export function createPlayback(response) {
   let pass = 1;
   let fighters = {};
   let log = [];
+  const tracker = createInitiativeTracker();
 
   function reset() {
     fighters = {};
@@ -68,6 +70,7 @@ export function createPlayback(response) {
     log = [];
     pass = 1;
     index = -1;
+    tracker.reset();
   }
 
   function clearMotions() {
@@ -101,12 +104,18 @@ export function createPlayback(response) {
 
   function apply(event) {
     clearMotions();
+    tracker.apply(event);
     if (event.type === "round_start") {
       pass = 1;
     } else if (event.type === "action") {
       pass = event.data.pass;
       const actor = fighters[event.actor];
       if (actor !== undefined && pass === 1) {
+        actor.defending = null;
+      }
+    } else if (event.type === "delay") {
+      const actor = fighters[event.actor];
+      if (actor !== undefined && event.data.pass === 1) {
         actor.defending = null;
       }
     } else if (event.type === "defend") {
@@ -221,6 +230,7 @@ export function createPlayback(response) {
       round,
       pass,
       fighters: snapshot,
+      initiative: tracker.snapshot(fighters),
       log: [...log],
       lastEvent: index >= 0 ? events[index] : null,
       previousEvent: index > 0 ? events[index - 1] : null,

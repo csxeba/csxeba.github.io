@@ -362,8 +362,6 @@ function createDie(canvas, labels, view, shape = "d10") {
       typeof view.devicePixelRatio === "number" ? Math.min(view.devicePixelRatio, 2) : 1;
     canvas.width = Math.round(DIE_SIZE * pixelRatio);
     canvas.height = Math.round(DIE_SIZE * pixelRatio);
-    canvas.style.width = `${DIE_SIZE}px`;
-    canvas.style.height = `${DIE_SIZE}px`;
   }
 
   function projectFactory(eye, forward, right, up, centerX, centerY, lift) {
@@ -704,13 +702,17 @@ export function createDiceCinematic(container) {
     overlay.classList.add("is-visible");
     overlay.setAttribute("aria-hidden", "false");
     const showDice = hasDiceRoll(cinematic);
+    const hasDamageDice = Array.isArray(cinematic.dice) && cinematic.dice.length > 0;
+    const diceCount = hasDamageDice ? cinematic.dice.length : showDice ? 2 : 0;
     if (rowNode !== null) {
       rowNode.hidden = !showDice;
+      rowNode.classList.toggle("is-dense", diceCount === 4);
+      rowNode.classList.toggle("is-packed", diceCount > 4);
     }
     if (!showDice || rowNode === null) {
       return;
     }
-    if (Array.isArray(cinematic.dice) && cinematic.dice.length > 0) {
+    if (hasDamageDice) {
       cinematic.dice.forEach((entry, index) => {
         const isD6 = entry.sides === 6;
         mountDieSlot(

@@ -3,87 +3,18 @@ import { cloneModel } from "./scene3d-objects.js";
 import { characterKey, FIGURE_SCALE } from "./scene3d-model.js";
 import { weaponAttachRotation, weaponModel } from "./weapon-models.js";
 import { previewPhaseAt, primaryWeaponOf } from "./hero-preview-model.js";
+import {
+  buildClipMap,
+  createPortraitIcons,
+  findAsset,
+  handSlots,
+} from "./portrait-icons.js";
 
 const PREVIEW_WIDTH = 136;
 const PREVIEW_HEIGHT = 160;
-const ICON_SIZE = 96;
 const FRAME_INTERVAL_MS = 33;
 const CROSSFADE_SECONDS = 0.12;
 const STATIC_ELAPSED_SEC = 0.3;
-
-function findAsset(assets, name) {
-  if (!assets || name === null || name === undefined) {
-    return undefined;
-  }
-  const groups = [assets.characters, assets.models, assets.weapons];
-  for (const group of groups) {
-    if (!group) {
-      continue;
-    }
-    if (typeof group.get === "function") {
-      if (group.has(name)) {
-        return group.get(name);
-      }
-      continue;
-    }
-    if (Object.hasOwn(group, name)) {
-      return group[name];
-    }
-  }
-  return undefined;
-}
-
-function buildClipMap(clips) {
-  const map = new Map();
-  function add(name, clip) {
-    if (!clip) {
-      return;
-    }
-    if (Array.isArray(clip)) {
-      for (const item of clip) {
-        add(item?.name, item);
-      }
-      return;
-    }
-    if (clip.name) {
-      map.set(clip.name, clip);
-    }
-    if (name) {
-      map.set(name, clip);
-    }
-  }
-  if (!clips) {
-    return map;
-  }
-  if (Array.isArray(clips)) {
-    for (const clip of clips) {
-      add(clip?.name, clip);
-    }
-    return map;
-  }
-  if (typeof clips.get === "function") {
-    for (const [name, clip] of clips) {
-      add(name, clip);
-    }
-    return map;
-  }
-  if (typeof clips === "object") {
-    for (const [name, clip] of Object.entries(clips)) {
-      add(name, clip);
-    }
-  }
-  return map;
-}
-
-function handSlots(model) {
-  if (!model) {
-    return { l: null, r: null };
-  }
-  return {
-    l: model.getObjectByName("handslot.l") ?? model.getObjectByName("handslotl") ?? null,
-    r: model.getObjectByName("handslot.r") ?? model.getObjectByName("handslotr") ?? null,
-  };
-}
 
 function disposeScene(scene) {
   const geometries = new Set();
@@ -141,12 +72,8 @@ export function createHeroPreviewStage(assets, roster, options = {}) {
   previewCamera.position.set(0.45, 1.35, 3.65);
   previewCamera.lookAt(0, 0.82, 0);
 
-  const portraitCamera = new THREE.PerspectiveCamera(28, 1, 0.1, 20);
-  portraitCamera.position.set(0.18, 1.48, 1.65);
-  portraitCamera.lookAt(0, 1.32, 0);
-
   const clipMap = buildClipMap(assets?.clips);
-  const icons = new Map();
+  const portraitIcons = createPortraitIcons(assets, { renderer });
   const canvases = new Map();
   const entries = [];
 
@@ -243,39 +170,6 @@ export function createHeroPreviewStage(assets, roster, options = {}) {
   for (const [index, hero] of (roster ?? []).entries()) {
     entries.push(buildEntry(hero, index));
   }
-
-  renderer.setSize(ICON_SIZE, ICON_SIZE, false);
-  for (const entry of entries) {
-    entry.pedestal.visible = false;
-    if (entry.weaponObject) {
-      entry.weaponObject.visible = true;
-    }
-    const action = entry.actionFor("Idle_A");
-    if (entry.mixer) {
-      entry.mixer.stopAllAction();
-      if (action) {
-        action.reset();
-        action.setLoop(THREE.LoopRepeat, Infinity);
-        action.clampWhenFinished = false;
-        action.play();
-        entry.mixer.setTime(0.2);
-      }
-    }
-    const headY = entry.baseY + entry.height * 0.72;
-    const dist = entry.height * 1.05;
-    portraitCamera.position.set(dist * 0.14, headY + entry.height * 0.04, dist);
-    portraitCamera.lookAt(0, headY, 0);
-    renderer.render(entry.scene, portraitCamera);
-    icons.set(entry.hero.id, renderer.domElement.toDataURL("image/png"));
-    entry.pedestal.visible = true;
-    if (entry.mixer) {
-      entry.mixer.stopAllAction();
-    }
-    entry.currentClip = null;
-    entry.currentAction = null;
-    entry.lastElapsed = null;
-  }
-  renderer.setSize(PREVIEW_WIDTH, PREVIEW_HEIGHT, false);
 
   let rafId = null;
   let disposed = false;
@@ -402,7 +296,11 @@ export function createHeroPreviewStage(assets, roster, options = {}) {
   }
 
   function iconFor(heroId) {
-    return icons.get(heroId) ?? null;
+    const entry = entryFor(heroId);
+    if (entry === null) {
+      return null;
+    }
+    return portraitIcons.iconFor(entry.hero);
   }
 
   function pause() {
@@ -431,7 +329,7 @@ export function createHeroPreviewStage(assets, roster, options = {}) {
       rafId = null;
     }
     canvases.clear();
-    icons.clear();
+    portraitIcons.dispose();
     for (const entry of entries) {
       if (entry.mixer) {
         entry.mixer.stopAllAction();

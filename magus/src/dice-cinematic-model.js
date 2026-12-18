@@ -2,8 +2,17 @@ const OVERHIT_RESULTS = new Set(["overhit", "overstrike"]);
 const HIT_RESULTS = new Set(["hit", "overhit", "overstrike"]);
 const INCAPACITATING_STATES = new Set(["dead", "unconscious"]);
 const INCAPACITATING_PARTS = new Set(["head", "torso", "weapon_arm"]);
+const ARCHERY_COMBO_KIND = /^archery_x(\d+)$/;
+const ARCHERY_TRIGGER = 6;
+export const MAX_ANIMATED_DICE = 5;
 
 const KIND_META = {
+  attack_roll: {
+    title: "Támadódobás",
+    subtitle: "",
+    durationMs: 1800,
+    icon: null,
+  },
   overhit: {
     title: "Túlütés!",
     subtitle: "A csapás ereje megduplázódik.",
@@ -16,9 +25,15 @@ const KIND_META = {
     durationMs: 3000,
     icon: null,
   },
+  damage_roll: {
+    title: "Sebzés",
+    subtitle: "",
+    durationMs: 2400,
+    icon: null,
+  },
   archery: {
     title: "Íjászszabály!",
-    subtitle: "A legnagyobb sebzéskocka újradobható.",
+    subtitle: "",
     durationMs: 2600,
     icon: null,
   },
@@ -204,21 +219,78 @@ export function splitPercentileRoll(roll) {
   };
 }
 
-export function damageExploded(damage) {
-  if (damage === null || damage === undefined) {
-    return false;
-  }
+function damageDiceCount(damage) {
   const data = eventData(damage);
   if (typeof data.dice !== "string") {
-    return false;
+    return null;
   }
   const countMatch = /(\d*)[kKdD]/.exec(data.dice);
   if (countMatch === null) {
+    return null;
+  }
+  return countMatch[1] === "" ? 1 : Number(countMatch[1]);
+}
+
+export function damageExploded(damage) {
+  const count = damageDiceCount(damage);
+  if (count === null) {
     return false;
   }
-  const count = countMatch[1] === "" ? 1 : Number(countMatch[1]);
-  const rolls = Array.isArray(data.rolls) ? data.rolls : [];
-  return rolls.length > count;
+  const rolls = eventData(damage).rolls;
+  return Array.isArray(rolls) && rolls.length > count;
+}
+
+function countSixes(dice) {
+  return dice.filter((die) => die.value === ARCHERY_TRIGGER).length;
+}
+
+function diceSum(dice) {
+  return dice.reduce((total, die) => total + die.value, 0);
+}
+
+function archeryTitle(combo) {
+  return combo >= 2 ? `Íjászszabály combo x${combo}!` : "Íjászszabály!";
+}
+
+function archeryKind(combo) {
+  return combo >= 2 ? `archery_x${combo}` : "archery";
+}
+
+export function damageDiceRounds(damage) {
+  const dice = parseDamageDice(damage);
+  const count = damageDiceCount(damage);
+  if (dice === null || count === null || count <= 0) {
+    return [];
+  }
+  const baseDice = dice.slice(0, count);
+  if (baseDice.length === 0) {
+    return [];
+  }
+  const remaining = dice.slice(count);
+  let sixes = countSixes(baseDice);
+  let combo = sixes >= 2 ? sixes : 1;
+  const rounds = [
+    {
+      kind: "damage_roll",
+      combo: null,
+      title: KIND_META.damage_roll.title,
+      dice: baseDice,
+      sum: diceSum(baseDice),
+    },
+  ];
+  while (remaining.length > 0 && sixes > 0) {
+    const roundDice = remaining.splice(0, Math.min(sixes, remaining.length));
+    rounds.push({
+      kind: archeryKind(combo),
+      combo,
+      title: archeryTitle(combo),
+      dice: roundDice,
+      sum: diceSum(roundDice),
+    });
+    sixes = countSixes(roundDice);
+    combo += 1;
+  }
+  return rounds;
 }
 
 export function strikeCinematicKinds(attack, isFinishing) {
@@ -232,29 +304,70 @@ export function strikeCinematicKinds(attack, isFinishing) {
   if (isFinishing === true) {
     kinds.push("finishing_move");
   }
+  if (kinds.length === 0) {
+    kinds.push("attack_roll");
+  }
   return kinds;
 }
 
-function buildCinematic(kind, fields) {
-  const meta = KIND_META[kind];
-  const split = splitPercentileRoll(fields.roll);
+export function damageCinematicKinds(attack, damage) {
+  if (!HIT_RESULTS.has(attackResult(attack))) {
+    return [];
+  }
+  return damageDiceRounds(damage).map((round) => round.kind);
+}
+
+function kindMeta(kind) {
+  if (KIND_META[kind] !== undefined) {
+    return KIND_META[kind];
+  }
+  return ARCHERY_COMBO_KIND.test(kind) ? KIND_META.archery : KIND_META.attack_roll;
+}
+
+function isArcheryKind(kind) {
+  return kind === "archery" || ARCHERY_COMBO_KIND.test(kind);
+}
+
+function isDamageKind(kind) {
+  return kind === "damage_roll" || isArcheryKind(kind);
+}
+
+function roundForKind(kind, damage) {
+  const rounds = damageDiceRounds(damage);
+  if (kind === "damage_roll") {
+    return rounds[0] ?? null;
+  }
+  const combo = archeryComboForKind(kind);
+  if (combo === null) {
+    return null;
+  }
+  return rounds.find((round) => round.combo === combo) ?? null;
+}
+
+function attackRollSubtitle(attack) {
+  return HIT_RESULTS.has(attackResult(attack)) ? "Talált!" : "Mellé!";
+}
+
+function damageSubtitle(isArchery, sum) {
+  return isArchery ? `+${sum} sebzés.` : `Összesen ${sum} sebzés.`;
+}
+
+function baseDescriptor(kind, fields) {
+  const meta = kindMeta(kind);
   const attackerCell = fields.attackerCell ?? null;
   const defenderCell = fields.defenderCell ?? null;
-  const damageMode = kind === "archery";
-  const dice = damageMode ? parseDamageDice(fields.damage) : null;
-  const percentile = damageMode ? null : split;
   return {
     kind,
     title: meta.title,
     subtitle: meta.subtitle,
     icon: meta.icon,
-    roll: split.total === null ? null : fields.roll,
-    k100Value: percentile === null ? null : percentile.total,
-    tens: percentile === null ? null : percentile.tens,
-    ones: percentile === null ? null : percentile.ones,
-    isDoubleZero: percentile === null ? false : percentile.isDoubleZero,
-    diceMode: dice !== null ? "damage" : damageMode ? "none" : "percentile",
-    dice,
+    roll: null,
+    k100Value: null,
+    tens: null,
+    ones: null,
+    isDoubleZero: false,
+    diceMode: "none",
+    dice: null,
     attackerCell,
     defenderCell,
     focus: focusOf(attackerCell, defenderCell),
@@ -265,18 +378,62 @@ function buildCinematic(kind, fields) {
   };
 }
 
+function archeryComboForKind(kind) {
+  if (kind === "archery") {
+    return 1;
+  }
+  const match = ARCHERY_COMBO_KIND.exec(kind);
+  return match === null ? null : Number(match[1]);
+}
+
+function rollDescriptor(kind, fields) {
+  const descriptor = baseDescriptor(kind, fields);
+  const split = splitPercentileRoll(fields.roll);
+  descriptor.subtitle =
+    kind === "attack_roll" ? attackRollSubtitle(fields.attack) : descriptor.subtitle;
+  descriptor.roll = split.total === null ? null : fields.roll;
+  descriptor.k100Value = split.total;
+  descriptor.tens = split.tens;
+  descriptor.ones = split.ones;
+  descriptor.isDoubleZero = split.isDoubleZero;
+  descriptor.diceMode = "percentile";
+  descriptor.dice = null;
+  return descriptor;
+}
+
+function damageDescriptor(kind, fields) {
+  const descriptor = baseDescriptor(kind, fields);
+  const archery = isArcheryKind(kind);
+  const round = roundForKind(kind, fields.damage);
+  if (round === null) {
+    if (archery) {
+      descriptor.title = archeryTitle(archeryComboForKind(kind) ?? 1);
+    }
+    return descriptor;
+  }
+  const shown = round.dice.slice(0, MAX_ANIMATED_DICE);
+  descriptor.title = round.title;
+  descriptor.subtitle = damageSubtitle(archery, round.sum);
+  descriptor.diceMode = shown.length > 0 ? "damage" : "none";
+  descriptor.dice = shown.length > 0 ? shown : null;
+  return descriptor;
+}
+
 export function cinematicFor(kind, { attack, damage = null, fighters = null }) {
-  const actorId = attack.actor ?? null;
-  const targetId = attack.target ?? damage?.target ?? null;
-  return buildCinematic(kind, {
-    roll: attackRoll(attack),
+  const fields = {
+    attack,
     damage,
+    roll: attackRoll(attack),
     attackerCell: resolveCell(fighters, attack.actor, eventFocus(attack)),
     defenderCell: resolveCell(fighters, attack.target ?? damage?.target, null),
     isRanged: attackIsRanged(attack),
-    actorId,
-    targetId,
-  });
+    actorId: attack.actor ?? null,
+    targetId: attack.target ?? damage?.target ?? null,
+  };
+  if (isDamageKind(kind)) {
+    return damageDescriptor(kind, fields);
+  }
+  return rollDescriptor(kind, fields);
 }
 
 function stateChangeTarget(event) {

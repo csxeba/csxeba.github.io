@@ -20,6 +20,7 @@ import { createZoomGauge } from "./zoom-gauge.js";
 import { createRollFeed } from "./roll-feed.js";
 import { createSoundEngine } from "./sound.js";
 import { createHeroPreviewStage } from "./hero-preview.js";
+import { createPortraitIcons } from "./portrait-icons.js";
 import { shouldIgnoreSyntheticClick } from "./touch-input-model.js";
 
 const SPEED_FACTORS = {
@@ -36,6 +37,7 @@ const ABILITY_LABELS = {
   attack: "Támadás",
   charge: "Roham",
   defend: "Védekező harc",
+  delay: "Kivárás",
   pass: "Kihagyás",
   weapon: "Fegyver",
   enter_combat: "Harc mód",
@@ -45,6 +47,7 @@ const ABILITY_ICONS = {
   attack: "⚔",
   charge: "🐂",
   defend: "🛡",
+  delay: "⏳",
   pass: "⏭",
   weapon: "🗡",
   enter_combat: "⚔️",
@@ -74,6 +77,7 @@ const elements = {
   zoomGaugeFill: document.getElementById("zoom-gauge-fill"),
   zoomGaugeValue: document.getElementById("zoom-gauge-value"),
   portraits: document.getElementById("portraits"),
+  initiative: document.getElementById("initiative-track"),
   round: document.getElementById("round-label"),
   log: document.getElementById("log-list"),
   logCard: document.getElementById("log-card"),
@@ -168,6 +172,7 @@ let missionPanel = null;
 let missionsLoading = false;
 let heroPreviewStage = null;
 let previewLoadSeq = 0;
+let portraitIcons = null;
 
 function setStartStatus(message, isError = false) {
   elements.startStatus.textContent = message;
@@ -433,6 +438,19 @@ function clearSceneArtifacts() {
   elements.portraits.replaceChildren();
   elements.log.replaceChildren();
   elements.round.textContent = "";
+  clearInitiativeStrip();
+}
+
+function clearInitiativeStrip() {
+  if (elements.initiative !== null && elements.initiative !== undefined) {
+    elements.initiative.replaceChildren();
+    elements.initiative.hidden = true;
+  }
+}
+
+function disposePortraitIcons() {
+  portraitIcons?.dispose();
+  portraitIcons = null;
 }
 
 function showStart() {
@@ -465,6 +483,7 @@ function showStart() {
   hud = null;
   response = null;
   sceneLabel = "";
+  disposePortraitIcons();
   clearSceneArtifacts();
   elements.abilityBar.replaceChildren();
   elements.abilityBar.hidden = true;
@@ -553,6 +572,7 @@ function showReplayChrome() {
   elements.replayControls.hidden = false;
   elements.abilityBar.replaceChildren();
   elements.abilityBar.hidden = true;
+  clearInitiativeStrip();
   ensureToast();
   ensureEndCard();
   hideToast();
@@ -578,7 +598,11 @@ function enterReplay(fight, playerSide) {
   buildScene(fight);
   replayCinematic.clear();
   renderer?.setTimeScale?.(1);
-  hud = createHud(elements, fight, playerSide);
+  disposePortraitIcons();
+  portraitIcons = createPortraitIcons(assets);
+  hud = createHud(elements, fight, playerSide, null, {
+    portraitIcon: (fighter) => portraitIcons.iconFor(fighter),
+  });
   playing = false;
   lastHudIndex = -2;
   sceneLabel = `${fight.scene.name} · seed ${fight.seed}`;
@@ -740,6 +764,9 @@ function abilitySlot(entry, state) {
   if (!entry.enabled && entry.reason) {
     wrap.title = entry.reason;
   }
+  if (entry.id === "delay" && entry.enabled) {
+    wrap.title = "Feladod a kezdeményezést, és a kör végén következel.";
+  }
   const icon = document.createElement("span");
   icon.className = "ability-icon";
   const label = document.createElement("span");
@@ -837,9 +864,9 @@ function renderAbilityBar(state) {
   if (actions.length > 0) {
     groups.push(actions);
   }
-  const pass = find("pass");
-  if (pass !== undefined) {
-    groups.push([abilitySlot(pass, state)]);
+  const ending = [find("delay"), find("pass")].filter((entry) => entry !== undefined);
+  if (ending.length > 0) {
+    groups.push(ending.map((entry) => abilitySlot(entry, state)));
   }
   groups.forEach((group, index) => {
     if (index > 0) {
@@ -1043,6 +1070,7 @@ async function startMission(party, scout) {
   elements.replayControls.hidden = true;
   elements.abilityBar.replaceChildren();
   elements.abilityBar.hidden = true;
+  clearInitiativeStrip();
   ensureToast();
   hideToast();
   mission = createMission({

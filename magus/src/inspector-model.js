@@ -7,6 +7,7 @@ const SOURCES = {
   turn: "spec 5.2",
   weapon_draw: "könyv 168",
   action: "házi szabály",
+  delay: "házi szabály",
   defend: "könyv 174",
   silent_kill: "házi szabály",
   attack: "könyv 171, 173",
@@ -427,6 +428,13 @@ function describe(event, names, weapons) {
         dice: "",
         calc: `${data.pass}. menet`,
         result: "cselekszik",
+        badges: [],
+      };
+    case "delay":
+      return {
+        dice: "",
+        calc: "Kezdeményezés feladása",
+        result: "a kör végén következik",
         badges: [],
       };
     case "defend":

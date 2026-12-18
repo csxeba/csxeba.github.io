@@ -1,4 +1,5 @@
 import { roundActionsLabel } from "./decision-model.js";
+import { initiativeEntries as modelInitiativeEntries } from "./initiative-model.js";
 
 const STATUS_BADGE_NAMES = {
   kabult: "Kábult",
@@ -136,8 +137,63 @@ function roundOf(state, context) {
   return 1;
 }
 
-export function createHud(elements, response, playerSide, onSelect = null) {
+function initiativeEntries(state, request, hidden) {
+  const override =
+    request !== null &&
+    typeof request === "object" &&
+    Number.isInteger(request.pass) &&
+    typeof request.actor === "string"
+      ? { pass: request.pass, actor: request.actor }
+      : null;
+  const useOverride =
+    override !== null && Array.isArray(state?.initiative?.order);
+  let source = Array.isArray(state?.initiative?.entries) ? state.initiative.entries : [];
+  if (useOverride) {
+    source = modelInitiativeEntries(state.initiative, override);
+  }
+  const hiddenSet = hidden instanceof Set ? hidden : null;
+  const requestActor =
+    !useOverride &&
+    request !== null &&
+    typeof request === "object" &&
+    typeof request.actor === "string"
+      ? request.actor
+      : null;
+  const entries = [];
+  for (const entry of source) {
+    if (hiddenSet !== null && hiddenSet.has(entry.id)) {
+      continue;
+    }
+    let status = entry.status;
+    if (requestActor !== null) {
+      if (entry.id === requestActor) {
+        status = "current";
+      } else if (status === "current") {
+        status = "done";
+      }
+    }
+    entries.push({ id: entry.id, delayed: entry.delayed === true, status });
+  }
+  return entries;
+}
+
+function delayBadge() {
+  const badge = element("span", "initiative-delay-badge", "Vár");
+  badge.title = "Feladta a kezdeményezést – a kör végén következik";
+  return badge;
+}
+
+export function createHud(elements, response, playerSide, onSelect = null, options = {}) {
   const portraits = new Map();
+  const initiative = elements.initiative ?? null;
+  const portraitIcon = typeof options?.portraitIcon === "function" ? options.portraitIcon : null;
+  const fightersById = new Map(
+    (Array.isArray(response?.fighters) ? response.fighters : []).map((fighter) => [
+      fighter.id,
+      fighter,
+    ]),
+  );
+  let lastInitiativeSignature = null;
   elements.portraits.replaceChildren();
   for (const fighter of response.fighters) {
     if (fighter.side !== playerSide) {
@@ -161,7 +217,71 @@ export function createHud(elements, response, playerSide, onSelect = null) {
     elements.log.scrollTop = elements.log.scrollHeight;
   }
 
-  function update(state, request = null, log = state?.log) {
+  function renderInitiative(state, request, hidden) {
+    if (initiative === null) {
+      return;
+    }
+    const entries = initiativeEntries(state, request, hidden);
+    const cards = entries.map((entry) => {
+      const fighter = fightersById.get(entry.id);
+      const name = typeof fighter?.name === "string" ? fighter.name : entry.id;
+      const iconUrl = portraitIcon !== null && fighter !== undefined ? portraitIcon(fighter) : null;
+      return {
+        entry,
+        name,
+        friend: fighter?.side === playerSide,
+        iconUrl: typeof iconUrl === "string" && iconUrl !== "" ? iconUrl : null,
+      };
+    });
+    const signature = JSON.stringify(
+      cards.map((card) => [
+        card.entry.id,
+        card.entry.status,
+        card.entry.delayed,
+        card.name,
+        card.friend,
+        card.iconUrl,
+      ]),
+    );
+    if (signature === lastInitiativeSignature) {
+      return;
+    }
+    lastInitiativeSignature = signature;
+    initiative.replaceChildren();
+    for (const card of cards) {
+      const item = element("li", "initiative-card");
+      item.classList.add(card.friend ? "is-friend" : "is-foe");
+      if (card.entry.status === "current") {
+        item.classList.add("is-current");
+      } else if (card.entry.status === "done") {
+        item.classList.add("is-done");
+      }
+      if (card.iconUrl !== null) {
+        const portrait = element("img", "initiative-portrait");
+        portrait.src = card.iconUrl;
+        portrait.alt = card.name;
+        portrait.width = 44;
+        portrait.height = 44;
+        item.append(portrait);
+      } else {
+        item.append(
+          element(
+            "span",
+            "initiative-fallback",
+            String(card.name).slice(0, 1).toUpperCase(),
+          ),
+        );
+      }
+      item.append(element("span", "initiative-name", card.name));
+      if (card.entry.delayed) {
+        item.append(delayBadge());
+      }
+      initiative.append(item);
+    }
+    initiative.hidden = cards.length === 0;
+  }
+
+  function update(state, request = null, log = state?.log, extras = {}) {
     for (const [id, portrait] of portraits) {
       const fighter = state.fighters[id];
       if (fighter === undefined) {
@@ -190,6 +310,7 @@ export function createHud(elements, response, playerSide, onSelect = null) {
     if (elements.round !== null && elements.round !== undefined) {
       elements.round.textContent = roundActionsLabel(round, actionsLeft);
     }
+    renderInitiative(state, request, extras?.hidden);
     const lines = Array.isArray(log) ? log : [];
     const key = state.index;
     if (key !== lastIndex || lines.length !== lastLogLength) {

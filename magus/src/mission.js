@@ -3,8 +3,11 @@ import { createPacer } from "./pacing.js";
 import { createScene3d as defaultCreateScene3d } from "./scene3d.js";
 import { exitMarkers } from "./scene3d-model.js";
 import { createHud } from "./hud.js";
+import { createPortraitIcons } from "./portrait-icons.js";
 import { createInteractive } from "./interactive.js";
 import { createDiceCinematic } from "./dice-cinematic.js";
+import { createTimeline } from "./combat-timeline-model.js";
+import { cinematicFor } from "./dice-cinematic-model.js";
 import { createSession, webSocketTransport, webSocketUrl } from "./session.js";
 import { eventDuration } from "./anim-model.js";
 import { MOVE_MODES, directionBetween } from "./decision-model.js";
@@ -147,6 +150,8 @@ export function createMission(options) {
     createRenderer = defaultCreateScene3d,
   } = options;
 
+  const portraitIcons = createPortraitIcons(assets);
+  const hudOptions = { portraitIcon: (fighter) => portraitIcons.iconFor(fighter) };
   const transport = providedTransport ?? webSocketTransport(webSocketUrl());
   if (elements.missionInventory !== null) {
     elements.missionInventory.onclick = () => toggleInventory();
@@ -163,12 +168,14 @@ export function createMission(options) {
   let interactive = null;
   let combatPlayback = null;
   let combatActive = false;
+  let exploreTimeline = null;
   let combatFow = null;
   let combatRoster = [];
   let playing = false;
   let explorePaceFactor = 1;
   let lastHudIndex = -2;
   let lastHudSignature = null;
+  let lastHudRequestKey = "";
   let latestState = null;
   let clockOffset = null;
   let moveMode = DEFAULT_MOVE_MODE;
@@ -190,6 +197,7 @@ export function createMission(options) {
   let allEvents = [];
   const pendingEvents = [];
   const queuedExploreEvents = [];
+  const pendingBarks = [];
   const exploreGate = createExploreStateGate();
   let previewFighters = [];
   let dialogueSpeakerId = null;
@@ -298,6 +306,7 @@ export function createMission(options) {
   }
 
   function drainDeferredMessages() {
+    flushPendingBarks();
     if (pendingSceneView === null && pendingDialogue === null && pendingDebrief === null) {
       return;
     }
@@ -418,13 +427,41 @@ export function createMission(options) {
     return interactive !== null && interactive.state().playing === true;
   }
 
+  function combatAwaitingDecision() {
+    if (interactive === null) {
+      return false;
+    }
+    const ui = interactive.state();
+    return ui.request !== null && ui.request !== undefined && ui.ended === null;
+  }
+
   function flushDeferredExploreState() {
-    if (!combatActive || !exploreGate.hasPending() || combatBusy()) {
+    if (
+      !combatActive ||
+      !exploreGate.hasPending() ||
+      combatBusy() ||
+      combatAwaitingDecision()
+    ) {
       return;
     }
     const message = exploreGate.take();
     if (message !== null) {
       applyExploreStateMessage(message);
+    }
+  }
+
+  function showBark(message) {
+    missionLog = appendLog(missionLog, [message]);
+    bark.show(message.text);
+  }
+
+  function flushPendingBarks() {
+    if (pendingBarks.length === 0 || combatBusy() || combatAwaitingDecision()) {
+      return;
+    }
+    const items = pendingBarks.splice(0);
+    for (const message of items) {
+      showBark(message);
     }
   }
 
@@ -488,6 +525,10 @@ export function createMission(options) {
   }
 
   function hideChrome() {
+    if (elements.initiative !== null && elements.initiative !== undefined) {
+      elements.initiative.replaceChildren();
+      elements.initiative.hidden = true;
+    }
     if (elements.missionAbort !== null) {
       elements.missionAbort.hidden = true;
     }
@@ -615,7 +656,6 @@ export function createMission(options) {
     if (combatPlayback === null) {
       return;
     }
-    combatPlayback.seek(Number.MAX_SAFE_INTEGER);
     const lines = combatPlayback.state().log;
     if (lines.length > combatLogSeen) {
       missionLog = appendLog(
@@ -627,28 +667,60 @@ export function createMission(options) {
     combatPlayback = null;
   }
 
-  function buildExploration(message) {
+  function exploreBeat(beat) {
+    if (beat.type === "cinematic") {
+      if (cinematic === null || combatActive || stopped || renderer === null) {
+        return null;
+      }
+      return cinematic.play(
+        cinematicFor(beat.kind, {
+          attack: beat.attack,
+          damage: beat.damage,
+          fighters: liveFighters(),
+        }),
+        { scene3d: renderer },
+      );
+    }
+    if (beat.type === "timeScale") {
+      renderer?.setTimeScale?.(beat.value);
+    }
+    return null;
+  }
+
+  function buildExploration(message, resumeIndex = -1) {
+    cinematic.clear();
+    renderer?.setTimeScale?.(1);
     const response = exploreResponse(message);
     buildWorld(response);
-    hud = createHud(elements, response, playerSide, chooseHero);
+    hud = createHud(elements, response, playerSide, chooseHero, hudOptions);
     const pending = pendingEvents.length;
+    const firstPending = allEvents.length - pending;
+    const clampedResume = Math.max(-1, Math.min(resumeIndex, allEvents.length - 1));
+    const base = clampedResume >= 0 ? clampedResume : firstPending - 1;
     playback = createPlayback({
       scene: response.scene,
       fighters: response.fighters,
       events: allEvents,
     });
-    playback.seek(allEvents.length - pending - 1);
-    if (pending > 0) {
-      playback.step();
-    }
-    pacer = createPacer({ playback, durationOf: explorationEventDuration });
-    playing = pendingEvents.some((event) => explorationEventDuration(event) > 0);
+    playback.seek(base);
+    exploreTimeline = createTimeline();
+    exploreTimeline.add(allEvents);
+    pacer = createPacer({
+      playback,
+      durationOf: explorationEventDuration,
+      beats: exploreTimeline,
+      onBeat: exploreBeat,
+    });
+    playing = allEvents
+      .slice(base + 1)
+      .some((event) => explorationEventDuration(event) > 0);
     explorePaceFactor = 1;
     if (playing) {
-      pacer.reset(clockNow());
+      pacer.resetBefore(clockNow());
     }
     lastHudIndex = -2;
     lastHudSignature = null;
+    lastHudRequestKey = "";
     lastHudLogLength = -1;
     sceneKey = sceneSignature(message.scene);
     fighterKey = fighterSignature(message.fighters);
@@ -659,11 +731,18 @@ export function createMission(options) {
     const nightScene = { ...scene, lighting: "night" };
     previewPlayback = null;
     buildWorld({ scene: nightScene, fighters });
-    hud = createHud(elements, { scene: nightScene, fighters }, playerSide, chooseCombatCharacter);
+    hud = createHud(
+      elements,
+      { scene: nightScene, fighters },
+      playerSide,
+      chooseCombatCharacter,
+      hudOptions,
+    );
     combatPlayback = startedPlayback;
     combatLogSeen = 0;
     lastHudIndex = -2;
     lastHudSignature = null;
+    lastHudRequestKey = "";
     lastHudLogLength = -1;
     playing = false;
     setStatus(scene.name ?? "");
@@ -718,6 +797,9 @@ export function createMission(options) {
     playing = false;
     explorePaceFactor = 1;
     pendingEvents.length = 0;
+    exploreTimeline = null;
+    cinematic.clear();
+    renderer?.setTimeScale?.(1);
   }
 
   function flushQueuedExploreEvents() {
@@ -737,10 +819,16 @@ export function createMission(options) {
   }
 
   function applyExploreStateMessage(message) {
+    if (combatActive && (combatBusy() || combatAwaitingDecision())) {
+      exploreGate.offer(message, true);
+      return;
+    }
     const merged = mergeExploreState(latestState, message, selectedHero);
     const wasCombat = combatActive;
     const wasDialogue = phase === "dialogue" || panels.dialogue !== null;
     const sameRequest = merged.repeated && !wasCombat;
+    const previousIndex = playback === null ? -1 : playback.state().index;
+    let resumeIndex = !wasCombat && previousIndex >= 0 ? previousIndex : -1;
     if (wasCombat) {
       finishCombatLog();
     }
@@ -767,6 +855,7 @@ export function createMission(options) {
       missionLog = progress.log;
       if (progress.resetReplay || wasDialogue) {
         snapExploration();
+        resumeIndex = -1;
       }
       flushQueuedExploreEvents();
     }
@@ -781,7 +870,7 @@ export function createMission(options) {
       nextScene !== sceneKey ||
       nextFighters !== fighterKey
     ) {
-      buildExploration(message);
+      buildExploration(message, resumeIndex);
     } else {
       renderer.updateScene(message.scene);
     }
@@ -794,6 +883,9 @@ export function createMission(options) {
     if (elements.missionAbort !== null) {
       elements.missionAbort.hidden = false;
     }
+    if (wasCombat) {
+      flushPendingBarks();
+    }
     notify();
   }
 
@@ -801,7 +893,7 @@ export function createMission(options) {
     if (Number.isFinite(message.now_ms)) {
       clockOffset = message.now_ms - clockNow();
     }
-    if (combatActive && combatBusy()) {
+    if (combatActive && (combatBusy() || combatAwaitingDecision())) {
       exploreGate.offer(message, true);
       return;
     }
@@ -836,18 +928,22 @@ export function createMission(options) {
     }
     if (playback !== null) {
       playback.append(events);
+      exploreTimeline?.add(events);
       if (timed > 0 && !playing) {
         playing = true;
         explorePaceFactor = 1;
-        pacer.reset(clockNow());
+        pacer.resetBefore(clockNow());
       }
       notify();
     }
   }
 
   function handleBark(message) {
-    missionLog = appendLog(missionLog, [message]);
-    bark.show(message.text);
+    if (combatActive) {
+      pendingBarks.push(message);
+      return;
+    }
+    showBark(message);
   }
 
   function handleSceneView(message) {
@@ -871,6 +967,9 @@ export function createMission(options) {
     playing = false;
     playback = null;
     pacer = null;
+    exploreTimeline = null;
+    cinematic.clear();
+    renderer?.setTimeScale?.(1);
     allEvents = [];
     pendingEvents.length = 0;
     closeExitConfirm();
@@ -880,7 +979,7 @@ export function createMission(options) {
     const response = exploreResponse(message);
     previewFighters = response.fighters;
     buildWorld(response);
-    hud = createHud(elements, response, playerSide);
+    hud = createHud(elements, response, playerSide, null, hudOptions);
     previewPlayback = createPlayback({
       scene: response.scene,
       fighters: response.fighters,
@@ -889,6 +988,7 @@ export function createMission(options) {
     previewName = message.scene.name ?? "";
     lastHudIndex = -2;
     lastHudSignature = null;
+    lastHudRequestKey = "";
     lastHudLogLength = -1;
     hidePanel("briefing");
     hidePanel("debrief");
@@ -1169,6 +1269,34 @@ export function createMission(options) {
     return renderer?.getZoom() ?? null;
   }
 
+  function playbackAnchoredLive(playbackState, live) {
+    if (live === null || live === undefined || !Array.isArray(live.fighters)) {
+      return live;
+    }
+    let changed = false;
+    const fighters = live.fighters.map((fighter) => {
+      const snapshot = playbackState?.fighters?.[fighter.id];
+      if (snapshot === undefined) {
+        return fighter;
+      }
+      if (
+        snapshot.alive === fighter.alive &&
+        snapshot.conscious === fighter.conscious &&
+        snapshot.posture === fighter.posture
+      ) {
+        return fighter;
+      }
+      changed = true;
+      return {
+        ...fighter,
+        alive: snapshot.alive,
+        conscious: snapshot.conscious,
+        posture: snapshot.posture,
+      };
+    });
+    return changed ? { ...live, fighters } : live;
+  }
+
   function tick(now) {
     if (renderer === null) {
       return;
@@ -1217,13 +1345,25 @@ export function createMission(options) {
       }
       hud?.setSelected(ui.viewedActorId ?? fightState.actor);
       hud?.setEligible(ui.eligibleActors);
-      if (fightState.index !== lastHudIndex || missionLog.length !== lastHudLogLength) {
-        hud?.update(fightState, ui.request, missionLog);
+      const requestKey =
+        ui.request !== null && typeof ui.request === "object"
+          ? `${ui.request.request_id ?? ""}|${ui.request.actor ?? ""}`
+          : "";
+      if (
+        fightState.index !== lastHudIndex ||
+        missionLog.length !== lastHudLogLength ||
+        requestKey !== lastHudRequestKey
+      ) {
+        hud?.update(fightState, ui.request, missionLog, {
+          hidden: hiddenFightersFor(fightState),
+        });
         lastHudIndex = fightState.index;
         lastHudLogLength = missionLog.length;
+        lastHudRequestKey = requestKey;
       }
       flushDeferredExploreState();
       drainDeferredMessages();
+      flushPendingBarks();
       return;
     }
     drainDeferredMessages();
@@ -1239,13 +1379,15 @@ export function createMission(options) {
         explorePaceFactor = factor;
       }
       tween = pacer.advance(now, factor);
-      if (tween === 1 && playback.done()) {
+      if (pacer.isFinished()) {
         playing = false;
       }
     }
     const nowMs = clockOffset === null ? latestState?.now_ms : currentServerNow();
     const live = latestState === null ? null : liveExploreState(latestState, nowMs);
-    const state = exploreHudState(playback.state(), latestState, nowMs, live);
+    const playbackState = playback.state();
+    const shownLive = playing ? playbackAnchoredLive(playbackState, live) : live;
+    const state = exploreHudState(playbackState, latestState, nowMs, shownLive);
     const signature = hudSignature(state);
     const hint = hoverHint(live, hover, selectedHero);
     const extras = exploreExtrasFor(latestState, live, hover);
@@ -1343,8 +1485,10 @@ export function createMission(options) {
     pendingDialogue = null;
     pendingDebrief = null;
     sceneScreen.classList.remove("is-dialogue");
+    pendingBarks.length = 0;
     renderer?.dispose();
     renderer = null;
+    portraitIcons.dispose();
     hud = null;
     playback = null;
     pacer = null;

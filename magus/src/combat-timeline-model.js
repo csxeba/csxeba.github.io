@@ -1,4 +1,8 @@
-import { damageExploded, finishingAttackIndex, strikeCinematicKinds } from "./dice-cinematic-model.js";
+import {
+  damageCinematicKinds,
+  finishingAttackIndex,
+  strikeCinematicKinds,
+} from "./dice-cinematic-model.js";
 import { eventDuration } from "./anim-model.js";
 
 export const ROLL_CARD_MS = 1500;
@@ -115,13 +119,15 @@ export function createTimeline() {
           type: "hold",
           ms: Math.max(0, ROLL_CARD_MS - eventDuration(event)),
         });
-        if (owner !== null && damageExploded(event)) {
-          pushBeat(afterBeats, globalIndex, {
-            type: "cinematic",
-            kind: "archery",
-            attack: list[ownerIndex],
-            damage: event,
-          });
+        if (owner !== null) {
+          for (const kind of damageCinematicKinds(list[ownerIndex], event)) {
+            pushBeat(afterBeats, globalIndex, {
+              type: "cinematic",
+              kind,
+              attack: list[ownerIndex],
+              damage: event,
+            });
+          }
         }
       }
     }

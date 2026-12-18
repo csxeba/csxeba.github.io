@@ -10,7 +10,8 @@
     "skeleton_warrior": "characters/Skeleton_Warrior.glb",
     "skeleton_rogue": "characters/Skeleton_Rogue.glb",
     "skeleton_mage": "characters/Skeleton_Mage.glb",
-    "skeleton_minion": "characters/Skeleton_Minion.glb"
+    "skeleton_minion": "characters/Skeleton_Minion.glb",
+    "princess": "characters/Princess.glb"
   },
   "animations": [
     "animations/Rig_Medium_General.glb",

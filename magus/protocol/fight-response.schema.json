@@ -104,6 +104,9 @@
           "$ref": "#/$defs/turn_intent"
         },
         {
+          "$ref": "#/$defs/delay_intent"
+        },
+        {
           "$ref": "#/$defs/pass_intent"
         },
         {
@@ -261,6 +264,18 @@
         },
         "direction": {
           "$ref": "#/$defs/direction"
+        }
+      }
+    },
+    "delay_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "const": "delay"
         }
       }
     },
@@ -682,6 +697,7 @@
             "turn",
             "weapon_draw",
             "action",
+            "delay",
             "defend",
             "silent_kill",
             "attack",
@@ -849,6 +865,25 @@
             "properties": {
               "data": {
                 "$ref": "#/$defs/action_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "delay"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/delay_data"
               }
             }
           }
@@ -1644,6 +1679,24 @@
       }
     },
     "action_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pass",
+        "cost"
+      ],
+      "properties": {
+        "pass": {
+          "type": "integer"
+        },
+        "cost": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2
+        }
+      }
+    },
+    "delay_data": {
       "type": "object",
       "additionalProperties": false,
       "required": [
