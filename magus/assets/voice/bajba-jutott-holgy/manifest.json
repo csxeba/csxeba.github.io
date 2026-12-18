@@ -1,0 +1,191 @@
+{
+  "lines": {
+    "abandon_01": {
+      "sha256": "eca69630fed05d1cec68672a048aebe291dc34590364ef2a77b30b64f3a21fa4",
+      "speaker": "narrator",
+      "text": "Ha most visszafordultok, Elara kisasszony a tömlöcben marad, Kékkövi Haldren három aranyát pedig bottal üthetitek. Biztosan feladod a küldetést?",
+      "voice": "Charon"
+    },
+    "boss_01": {
+      "sha256": "03ff33096f561b28c3d1df7fe109abedcb1fbcace0c8b31660197726c07e7238",
+      "speaker": "elara",
+      "text": "Szabad vagyok! Köszönöm! Most tűnjünk innen, mielőtt az a szikrázó hajú bolond újra...",
+      "voice": "Aoede"
+    },
+    "boss_02": {
+      "sha256": "e2d855236940a36c0f584bb14bc57c04aa350a14cba6637fcd00a10bbdb6fd57",
+      "speaker": "zarkon",
+      "text": "ÁÁÁLLJ! Kezeket el a kísérleti... akarom mondani, a díszvendégtől!\n[A cella ajtajában kék szikrák pattognak, és Zarkon teátrálisan belép, ujjai között villámok cikáznak.]\nFogalmatok sincs, mekkora tudományos áttörést zavartatok meg!",
+      "voice": "Fenrir"
+    },
+    "boss_03": {
+      "sha256": "f7aad37bea2807548c0c612ca1558a09a490ea2400e412d5c8743c55c84bd459",
+      "speaker": "zarkon",
+      "text": "A Hergoli Villámmesterek Céhében kinevettek, amikor megírtam a tézisemet! Hogy a valódi nemesi kék vér legalább tizennégy százalékkal jobban vezeti a villámot, mint a közönséges parasztvér! Csak egy apró kis kisülés kellett volna a kisasszony fülcimpájára, de ti persze belekotnyeleskedtetek a magas tudományba!",
+      "voice": "Fenrir"
+    },
+    "boss_04": {
+      "sha256": "e1508e56cdb531bed46243112bf571db0b8e461a96497f81b41ab39a820ebe5b",
+      "speaker": "zarkon",
+      "text": "Tudatlan barbárok! Akkor rajtatok tesztelem a kisebbik szikrakisülést — és ha már ilyen szépen hagytatok itt egy friss őrtetemet, lássuk, mennyire szolgálatkész csontvázként! Kelj fel, te lusta dög!\n[A legyőzött őrszobai őr csontváza csörögve felemelkedik!]",
+      "voice": "Fenrir"
+    },
+    "briefing_01_hook": {
+      "sha256": "078805304313f6dc8bb5239bc1a72212b531a9c5420ec6b44159e407a1092a5c",
+      "speaker": "baron_haldren",
+      "text": "„Uraim és hölgyem, a helyzet kínos és sürgős! Szomszédom, az a felfuvalkodott Vasfoki Vargosz két napja elraboltatta a lányomat, Elarát. Három aranyat fizetek kézbe, ha még ma éjjel kihozzátok Vasfok-erődből — lehetőleg egy darabban, és anélkül, hogy felgyújtanátok Eriont!”",
+      "voice": "Orus"
+    },
+    "briefing_01_objective": {
+      "sha256": "3d370a64d7ae7a5b3949ee7dec7a8affb93ed70f3dadcdd9916f5e4b2be2d566",
+      "speaker": "narrator",
+      "text": "Jussatok be éjjel Vasfok-erődbe, szabadítsátok ki Elara kisasszonyt a várbörtönből, és hozzátok ki biztonságban!",
+      "voice": "Charon"
+    },
+    "briefing_01_warning": {
+      "sha256": "9106cebddc37fa70b904615817f14fc45d9ae137fb8cbe295366d0bd9e4ff2b3",
+      "speaker": "narrator",
+      "text": "Éjszakai bevetés! Az emberek látótávolsága korlátozott a sötétben — a félelf felderítő viszont messzire lát. A séta hangtalan lopakodásnak számít.",
+      "voice": "Charon"
+    },
+    "debrief_abandon_01": {
+      "sha256": "3ce86f714077bc1f54efb5e9b0ef8df90bbacb8f793d3fdd5860187aec8bb38c",
+      "speaker": "narrator",
+      "text": "A hajnali ködben csendben osonva hagyjátok magatok mögött Vasfok-erőd falait. Báró Haldren csalódottan rázza a fejét, és azonnal másik csapat után küld — a kocsmáros viszont megjegyzi, hogy élve visszatérni sem utolsó eredmény.",
+      "voice": "Charon"
+    },
+    "debrief_defeat_01": {
+      "sha256": "db7199debb883e7a2947a658de1301a01825414aad7d4dc6c76a72f4c2890080",
+      "speaker": "narrator",
+      "text": "Amikor magatokhoz tértek, hideg kőpadlón fekszetek — pontosan Lantpengető Fülöp és Elara kisasszony szomszéd cellájában. A folyosóról máris hallatszik Viharmester Zarkon lelkes lépte és egy rézdrót csörgése: „Micsoda szerencse, önkéntes kontrollcsoport!”",
+      "voice": "Charon"
+    },
+    "debrief_win_01": {
+      "sha256": "e9c681cd8b59f89f77feffbe823cc47532785f0468f93edcf5d151a6a2b4b284",
+      "speaker": "narrator",
+      "text": "Hajnalhasadtával megérkeztek Kékkő udvarházába. Báró Haldren könnyes szemmel öleli át a lányát, majd szó nélkül az asztalra csapja az ígért három aranyat — Elara pedig mosolyogva hozzáfűzi, hogy ha legközelebb elrabolják, legalább egy rendes könyvet is csomagoljatok neki a cellába.",
+      "voice": "Charon"
+    },
+    "debrief_win_01_route_hall": {
+      "sha256": "0c1ace549e79f6f35ce8e0aaa1e0463070c9568409bdce8ee538dbcc1da28605",
+      "speaker": "narrator",
+      "text": "A nagycsarnoki csetepatéról és a részeg Bragor parancsnok tepertős szerelmes verséről már reggel gúnydal született a fogadóban — Lantpengető Fülöp, ha egyszer kijut, biztosan aranyat keres majd vele.",
+      "voice": "Charon"
+    },
+    "debrief_win_01_route_kitchen": {
+      "sha256": "9015a90cfcda0a4007d1e3677687d0bba777b6fbb7a44581edb6593d2cbde53c",
+      "speaker": "narrator",
+      "text": "Vasfok várura még délben sem értette, hogyan tűnt el a foglya a zárt tömlöcből egyetlen főkapu-betörés nélkül — csak Greg szakács morog gyanakodva az elgurult üres boroshordóra nézve.",
+      "voice": "Charon"
+    },
+    "elara_01": {
+      "sha256": "0ad1156c29afd33b08cfa7834cfdbf0093a3d013a6d7b579b02d21b12947b93b",
+      "speaker": "elara",
+      "text": "Apám küldött titeket, ugye? Az a bolond boszorkánymester már az agyamra megy! Ha még egy előadás meg kell hallgatnom a nemesi vér elektromos ellenállásáról, esküszöm, leugrom a várfalról!",
+      "voice": "Aoede"
+    },
+    "elara_02": {
+      "sha256": "6781a5710c27ae02ee55434300cd68e7d4972de94dbb0eb887062b0f51cbf708",
+      "speaker": "elara",
+      "text": "A főajtón át nem szökhetünk el, kell keresni egy másik kijáratot...",
+      "voice": "Aoede"
+    },
+    "fulop_01": {
+      "sha256": "a8fcfdae56853e5d88c0592c03a8505c25d8f81faeb2700c274257328d512174",
+      "speaker": "fulop",
+      "text": "Alborne nevére, hősök vagytok vagy rablók? Az a mogorva várúr lecsukatott, csak mert megénekeltem, hogy több a tokája, mint a birtoka...",
+      "voice": "Puck"
+    },
+    "fulop_02": {
+      "sha256": "c5e89a4d53b0972b31a8b6fbd522acc76495a331648286d8d7fa74e6b0ead921",
+      "speaker": "fulop",
+      "text": "Hogyne! Látjátok a folyosó közepén azokat a nagy padlórácsokat? A déli sötét fülkében van a kioldókarjuk! Az a három járőr pont a rácson masírozik, ha meghúzzátok, egy pillanat alatt lepotyognak a lenti tárolóba! Az őrszobában meg csak ketten kártyáznak — ott van a cellakulcs is.",
+      "voice": "Puck"
+    },
+    "fulop_03": {
+      "sha256": "ecab8f5ad392d1100a0cdfeebb898031997df123351cb96838ddcddfaad41ccb",
+      "speaker": "fulop",
+      "text": "Igen, egyben van a kisasszony! Nagy becsben őrzik, még egy szikrázó hajú varázsforgató is lejár hozzá bűvészkedni vagy mi...",
+      "voice": "Puck"
+    },
+    "hall_01": {
+      "sha256": "400e28b15249a9c62a6c037305e38e55694bdeba3abccb73f44c5c0ded6e1fde",
+      "speaker": "bragor",
+      "text": "Hukk! Na végre, hogy megjöttetek, lusta cselédek! Egy órája várom a sültet meg a kancsó bort az én Borbálámtól! De... várjatok csak... mióta hordanak a konyhásfiúk fegyvereket meg vérteket?",
+      "voice": "Algenib"
+    },
+    "hall_02": {
+      "sha256": "0e38dcf70ad7d11834146c2b1fe8709e7ecda7ca89af993afff4cc6af2bd29e3",
+      "speaker": "bragor",
+      "text": "Borbála... ó, az én konyhai rózsaszálam! Hukk! Igaza van, a múltkor a csülökbe beletört a késem. Mondd csak, te cseléd: mit küldött még az én galambom?",
+      "voice": "Algenib"
+    },
+    "hall_03": {
+      "sha256": "189c6cbb7169b10e7e162ca555db0dee9a3c020240d44873c57063323247647b",
+      "speaker": "bragor",
+      "text": "Patkányok ellen... láncing? Hukk! Várj csak, múlt héten tényleg óriáspatkányok voltak a várudvaron. De azért nem tetszik a pofátok! Őrök! Nézzétek már meg ezeket közelebbről, én addig... csak lehunyom a szemem egy percre... [Az őrparancsnok hangos horkolással, részegen kidől]",
+      "voice": "Algenib"
+    },
+    "hall_04": {
+      "sha256": "aac97a37a3c1956d49ac7088e2d41775139cb19b36de2f5d08373f4390a0ff06",
+      "speaker": "bragor",
+      "text": "Tepertőőő... ó, az az angyal! Hukk... Akkor én tényleg csak egy szempillantásra... khrr-pff... [Bragor hangosan horkolni kezd. Csak egyetlen értetlenkedő őr lép elő a sarokból:] „Kis ezek az idegenek, parancsnok?! ... Parancsok?”",
+      "voice": "Algenib"
+    },
+    "hall_05": {
+      "sha256": "9dd4d096f842fc13c58068acdbba2be73da15c47539315629085df130c58f11e",
+      "speaker": "bragor",
+      "text": "Csipkés kötényt?! Gyanúsak vagytok... Hukk! Őrök, kapjátok el ezeket az ál-szakácsokat! Én... én stratégiai okból innen az asztaltól irányítok... khrr... [Az őrparancsnok hangosan horkolva, részegen elalszik]",
+      "voice": "Algenib"
+    },
+    "hall_06": {
+      "sha256": "63a566c6bfdba90d7b5ef345a2285b5e74bbd34bdbf2097394a6db9e4ff277fa",
+      "speaker": "bragor",
+      "text": "Részeg boroshordó?! Hukk! A várúr legjobb buzogányosával beszélsz! Őrök, ide mindannyian! Megmutatom én, hogy két kancsó vörös után is tudok célba... na, melyik a három fejed közül az igazi?!",
+      "voice": "Algenib"
+    },
+    "modifier_ghost_team": {
+      "sha256": "b6762d644b9f426d9188fe08b00a46b487dda2340dabb7825f53127c876eaa25",
+      "speaker": "narrator",
+      "text": "Egyetlen felesleges riadó nélkül, igazi árnyékmesterekként lopóztatok végig az erődjén! A báró öt ezüst különdíjjal hálálja meg a diszkréciót.",
+      "voice": "Charon"
+    },
+    "modifier_hall_trophy": {
+      "sha256": "ef70d53ab6072df23fe2d85b6ca4b70610a01e2f535546fcc2635c945f5e61f1",
+      "speaker": "narrator",
+      "text": "A nagycsarnok faláról leemelt Vasfoki díszkard azóta is fényesen csillog az öveteken — Vargos úr állítólag még mindig keresi.",
+      "voice": "Charon"
+    },
+    "modifier_kitchen_disaster": {
+      "sha256": "2611a2464080cd6d67f1850ac833c80764ccf101948ca44b83e05cd4fbb269e7",
+      "speaker": "narrator",
+      "text": "A mentőakció legnagyobb hőstette nem is Zarkon legyőzése volt, hanem hogy túléltétek Vasfok-erőd konyháját és borospincéjét.",
+      "voice": "Charon"
+    },
+    "modifier_love_scandal": {
+      "sha256": "57c995b2ddce901a7b951e0156587e78532528be18d73e10f547102a8789a40a",
+      "speaker": "narrator",
+      "text": "Bragor parancsnok tepertős költeménye és Borbála titkos találkái végül Greg szakács fülébe jutottak — Vasfok-erődben egy hétig csak hideg kenyér volt vacsorára.",
+      "voice": "Charon"
+    },
+    "modifier_merciful_blades": {
+      "sha256": "d203ccee5a3007f5358d4d63b222f929686711e724c3f2a2de068329a5923362",
+      "speaker": "narrator",
+      "text": "Pali, a megkötözött tömlöcőr másnap felmondott Vasfok váruránál, és állítólag Báró Haldren kapujához jelentkezett őrnek.",
+      "voice": "Charon"
+    },
+    "modifier_trap_masters": {
+      "sha256": "5f1e3c9e8dd4d7db2453764b63a7640ff608566ae4ff11f4777edf9a24cb8826",
+      "speaker": "narrator",
+      "text": "A három börtönjárőr még reggel is a lenti veremből kiabált létráért — a környék őrei azóta gyanakodva kerülgetnek minden padlórácsot.",
+      "voice": "Charon"
+    },
+    "pali_01": {
+      "sha256": "e48c837eff30ab10a431430ca089ee35fcff93e9a69ec8658587729ebf5f8d75",
+      "speaker": "pali",
+      "text": "Állj, állj, leteszem a fegyvert! Látom, hogy nem vagytok hétköznapi csirkefogók — Havi négy ezüstért én biztosan nem halok meg!",
+      "voice": "Sadachbia"
+    }
+  },
+  "model": "gemini-3.8-flash-tts"
+}

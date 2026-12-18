@@ -164,6 +164,13 @@ export function createSession(transport, providedSchemas) {
     briefingAccept() {
       transport.send({ protocolVersion: PROTOCOL_VERSION, type: "briefing_accept" });
     },
+    hintAck(requestId) {
+      transport.send({
+        protocolVersion: PROTOCOL_VERSION,
+        type: "hint_ack",
+        request_id: requestId,
+      });
+    },
     exploreDecide(requestId, intent) {
       transport.send({
         protocolVersion: PROTOCOL_VERSION,
@@ -186,6 +193,9 @@ export function createSession(transport, providedSchemas) {
     },
     missionAbort() {
       transport.send({ protocolVersion: PROTOCOL_VERSION, type: "mission_abort" });
+    },
+    guideEvent(event) {
+      transport.send({ protocolVersion: PROTOCOL_VERSION, type: "guide_event", event });
     },
     on(type, handler) {
       if (!handlers.has(type)) {

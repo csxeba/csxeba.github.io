@@ -1,0 +1,11 @@
+{
+  "lines": {
+    "abort_abandoned": {
+      "sha256": "bf30e49a1b60ef9d2bd10ad6087d1142e64e20fbf50d43a82185f3559d012c35",
+      "speaker": "narrator",
+      "text": "A csapat feladta a küldetést és visszavonult. A vállalkozás félbeszakadt.",
+      "voice": "Charon"
+    }
+  },
+  "model": "gemini-3.8-flash-tts"
+}

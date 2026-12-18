@@ -12,6 +12,7 @@ import { createSession, webSocketTransport, webSocketUrl } from "./session.js";
 import { eventDuration } from "./anim-model.js";
 import { MOVE_MODES, directionBetween } from "./decision-model.js";
 import {
+  ABORT_VOICE,
   appendLog,
   appendMissionEvents,
   applyExploreState,
@@ -30,6 +31,7 @@ import {
   inventoryView,
   intentFor,
   liveExploreState,
+  markerActorId,
   mergeExploreState,
   rightClickIntent,
   selectHero,
@@ -38,6 +40,7 @@ import {
   createBarkToast,
   createBriefingPanel,
   createDebriefPanel,
+  createHintPanel,
   createInventoryPanel,
 } from "./mission-panels.js";
 import { createDialoguePanel } from "./dialogue-panel.js";
@@ -148,6 +151,7 @@ export function createMission(options) {
     schemas = undefined,
     clockNow = () => performance.now(),
     createRenderer = defaultCreateScene3d,
+    voice = { play() {}, stop() {} },
   } = options;
 
   const portraitIcons = createPortraitIcons(assets);
@@ -159,7 +163,7 @@ export function createMission(options) {
   const session = createSession(transport, schemas);
   const bark = createBarkToast(sceneScreen);
   const cinematic = createDiceCinematic(sceneScreen);
-  const panels = { briefing: null, dialogue: null, debrief: null, inventory: null };
+  const panels = { briefing: null, dialogue: null, debrief: null, inventory: null, hint: null };
 
   let renderer = null;
   let playback = null;
@@ -182,6 +186,7 @@ export function createMission(options) {
   let hover = null;
   let toast = null;
   let phase = "starting";
+  let phaseBeforeHint = null;
   let stopped = false;
   let sceneKey = null;
   let fighterKey = null;
@@ -204,8 +209,12 @@ export function createMission(options) {
   let money = { silver: 0, gold: 0 };
   let lastStateMessage = null;
   let pendingSceneView = null;
+  let pendingHint = null;
   let pendingDialogue = null;
   let pendingDebrief = null;
+  let activeGuide = null;
+  let pendingGuide = undefined;
+  let unsubscribeGuide = null;
   let combatVision = { source: null, seen: null, visible: null };
   let exploreSeenCache = { source: null, seen: null };
   let exploreExtrasCache = {
@@ -307,7 +316,13 @@ export function createMission(options) {
 
   function drainDeferredMessages() {
     flushPendingBarks();
-    if (pendingSceneView === null && pendingDialogue === null && pendingDebrief === null) {
+    if (
+      pendingSceneView === null &&
+      pendingHint === null &&
+      pendingDialogue === null &&
+      pendingDebrief === null &&
+      pendingGuide === undefined
+    ) {
       return;
     }
     if (combatBusy()) {
@@ -319,10 +334,20 @@ export function createMission(options) {
       handleDebrief(message);
       return;
     }
+    if (pendingGuide !== undefined) {
+      activeGuide = pendingGuide;
+      pendingGuide = undefined;
+      notify();
+    }
     if (pendingSceneView !== null) {
       const message = pendingSceneView;
       pendingSceneView = null;
       handleSceneView(message);
+    }
+    if (pendingHint !== null && !combatAwaitingDecision()) {
+      const message = pendingHint;
+      pendingHint = null;
+      handleHint(message);
     }
     if (pendingDialogue !== null) {
       const message = pendingDialogue;
@@ -388,6 +413,9 @@ export function createMission(options) {
     hidePanel("briefing");
     hidePanel("dialogue");
     hidePanel("debrief");
+    hidePanel("hint");
+    activeGuide = null;
+    pendingGuide = undefined;
   }
 
   function endDialogue() {
@@ -396,6 +424,7 @@ export function createMission(options) {
     sceneScreen.classList.remove("is-dialogue");
     dialogueSpeakerId = null;
     if (active) {
+      voice.stop();
       renderer?.clearFocus({ durationMs: 450 });
     }
   }
@@ -514,6 +543,9 @@ export function createMission(options) {
       hidePanel("inventory");
       return;
     }
+    if (activeGuide !== null) {
+      session.guideEvent("inventory_open");
+    }
     presentPanel(
       "inventory",
       createInventoryPanel(
@@ -614,7 +646,7 @@ export function createMission(options) {
     }
     showConfirmDialog({
       titleText: "Elhagyod a küldetést?",
-      questionText: "A küldetésben elért haladás elvész, és visszatérsz a karakterválasztóba.",
+      questionText: "A küldetésben elért haladás elvész, és visszatérsz a küldetésválasztóba.",
       confirmText: "Igen, kilépek",
       onConfirm: () => onExit(),
     });
@@ -637,11 +669,15 @@ export function createMission(options) {
     if (latestState === null) {
       return;
     }
+    const previousSelected = selectedHero;
     const next = selectHero(latestState, selectedHero, heroId);
     if (next === selectedHero) {
       return;
     }
     selectedHero = next;
+    if (activeGuide !== null && heroId !== previousSelected) {
+      session.guideEvent("select_hero");
+    }
     hud?.setSelected(selectedHero);
     notify();
   }
@@ -680,9 +716,6 @@ export function createMission(options) {
         }),
         { scene3d: renderer },
       );
-    }
-    if (beat.type === "timeScale") {
-      renderer?.setTimeScale?.(beat.value);
     }
     return null;
   }
@@ -770,6 +803,7 @@ export function createMission(options) {
     endDialogue();
     hidePanel("debrief");
     const panel = createBriefingPanel(message, () => {
+      voice.stop();
       hidePanel("briefing");
       phase = "exploration";
       setStatus("");
@@ -777,6 +811,45 @@ export function createMission(options) {
       notify();
     });
     presentPanel("briefing", panel);
+    voice.play(message?.voice);
+    notify();
+  }
+
+  function handleGuide(message) {
+    if (combatActive && combatBusy()) {
+      pendingGuide = message.guide ?? null;
+      return;
+    }
+    activeGuide = message.guide ?? null;
+    notify();
+  }
+
+  function handleHint(message) {
+    if (combatActive && (combatBusy() || combatAwaitingDecision())) {
+      pendingHint = message;
+      return;
+    }
+    if (phase !== "hint") {
+      phaseBeforeHint = phase;
+    }
+    phase = "hint";
+    closeExitConfirm();
+    hidePanel("hint");
+    const panel = createHintPanel(message, () => {
+      if (stopped || panels.hint !== panel) {
+        return;
+      }
+      hidePanel("hint");
+      phase =
+        phaseBeforeHint === "combat" && !combatActive
+          ? "exploration"
+          : (phaseBeforeHint ?? phase);
+      phaseBeforeHint = null;
+      session.hintAck(message.request_id);
+      notify();
+    });
+    presentPanel("hint", panel);
+    panel.focus();
     notify();
   }
 
@@ -1017,6 +1090,7 @@ export function createMission(options) {
       message,
       { heroName, isHeroSpeaker: cast.isHeroSpeaker },
       (choice) => {
+        voice.stop();
         endDialogue();
         session.dialogueChoose(choice);
         notify();
@@ -1025,6 +1099,7 @@ export function createMission(options) {
     panels.dialogue = panel;
     sceneScreen.append(panel.element);
     sceneScreen.classList.add("is-dialogue");
+    voice.play(message?.voice);
     if (elements.missionAbort !== null) {
       elements.missionAbort.hidden = false;
     }
@@ -1042,6 +1117,7 @@ export function createMission(options) {
     endDialogue();
     hidePanel("briefing");
     hidePanel("debrief");
+    hidePanel("hint");
     hidePanel("inventory");
     if (elements.missionInventory !== null) {
       elements.missionInventory.hidden = true;
@@ -1051,6 +1127,7 @@ export function createMission(options) {
     if (elements.missionAbort !== null) {
       elements.missionAbort.hidden = true;
     }
+    voice.play(view.voice);
   }
 
   function freezeCombat() {
@@ -1068,6 +1145,8 @@ export function createMission(options) {
   }
 
   function handleDebrief(message) {
+    activeGuide = null;
+    pendingGuide = undefined;
     if (combatBusy()) {
       pendingDebrief = message;
       return;
@@ -1262,7 +1341,36 @@ export function createMission(options) {
   }
 
   function rotate(delta) {
+    if (activeGuide !== null) {
+      session.guideEvent("camera_rotate");
+    }
     renderer?.rotate(delta);
+  }
+
+  function ackGuide() {
+    if (activeGuide !== null && activeGuide.ack === true) {
+      session.guideEvent("ack");
+    }
+  }
+
+  function guideCellsFor(stateFighters) {
+    if (activeGuide === null) {
+      return [];
+    }
+    const cells = (activeGuide.highlight?.cells ?? [])
+      .filter((cell) => Array.isArray(cell) && cell.length === 2)
+      .map((cell) => [cell[0], cell[1]]);
+    const fighterId = activeGuide.highlight?.fighter;
+    if (typeof fighterId === "string") {
+      const fighter = Array.isArray(stateFighters)
+        ? stateFighters.find((entry) => entry.id === fighterId)
+        : stateFighters?.[fighterId];
+      const position = fighter?.pos ?? fighter?.position;
+      if (Array.isArray(position) && position.length === 2) {
+        cells.push([position[0], position[1]]);
+      }
+    }
+    return cells;
   }
 
   function getZoom() {
@@ -1326,7 +1434,7 @@ export function createMission(options) {
       const ui = interactive.state();
       const vision = combatVisionSets();
       renderer.draw(fightState, tween, true, {
-        selectedId: ui.viewedActorId ?? ui.selected,
+        selectedId: markerActorId(ui, fightState),
         eligibleIds: ui.eligibleActors,
         path: ui.previewPath,
         hover: ui.hover,
@@ -1335,6 +1443,7 @@ export function createMission(options) {
         visible: vision.visible,
         hiddenFighters: hiddenFightersFor(fightState),
         reachCells: ui.reachCells,
+        guideCells: guideCellsFor(fightState.fighters),
       });
       if (fightState.log.length > combatLogSeen) {
         missionLog = appendLog(
@@ -1343,7 +1452,7 @@ export function createMission(options) {
         );
         combatLogSeen = fightState.log.length;
       }
-      hud?.setSelected(ui.viewedActorId ?? fightState.actor);
+      hud?.setSelected(markerActorId(ui, fightState));
       hud?.setEligible(ui.eligibleActors);
       const requestKey =
         ui.request !== null && typeof ui.request === "object"
@@ -1396,6 +1505,7 @@ export function createMission(options) {
     extras.highlight = dialogueSpeakerId;
     extras.previewText = hint;
     extras.exits = exploreExitMarkers(latestState);
+    extras.guideCells = guideCellsFor(state.fighters);
     renderer.draw(state, tween, false, extras);
     if (panels.dialogue !== null) {
       updateDialogueAnchor();
@@ -1420,12 +1530,13 @@ export function createMission(options) {
 
   function state() {
     if (combatActive && interactive !== null) {
-      return { ...interactive.state(), ended: null, showClock: true };
+      return { ...interactive.state(), ended: null, showClock: true, guide: activeGuide };
     }
     const awaiting = answering();
     const live = currentLiveState();
     return {
       showClock: phase === "combat",
+      guide: activeGuide,
       ready: renderer !== null,
       request: awaiting ? { request_id: latestState.request_id } : null,
       requestId: awaiting ? latestState.request_id : null,
@@ -1455,11 +1566,19 @@ export function createMission(options) {
     if (stopped || phase === "debrief") {
       return;
     }
+    activeGuide = null;
+    pendingGuide = undefined;
     session.missionAbort();
     transport.close();
     freezeCombat();
     showDebrief(
-      debriefView({ outcome: "abandoned", silver: money.silver, gold: money.gold, modifiers: [] }),
+      debriefView({
+        outcome: "abandoned",
+        silver: money.silver,
+        gold: money.gold,
+        modifiers: [],
+        voice: [ABORT_VOICE],
+      }),
     );
     notify();
   }
@@ -1469,6 +1588,13 @@ export function createMission(options) {
       return;
     }
     stopped = true;
+    if (unsubscribeGuide !== null) {
+      unsubscribeGuide();
+      unsubscribeGuide = null;
+    }
+    activeGuide = null;
+    pendingGuide = undefined;
+    voice.stop();
     if (elements.missionInventory !== null) {
       elements.missionInventory.onclick = null;
     }
@@ -1482,6 +1608,7 @@ export function createMission(options) {
     combatRoster = [];
     dialogueSpeakerId = null;
     pendingSceneView = null;
+    pendingHint = null;
     pendingDialogue = null;
     pendingDebrief = null;
     sceneScreen.classList.remove("is-dialogue");
@@ -1502,6 +1629,8 @@ export function createMission(options) {
 
   function start() {
     session.on("mission_briefing", handleBriefing);
+    unsubscribeGuide = session.on("guide", handleGuide);
+    session.on("hint", handleHint);
     session.on("mission_state", handleState);
     session.on("explore_state", handleExploreState);
     session.on("explore_events", handleExploreEvents);
@@ -1542,6 +1671,7 @@ export function createMission(options) {
     chooseWeapon,
     choosePotion,
     clearToast,
+    ackGuide,
     rotate,
     getZoom,
     requestExit,

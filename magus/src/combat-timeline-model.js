@@ -1,12 +1,7 @@
-import {
-  damageCinematicKinds,
-  finishingAttackIndex,
-  strikeCinematicKinds,
-} from "./dice-cinematic-model.js";
+import { damageCinematicKinds, strikeCinematicKinds } from "./dice-cinematic-model.js";
 import { eventDuration } from "./anim-model.js";
 
 export const ROLL_CARD_MS = 1500;
-export const SLOW_MOTION_SCALE = 0.32;
 
 function pushBeat(beats, index, beat) {
   const list = beats.get(index);
@@ -67,20 +62,16 @@ export function createTimeline() {
   const afterBeats = new Map();
   let offset = 0;
 
-  function add(events, { isCombatEnd = false } = {}) {
+  function add(events) {
     const list = events ?? [];
     const base = offset;
-    const finishingIndex = finishingAttackIndex(list, { isCombatEnd });
     const attacks = new Map();
     for (let index = 0; index < list.length; index += 1) {
       const event = list[index];
       if (event.type !== "attack") {
         continue;
       }
-      attacks.set(index, {
-        isFinishing: index === finishingIndex,
-        damageIndex: pairedDamageIndex(list, index),
-      });
+      attacks.set(index, { damageIndex: pairedDamageIndex(list, index) });
     }
     const damageOwner = new Map();
     for (const [attackIndex, entry] of attacks) {
@@ -100,26 +91,19 @@ export function createTimeline() {
         const anchor = base + attackAnchorIndex(list, index);
         const damage = entry.damageIndex >= 0 ? list[entry.damageIndex] : null;
         pushBeat(beforeBeats, anchor, card(event, ROLL_CARD_MS));
-        for (const kind of strikeCinematicKinds(event, entry.isFinishing)) {
+        for (const kind of strikeCinematicKinds(event)) {
           pushBeat(beforeBeats, anchor, { type: "cinematic", kind, attack: event, damage });
-        }
-        if (entry.isFinishing) {
-          pushBeat(beforeBeats, globalIndex, { type: "timeScale", value: SLOW_MOTION_SCALE });
         }
         continue;
       }
       if (event.type === "damage") {
         const ownerIndex = damageOwner.get(index);
-        const owner = ownerIndex === undefined ? null : attacks.get(ownerIndex);
         pushBeat(beforeBeats, globalIndex, card(event, 0));
-        if (owner !== null && owner.isFinishing) {
-          pushBeat(afterBeats, globalIndex, { type: "timeScale", value: 1 });
-        }
         pushBeat(afterBeats, globalIndex, {
           type: "hold",
           ms: Math.max(0, ROLL_CARD_MS - eventDuration(event)),
         });
-        if (owner !== null) {
+        if (ownerIndex !== undefined) {
           for (const kind of damageCinematicKinds(list[ownerIndex], event)) {
             pushBeat(afterBeats, globalIndex, {
               type: "cinematic",

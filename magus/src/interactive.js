@@ -214,6 +214,9 @@ export function createInteractive(options) {
   }
 
   function bannerText() {
+    if (ability === "defend" && answerable()) {
+      return "Védekező harc: kattints egy hátrálási mezőre, vagy újra a gombra / saját meződre a helyben maradáshoz.";
+    }
     return requestBanner(request);
   }
 
@@ -273,9 +276,6 @@ export function createInteractive(options) {
         { scene3d },
       );
     }
-    if (beat.type === "timeScale") {
-      getScene3d()?.setTimeScale?.(beat.value);
-    }
     return null;
   }
 
@@ -283,6 +283,7 @@ export function createInteractive(options) {
     if (playerFighter(id) === null) {
       return false;
     }
+    toast = null;
     if (request === null) {
       selected = id;
       notify();
@@ -369,6 +370,7 @@ export function createInteractive(options) {
     }
     answered = true;
     preview = null;
+    toast = null;
     session.decide(request.request_id, intent);
     notify();
   }
@@ -408,9 +410,7 @@ export function createInteractive(options) {
       return;
     }
     applyFow(message);
-    timeline.add(message.events, {
-      isCombatEnd: message.events.some((event) => event?.type === "combat_end"),
-    });
+    timeline.add(message.events);
     appendedEvents.push(...message.events);
     playback.append(message.events);
     if (!playing) {
@@ -425,6 +425,7 @@ export function createInteractive(options) {
   function handleRequest(message) {
     applyFow(message);
     request = message;
+    toast = null;
     answered = false;
     activeSlot = defaultActiveSlot(message);
     ability = "attack";
@@ -586,10 +587,10 @@ export function createInteractive(options) {
         target.id,
       );
       if (result.intent !== undefined && result.intent !== null) {
+        send(result.intent);
         if (typeof result.note === "string") {
           showToast(result.note);
         }
-        send(result.intent);
       } else {
         showToast(result.reason ?? "Erre most nem lehet támadni.");
       }
@@ -650,6 +651,7 @@ export function createInteractive(options) {
       }
       ability = "defend";
       preview = null;
+      toast = null;
       notify();
       return;
     }
@@ -669,6 +671,7 @@ export function createInteractive(options) {
       return;
     }
     ability = id;
+    toast = null;
     notify();
   }
 
@@ -677,6 +680,7 @@ export function createInteractive(options) {
       return;
     }
     moveMode = mode;
+    toast = null;
     refreshPreview();
     notify();
   }
@@ -696,6 +700,7 @@ export function createInteractive(options) {
     }
     activeSlot = slot;
     preview = null;
+    toast = null;
     send(drawIntent(slot));
   }
 
@@ -711,6 +716,7 @@ export function createInteractive(options) {
     if (request.in_hand === slot) {
       activeSlot = slot;
       preview = null;
+      toast = null;
       notify();
       return;
     }
@@ -725,6 +731,7 @@ export function createInteractive(options) {
     if (!answerable() || !DIRECTIONS.has(direction)) {
       return;
     }
+    toast = null;
     send(turnIntent(direction));
   }
 
@@ -741,6 +748,7 @@ export function createInteractive(options) {
       showToast(option.reason);
       return;
     }
+    toast = null;
     send(drinkIntent(tier));
   }
 

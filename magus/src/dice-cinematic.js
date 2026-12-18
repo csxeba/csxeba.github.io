@@ -580,7 +580,7 @@ function cellSpan(left, right) {
 
 function cameraZoom(cinematic) {
   const span = cellSpan(cinematic.attackerCell, cinematic.defenderCell);
-  const preferred = cinematic.isRanged ? 1.25 : cinematic.kind === "finishing_move" ? 2.2 : 1.85;
+  const preferred = cinematic.isRanged ? 1.25 : 1.85;
   const fitted = 9 / (span + 4) + 0.35;
   return clampNumber(Math.min(preferred, fitted), 0.8, 2.4);
 }
@@ -591,10 +591,12 @@ export function createDiceCinematic(container) {
   const view = typeof window !== "undefined" ? window : globalThis;
   let overlay = null;
   let card = null;
+  let headerNode = null;
   let iconNode = null;
   let titleNode = null;
   let subtitleNode = null;
   let rowNode = null;
+  let footerNode = null;
   let activeDice = [];
   let frameHandle = null;
   let lastFrame = 0;
@@ -611,11 +613,13 @@ export function createDiceCinematic(container) {
     overlay = element("div", OVERLAY_CLASS);
     overlay.setAttribute("aria-hidden", "true");
     card = element("div", CARD_CLASS);
+    headerNode = element("div", "dice-header");
     iconNode = element("div", "dice-icon");
     titleNode = element("div", "dice-title");
     subtitleNode = element("div", "dice-subtitle");
     rowNode = element("div", "dice-row");
-    card.append(iconNode, titleNode, rowNode, subtitleNode);
+    footerNode = element("div", "dice-footer");
+    card.append(headerNode, iconNode, titleNode, rowNode, subtitleNode, footerNode);
     overlay.append(card);
     host.append(overlay);
   }
@@ -697,8 +701,17 @@ export function createDiceCinematic(container) {
     rowNode?.replaceChildren();
     titleNode.textContent = cinematic.title;
     subtitleNode.textContent = cinematic.subtitle;
+    const headerText = typeof cinematic.header === "string" ? cinematic.header : "";
+    headerNode.textContent = headerText;
+    headerNode.hidden = headerText === "";
+    const footerLines = Array.isArray(cinematic.footer)
+      ? cinematic.footer.filter((line) => typeof line === "string" && line.length > 0)
+      : [];
+    footerNode.replaceChildren(
+      ...footerLines.map((line) => element("div", "dice-footer-line", line)),
+    );
+    footerNode.hidden = footerLines.length === 0;
     setIcon(cinematic);
-    card.classList.toggle("is-finishing", cinematic.kind === "finishing_move");
     overlay.classList.add("is-visible");
     overlay.setAttribute("aria-hidden", "false");
     const showDice = hasDiceRoll(cinematic);
@@ -904,10 +917,12 @@ export function createDiceCinematic(container) {
     }
     overlay = null;
     card = null;
+    headerNode = null;
     iconNode = null;
     titleNode = null;
     subtitleNode = null;
     rowNode = null;
+    footerNode = null;
     activeDice = [];
   }
 

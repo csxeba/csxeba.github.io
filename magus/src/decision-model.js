@@ -1,3 +1,11 @@
+import {
+  CHARGE_DAMAGE_MULTIPLIER,
+  CHARGE_TE_BONUS,
+  OPEN_DEFENSE_BONUS,
+  PINNED_DEFENSE_BONUS,
+} from "./rule-constants.js";
+import { multiplierName } from "./attack-notes-model.js";
+
 export const MODE_NAMES = {
   walk: "Séta",
   sprint: "Rohanás",
@@ -212,12 +220,14 @@ export function abilityBar(
       id: "charge",
       enabled: chargeEnabled,
       reason: chargeEnabled ? null : firstReason(charge),
+      bonus: `TÉ +${CHARGE_TE_BONUS} · ${multiplierName(CHARGE_DAMAGE_MULTIPLIER)} sebzés`,
     },
     {
       id: "defend",
       enabled: defend.legal === true,
       reason: defend.legal === true ? null : (defend.reason ?? null),
       retreats: defendRetreats,
+      bonus: `VÉ +${OPEN_DEFENSE_BONUS} · helyhez kötve +${PINNED_DEFENSE_BONUS}`,
     },
     {
       id: "weapon",

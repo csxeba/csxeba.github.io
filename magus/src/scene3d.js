@@ -61,6 +61,7 @@ const ROTATION_MS = 250;
 const CROSSFADE_MS = 150;
 const FOCUS_MS = 450;
 const RING_PULSE_MS = 900;
+const GUIDE_PULSE_MS = 1100;
 const RIGHT_CLICK_SLOP = 6;
 const FLOOR_SCALE = 0.5;
 const BARS_SCALE = new THREE.Vector3(0.25, 0.25, 1);
@@ -891,6 +892,43 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     return eligibleMarkers[index];
   }
 
+  const guideGeometry = new THREE.RingGeometry(0.36, 0.46, 36);
+  const guideMaterial = new THREE.MeshBasicMaterial({
+    color: 0xffd24a,
+    transparent: true,
+    opacity: 0.86,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const guideGlowGeometry = new THREE.CircleGeometry(0.44, 32);
+  const guideGlowMaterial = new THREE.MeshBasicMaterial({
+    color: 0xffd24a,
+    transparent: true,
+    opacity: 0.16,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const guideMarkers = [];
+
+  function guideMarkerAt(index) {
+    while (guideMarkers.length <= index) {
+      const marker = new THREE.Group();
+      const ring = new THREE.Mesh(guideGeometry, guideMaterial);
+      const glow = new THREE.Mesh(guideGlowGeometry, guideGlowMaterial);
+      ring.rotation.x = -Math.PI / 2;
+      glow.rotation.x = -Math.PI / 2;
+      glow.position.y = -0.002;
+      marker.add(glow, ring);
+      marker.position.y = MARKER_Y + 0.003;
+      marker.visible = false;
+      threeScene.add(marker);
+      guideMarkers.push(marker);
+    }
+    return guideMarkers[index];
+  }
+
   const hoverPlane = new THREE.PlaneGeometry(0.94, 0.94);
   const hoverEdges = new THREE.EdgesGeometry(hoverPlane);
   const hoverMaterial = new THREE.MeshBasicMaterial({
@@ -1101,6 +1139,32 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     }
     for (let index = count; index < eligibleMarkers.length; index += 1) {
       eligibleMarkers[index].visible = false;
+    }
+  }
+
+  function updateGuideMarkers(extras, now) {
+    const cells = Array.isArray(extras?.guideCells) ? extras.guideCells : [];
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const pulse = (Math.sin((now / GUIDE_PULSE_MS) * Math.PI * 2) + 1) / 2;
+    guideMaterial.opacity = reducedMotion ? 0.88 : 0.7 + pulse * 0.28;
+    guideGlowMaterial.opacity = reducedMotion ? 0.24 : 0.1 + pulse * 0.16;
+    let count = 0;
+    for (const cell of cells) {
+      if (!Array.isArray(cell) || cell.length !== 2) {
+        continue;
+      }
+      const world = cellToWorld(cell, cellScratch);
+      const marker = guideMarkerAt(count);
+      marker.visible = true;
+      marker.position.set(world.x, MARKER_Y + 0.003, world.z);
+      marker.scale.setScalar(reducedMotion ? 1.04 : 1 + pulse * 0.1);
+      count += 1;
+    }
+    for (let index = count; index < guideMarkers.length; index += 1) {
+      guideMarkers[index].visible = false;
     }
   }
 
@@ -1409,6 +1473,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     updateSelectionMarker(state, extras, now);
     updateSpeakerMarker(state, extras, now);
     updateEligibleMarkers(state, extras, now);
+    updateGuideMarkers(extras, now);
     updateHoverMarker(extras);
     updateWallFading(extras);
     flickerLights(now);
@@ -1685,6 +1750,10 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     for (const resource of disposables) {
       resource.dispose();
     }
+    guideGeometry.dispose();
+    guideMaterial.dispose();
+    guideGlowGeometry.dispose();
+    guideGlowMaterial.dispose();
     for (const view of propViews.values()) {
       view.light?.dispose();
       disposeRing(view.ring);

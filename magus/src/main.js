@@ -13,12 +13,13 @@ import { createTimeline } from "./combat-timeline-model.js";
 import { cinematicFor } from "./dice-cinematic-model.js";
 import { createDiceCinematic } from "./dice-cinematic.js";
 import { createMission, loadMissions } from "./mission.js";
-import { createPartyPanel } from "./mission-panels.js";
+import { createMissionSelectorPanel, createPartyPanel } from "./mission-panels.js";
 import { partyErrors } from "./mission-model.js";
 import { fillModeOptions } from "./start-modes.js";
 import { createZoomGauge } from "./zoom-gauge.js";
 import { createRollFeed } from "./roll-feed.js";
 import { createSoundEngine } from "./sound.js";
+import { createVoicePlayer } from "./voice.js";
 import { createHeroPreviewStage } from "./hero-preview.js";
 import { createPortraitIcons } from "./portrait-icons.js";
 import { shouldIgnoreSyntheticClick } from "./touch-input-model.js";
@@ -58,12 +59,20 @@ const MOVE_MODE_ORDER = ["sprint", "walk"];
 const elements = {
   titleScreen: document.getElementById("title-screen"),
   enterGame: document.getElementById("enter-game"),
-  startScreen: document.getElementById("start-screen"),
+  missionScreen: document.getElementById("mission-screen"),
+  missionHeading: document.getElementById("mission-heading"),
+  missionTagline: document.getElementById("mission-tagline"),
+  missionPicker: document.getElementById("mission-picker"),
+  missionStatus: document.getElementById("mission-status"),
+  replayForm: document.getElementById("replay-form"),
+  replaySeed: document.getElementById("replay-seed-input"),
+  partyScreen: document.getElementById("party-screen"),
+  partyForm: document.getElementById("party-form"),
+  partyBack: document.getElementById("party-back"),
+  partyMissionTitle: document.getElementById("party-mission-title"),
+  partyMissionSubtitle: document.getElementById("party-mission-subtitle"),
+  partyStatus: document.getElementById("party-status"),
   sceneScreen: document.getElementById("scene-screen"),
-  startForm: document.getElementById("start-form"),
-  startHeading: document.getElementById("start-heading"),
-  startTagline: document.getElementById("start-tagline"),
-  startStatus: document.getElementById("start-status"),
   modeField: document.getElementById("mode-field"),
   modeSelect: document.getElementById("mode-select"),
   scene: document.getElementById("scene-select"),
@@ -99,6 +108,11 @@ const elements = {
   missionMoney: document.getElementById("mission-money"),
   missionInventory: document.getElementById("mission-inventory"),
   missionAbort: document.getElementById("mission-abort"),
+  missionGuide: document.getElementById("mission-guide"),
+  missionGuideStep: document.getElementById("mission-guide-step"),
+  missionGuideTitle: document.getElementById("mission-guide-title"),
+  missionGuideText: document.getElementById("mission-guide-text"),
+  missionGuideAck: document.getElementById("mission-guide-ack"),
 };
 
 const zoomGauge = createZoomGauge(
@@ -107,6 +121,7 @@ const zoomGauge = createZoomGauge(
   elements.zoomGaugeValue,
 );
 const sound = createSoundEngine();
+const voice = createVoicePlayer({ isMuted: () => sound.isMuted() });
 const rollFeed = createRollFeed(elements.sceneScreen);
 const replayCinematic = createDiceCinematic(elements.sceneScreen);
 
@@ -174,9 +189,14 @@ let heroPreviewStage = null;
 let previewLoadSeq = 0;
 let portraitIcons = null;
 
-function setStartStatus(message, isError = false) {
-  elements.startStatus.textContent = message;
-  elements.startStatus.classList.toggle("is-error", isError);
+function setMissionStatus(message, isError = false) {
+  elements.missionStatus.textContent = message;
+  elements.missionStatus.classList.toggle("is-error", isError);
+}
+
+function setPartyStatus(message, isError = false) {
+  elements.partyStatus.textContent = message;
+  elements.partyStatus.classList.toggle("is-error", isError);
 }
 
 function setSceneStatus(message, isError = false) {
@@ -215,9 +235,6 @@ function replayBeat(beat) {
       cinematicFor(beat.kind, { attack: beat.attack, damage: beat.damage, fighters }),
       { scene3d: renderer },
     );
-  }
-  if (beat.type === "timeScale") {
-    renderer?.setTimeScale?.(beat.value);
   }
   return null;
 }
@@ -358,15 +375,32 @@ function stepBack() {
   updatePlayButton();
 }
 
+let currentScreen = "title";
+
+function showScreen(name) {
+  currentScreen = name;
+  const screens = {
+    title: elements.titleScreen,
+    missions: elements.missionScreen,
+    party: elements.partyScreen,
+    scene: elements.sceneScreen,
+  };
+  for (const [key, screen] of Object.entries(screens)) {
+    if (screen !== null) {
+      screen.hidden = key !== name;
+    }
+  }
+  if (name === "party") {
+    heroPreviewStage?.resume();
+  } else {
+    heroPreviewStage?.pause();
+  }
+}
+
 function dismissTitleScreen() {
   sound.play("ui_click");
-  if (elements.titleScreen !== null) {
-    elements.titleScreen.hidden = true;
-  }
-  elements.startScreen.hidden = false;
-  if (missionModeSelected()) {
-    heroPreviewStage?.resume();
-  }
+  showScreen("missions");
+  syncMissionMode();
 }
 
 function currentScene() {
@@ -404,24 +438,19 @@ function fillSideOptions(scene) {
 function applySeedBounds(scene) {
   const seeds = sceneSeeds(scene);
   if (seeds === null || seeds.length === 0) {
-    elements.seed.min = "0";
-    elements.seed.removeAttribute("max");
-    elements.seed.value = "1";
+    elements.replaySeed.min = "0";
+    elements.replaySeed.removeAttribute("max");
+    elements.replaySeed.value = "1";
     return;
   }
-  elements.seed.min = String(Math.min(...seeds));
-  elements.seed.max = String(Math.max(...seeds));
-  const value = Number(elements.seed.value);
-  elements.seed.value = String(seeds.includes(value) ? value : seeds[0]);
+  elements.replaySeed.min = String(Math.min(...seeds));
+  elements.replaySeed.max = String(Math.max(...seeds));
+  const value = Number(elements.replaySeed.value);
+  elements.replaySeed.value = String(seeds.includes(value) ? value : seeds[0]);
 }
 
 function showScene() {
-  heroPreviewStage?.pause();
-  if (elements.titleScreen !== null) {
-    elements.titleScreen.hidden = true;
-  }
-  elements.startScreen.hidden = true;
-  elements.sceneScreen.hidden = false;
+  showScreen("scene");
 }
 
 function hideToast() {
@@ -453,7 +482,7 @@ function disposePortraitIcons() {
   portraitIcons = null;
 }
 
-function showStart() {
+function leaveScene() {
   loadSeq += 1;
   rollFeed.clear();
   replayCinematic.clear();
@@ -463,6 +492,8 @@ function showStart() {
     mission.stop();
     mission = null;
   }
+  renderGuide(null);
+  elements.sceneScreen.classList.remove("is-combat");
   if (elements.missionAbort !== null) {
     elements.missionAbort.hidden = true;
   }
@@ -492,15 +523,13 @@ function showStart() {
   }
   elements.replayControls.hidden = true;
   elements.round.hidden = false;
-  if (elements.titleScreen !== null) {
-    elements.titleScreen.hidden = true;
-  }
-  elements.sceneScreen.hidden = true;
-  elements.startScreen.hidden = false;
-  if (missionModeSelected()) {
-    heroPreviewStage?.resume();
-  }
-  syncMissionSetup();
+}
+
+function showMissions() {
+  leaveScene();
+  disposeHeroPreview();
+  showScreen("missions");
+  syncMissionMode();
 }
 
 function disposeHeroPreview() {
@@ -523,7 +552,7 @@ async function attachHeroPreviews(panel, roster) {
   disposeHeroPreview();
   heroPreviewStage = createHeroPreviewStage(assets, roster);
   panel.setPreviewStage(heroPreviewStage);
-  if (elements.startScreen.hidden) {
+  if (currentScreen !== "party") {
     heroPreviewStage.pause();
   }
 }
@@ -686,10 +715,18 @@ function weaponStatLine(weapon) {
 function weaponFlyout(entry, state) {
   const flyout = document.createElement("div");
   flyout.className = "ability-flyout";
+  const uiHighlights = new Set(
+    Array.isArray(state.guide?.highlight?.ui) ? state.guide.highlight.ui : [],
+  );
   for (const weapon of entry.slots) {
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.weaponSlot = String(weapon.slot);
+    if (Number.isInteger(weapon.ammo) && weapon.ammo <= 0) {
+      button.disabled = true;
+      button.title = weapon.kind === "thrown" ? "Elfogyott." : "Elfogyott a lőszer.";
+    }
+    button.classList.toggle("is-guide-pulse", uiHighlights.has(`weapon_slot:${weapon.slot}`));
     const cost =
       Number.isInteger(weapon.action_cost) && weapon.action_cost > 1
         ? ` (${weapon.action_cost} cselekedet)`
@@ -752,7 +789,13 @@ function abilitySlot(entry, state) {
   button.className = "ability-button";
   button.dataset.ability = entry.id;
   const blocked = !state.answerable || state.actionLocked === true;
-  const explainOnClick = entry.id === "enter_combat" && !entry.enabled && !blocked;
+  const flyout = entry.id === "move" || entry.id === "weapon" || entry.id === "potion";
+  const explainOnClick =
+    !flyout &&
+    !entry.enabled &&
+    typeof entry.reason === "string" &&
+    entry.reason !== "" &&
+    !blocked;
   button.disabled = blocked || (!entry.enabled && !explainOnClick);
   if (explainOnClick) {
     button.setAttribute("aria-disabled", "true");
@@ -763,15 +806,21 @@ function abilitySlot(entry, state) {
   }
   if (!entry.enabled && entry.reason) {
     wrap.title = entry.reason;
+    button.title = entry.reason;
   }
   if (entry.id === "delay" && entry.enabled) {
     wrap.title = "Feladod a kezdeményezést, és a kör végén következel.";
+    button.title = "Feladod a kezdeményezést, és a kör végén következel.";
   }
+  const uiHighlights = new Set(
+    Array.isArray(state.guide?.highlight?.ui) ? state.guide.highlight.ui : [],
+  );
+  button.classList.toggle("is-guide-pulse", uiHighlights.has(`ability:${entry.id}`));
   const icon = document.createElement("span");
   icon.className = "ability-icon";
   const label = document.createElement("span");
   label.className = "ability-label";
-  let activeWeaponStats = null;
+  let subLine = null;
   if (entry.id === "move") {
     icon.textContent = MODE_ICONS[state.moveMode] ?? MODE_ICONS.walk;
     label.textContent = MODE_NAMES[state.moveMode] ?? MODE_NAMES.walk;
@@ -783,13 +832,15 @@ function abilitySlot(entry, state) {
   } else if (entry.id === "weapon") {
     icon.textContent = ABILITY_ICONS.weapon;
     const activeWeapon =
-      (entry.slots ?? []).find((w) => w.slot === state.activeSlot) ?? entry.slots?.[0] ?? null;
-    label.textContent = activeWeapon?.name ?? ABILITY_LABELS.weapon;
+      state.activeSlot === null || state.activeSlot === undefined
+        ? null
+        : ((entry.slots ?? []).find((w) => w.slot === state.activeSlot) ?? null);
+    label.textContent = activeWeapon?.name ?? "Üres kéz";
     const statLine = weaponStatLine(activeWeapon);
     if (statLine !== "") {
-      activeWeaponStats = document.createElement("span");
-      activeWeaponStats.className = "weapon-active-stats";
-      activeWeaponStats.textContent = statLine;
+      subLine = document.createElement("span");
+      subLine.className = "weapon-active-stats";
+      subLine.textContent = statLine;
     }
     button.setAttribute("aria-expanded", String(abilityOpen === "weapon"));
     button.addEventListener("click", () => {
@@ -811,13 +862,19 @@ function abilitySlot(entry, state) {
         ? ` (${entry.action_cost} cselekedet)`
         : "";
     label.textContent = `${ABILITY_LABELS[entry.id] ?? entry.id}${cost}`;
+    if (typeof entry.bonus === "string" && entry.bonus !== "") {
+      subLine = document.createElement("span");
+      subLine.className = "ability-bonus";
+      subLine.textContent = entry.bonus;
+      button.classList.add("has-bonus");
+    }
     button.addEventListener("click", () => {
       mission?.chooseAbility(entry.id);
     });
   }
   button.append(icon, label);
-  if (activeWeaponStats !== null) {
-    button.append(activeWeaponStats);
+  if (subLine !== null) {
+    button.append(subLine);
   }
   wrap.append(button);
   if (entry.id === "move" && abilityOpen === "move") {
@@ -914,6 +971,29 @@ function updateActionBanner(state) {
   elements.actionBanner.hidden = false;
 }
 
+function renderGuide(state) {
+  if (elements.missionGuide === null) {
+    return;
+  }
+  const guide = state?.guide ?? null;
+  if (guide === null) {
+    elements.missionGuide.hidden = true;
+    elements.missionInventory?.classList.remove("is-guide-pulse");
+    elements.rotateLeft?.parentElement?.classList.remove("is-guide-pulse");
+    elements.portraits?.classList.remove("is-guide-pulse");
+    return;
+  }
+  elements.missionGuide.hidden = false;
+  elements.missionGuideStep.textContent = `${guide.step}/${guide.total}`;
+  elements.missionGuideTitle.textContent = guide.title ?? "";
+  elements.missionGuideText.textContent = guide.text ?? "";
+  elements.missionGuideAck.hidden = guide.ack !== true;
+  const ui = new Set(Array.isArray(guide.highlight?.ui) ? guide.highlight.ui : []);
+  elements.missionInventory?.classList.toggle("is-guide-pulse", ui.has("inventory"));
+  elements.rotateLeft?.parentElement?.classList.toggle("is-guide-pulse", ui.has("camera"));
+  elements.portraits?.classList.toggle("is-guide-pulse", ui.has("portrait"));
+}
+
 function syncMission() {
   if (mission === null) {
     return;
@@ -925,6 +1005,8 @@ function syncMission() {
   } else if (state.showClock === false) {
     elements.round.hidden = true;
   }
+  elements.sceneScreen.classList.toggle("is-combat", state.showClock === true);
+  renderGuide(state);
   if (state.requestId !== lastRequestId) {
     lastRequestId = state.requestId;
     abilityOpen = null;
@@ -941,46 +1023,85 @@ function missionModeSelected() {
   return !staticMode || elements.modeSelect.value === "mission";
 }
 
-function syncModeTexts() {
-  if (elements.startHeading !== null) {
-    elements.startHeading.textContent = missionModeSelected()
-      ? "M.A.G.U.S. küldetés"
-      : "M.A.G.U.S. taktikai harcszimulátor";
-  }
-  if (elements.startTagline !== null) {
-    elements.startTagline.textContent = missionModeSelected()
-      ? "Állítsd össze a csapatot és válassz felderítőt."
-      : "Válassz jelenetet, seedet és oldalt.";
-  }
-}
-
-function syncMissionSetup() {
+function syncMissionMode() {
   const selected = missionModeSelected();
-  elements.startForm.classList.toggle("is-mission-mode", selected);
   if (elements.modeField !== null) {
     elements.modeField.hidden = !staticMode;
   }
-  if (elements.sceneField !== null) {
-    elements.sceneField.hidden = selected;
+  if (elements.missionPicker !== null) {
+    elements.missionPicker.hidden = !selected;
   }
-  if (elements.sideField !== null) {
-    elements.sideField.hidden = selected;
+  if (elements.replayForm !== null) {
+    elements.replayForm.hidden = selected;
   }
-  if (elements.startButton !== null) {
-    elements.startButton.hidden = selected;
+  if (elements.missionHeading !== null) {
+    elements.missionHeading.textContent = selected
+      ? "Válassz küldetést"
+      : "M.A.G.U.S. taktikai harcszimulátor";
   }
-  if (elements.missionSetup !== null) {
-    elements.missionSetup.hidden = !selected;
-  }
-  syncModeTexts();
-  if (!selected) {
-    heroPreviewStage?.pause();
-  } else if (!elements.startScreen.hidden) {
-    heroPreviewStage?.resume();
+  if (elements.missionTagline !== null) {
+    elements.missionTagline.textContent = selected
+      ? "Válassz egy kalandot az induláshoz."
+      : "Válassz jelenetet, seedet és oldalt.";
   }
   if (selected) {
-    loadMissionSetup();
+    loadMissionList();
   }
+}
+
+function renderMissionPicker() {
+  if (elements.missionPicker === null) {
+    return;
+  }
+  const panel = createMissionSelectorPanel(missionList, selectMission);
+  elements.missionPicker.replaceChildren(panel.element);
+}
+
+async function loadMissionList() {
+  if (missionList.length > 0) {
+    if (elements.missionPicker !== null && elements.missionPicker.childElementCount === 0) {
+      renderMissionPicker();
+    }
+    return;
+  }
+  if (missionsLoading) {
+    return;
+  }
+  missionsLoading = true;
+  if (staticMode) {
+    setMissionStatus("A játékmotor betöltése…");
+  }
+  try {
+    missionList = await loadMissions(staticMode ? getBrowserEngine() : null);
+    if (missionList.length === 0) {
+      setMissionStatus("Nincs elérhető küldetés.", true);
+      return;
+    }
+    if (staticMode) {
+      setMissionStatus("");
+    }
+    renderMissionPicker();
+  } catch (error) {
+    setMissionStatus(error.message, true);
+  } finally {
+    missionsLoading = false;
+  }
+}
+
+function selectMission(entry) {
+  sound.play("ui_click");
+  missionEntry = entry;
+  setPartyStatus("");
+  if (elements.partyMissionTitle !== null) {
+    elements.partyMissionTitle.textContent = entry.title ?? entry.id;
+  }
+  if (elements.partyMissionSubtitle !== null) {
+    const subtitle = entry.subtitle ?? "";
+    elements.partyMissionSubtitle.textContent = subtitle;
+    elements.partyMissionSubtitle.hidden = subtitle === "";
+  }
+  showScreen("party");
+  buildMissionPanel();
 }
 
 function buildMissionPanel() {
@@ -989,22 +1110,6 @@ function buildMissionPanel() {
   }
   disposeHeroPreview();
   elements.missionSetup.replaceChildren();
-  if (missionList.length > 1) {
-    const select = document.createElement("select");
-    select.className = "mission-select";
-    for (const entry of missionList) {
-      const option = document.createElement("option");
-      option.value = entry.id;
-      option.textContent = entry.title ?? entry.id;
-      select.append(option);
-    }
-    select.value = missionEntry.id;
-    select.addEventListener("change", () => {
-      missionEntry = missionList.find((entry) => entry.id === select.value) ?? missionList[0];
-      buildMissionPanel();
-    });
-    elements.missionSetup.append(select);
-  }
   missionPanel = createPartyPanel(missionEntry.party, ({ party, scout }) => {
     startMission(party, scout);
   });
@@ -1012,30 +1117,11 @@ function buildMissionPanel() {
   attachHeroPreviews(missionPanel, missionEntry.party.roster);
 }
 
-async function loadMissionSetup() {
-  if (missionEntry !== null || missionsLoading) {
-    return;
-  }
-  missionsLoading = true;
-  if (staticMode) {
-    setStartStatus("A játékmotor betöltése…");
-  }
-  try {
-    missionList = await loadMissions(staticMode ? getBrowserEngine() : null);
-    if (missionList.length === 0) {
-      setStartStatus("Nincs elérhető küldetés.", true);
-      return;
-    }
-    missionEntry = missionList[0];
-    if (staticMode) {
-      setStartStatus("");
-    }
-    buildMissionPanel();
-  } catch (error) {
-    setStartStatus(error.message, true);
-  } finally {
-    missionsLoading = false;
-  }
+function returnToMissions() {
+  sound.play("ui_click");
+  disposeHeroPreview();
+  setPartyStatus("");
+  showScreen("missions");
 }
 
 async function startMission(party, scout) {
@@ -1045,14 +1131,14 @@ async function startMission(party, scout) {
   sound.play("ui_click");
   const seed = Number(elements.seed.value);
   if (!Number.isInteger(seed) || seed < 0) {
-    setStartStatus("A seed nem negatív egész szám.", true);
+    setPartyStatus("A seed nem negatív egész szám.", true);
     return;
   }
   if (partyErrors(missionEntry.party, party, scout).length > 0) {
     missionPanel?.showError("");
     return;
   }
-  setStartStatus("");
+  setPartyStatus("");
   elements.replayControls.hidden = true;
   showScene();
   try {
@@ -1060,8 +1146,8 @@ async function startMission(party, scout) {
       assets = await loadAssets3d();
     }
   } catch (error) {
-    setStartStatus(error.message, true);
-    showStart();
+    setPartyStatus(error.message, true);
+    showScreen("party");
     return;
   }
   abilityOpen = null;
@@ -1083,14 +1169,15 @@ async function startMission(party, scout) {
     party,
     scout,
     seed,
-    onExit: showStart,
+    onExit: showMissions,
     onInvalidStart: (reason) => {
-      showStart();
+      leaveScene();
+      showScreen("party");
       missionPanel?.showError(reason);
     },
     onDisconnect: (reason) => {
-      showStart();
-      setStartStatus(reason, true);
+      showMissions();
+      setMissionStatus(reason, true);
     },
     onUpdate: syncMission,
     onEvents: handleSceneEvents,
@@ -1098,32 +1185,36 @@ async function startMission(party, scout) {
     onEventSound: (event) => sound.playEvent(event),
     setStatus: setSceneStatus,
     transport: staticMode ? getBrowserEngine().transport() : null,
+    voice,
   });
   mission.start();
   syncMission();
 }
 
-elements.startForm.addEventListener("submit", (event) => {
+elements.partyForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (missionModeSelected()) {
-    missionPanel?.start();
-    return;
-  }
+  missionPanel?.start();
+});
+elements.replayForm.addEventListener("submit", (event) => {
+  event.preventDefault();
   const scene = currentScene();
   if (scene === undefined) {
-    setStartStatus("Nincs kiválasztott jelenet.", true);
+    setMissionStatus("Nincs kiválasztott jelenet.", true);
     return;
   }
-  const seed = Number(elements.seed.value);
+  const seed = Number(elements.replaySeed.value);
   if (!Number.isInteger(seed) || seed < 0) {
-    setStartStatus("A seed nem negatív egész szám.", true);
+    setMissionStatus("A seed nem negatív egész szám.", true);
     return;
   }
-  setStartStatus("");
+  setMissionStatus("");
   const playerSide = elements.side.value || scene.player_side;
   showScene();
   loadFight(scene.id, seed, playerSide);
 });
+if (elements.partyBack !== null) {
+  elements.partyBack.addEventListener("click", returnToMissions);
+}
 
 elements.scene.addEventListener("change", () => {
   const scene = currentScene();
@@ -1133,11 +1224,17 @@ elements.scene.addEventListener("change", () => {
   }
 });
 if (elements.modeSelect !== null) {
-  elements.modeSelect.addEventListener("change", syncMissionSetup);
+  elements.modeSelect.addEventListener("change", () => {
+    setMissionStatus("");
+    syncMissionMode();
+  });
 }
 if (elements.soundToggle !== null) {
   elements.soundToggle.addEventListener("click", () => {
     sound.toggleMuted();
+    if (sound.isMuted()) {
+      voice.stop();
+    }
     syncSoundToggle();
     sound.play("ui_click");
   });
@@ -1150,7 +1247,7 @@ elements.menu.addEventListener("click", () => {
     mission.requestExit();
     return;
   }
-  showStart();
+  showMissions();
 });
 elements.playToggle.addEventListener("click", togglePlay);
 elements.stepBack.addEventListener("click", stepBack);
@@ -1177,6 +1274,9 @@ elements.rotateRight.addEventListener("click", () => {
 if (elements.missionAbort !== null) {
   elements.missionAbort.addEventListener("click", () => mission?.abort());
 }
+if (elements.missionGuideAck !== null) {
+  elements.missionGuideAck.addEventListener("click", () => mission?.ackGuide());
+}
 window.addEventListener("keydown", (event) => {
   if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) {
     return;
@@ -1186,6 +1286,11 @@ window.addEventListener("keydown", (event) => {
       event.preventDefault();
       dismissTitleScreen();
     }
+    return;
+  }
+  if (currentScreen === "party" && event.key === "Escape") {
+    event.preventDefault();
+    returnToMissions();
     return;
   }
   if (mission !== null) {
@@ -1224,23 +1329,23 @@ async function start() {
   try {
     staticMode = await isStaticMode();
   } catch (error) {
-    setStartStatus(error.message, true);
+    setMissionStatus(error.message, true);
     return;
   }
   fillModeOptions(elements.modeSelect, staticMode);
   if (!staticMode) {
-    syncMissionSetup();
+    syncMissionMode();
     return;
   }
-  syncMissionSetup();
+  syncMissionMode();
   try {
     scenes = await availableScenes();
   } catch (error) {
-    setStartStatus(error.message, true);
+    setMissionStatus(error.message, true);
     return;
   }
   if (!Array.isArray(scenes) || scenes.length === 0) {
-    setStartStatus("Nincs elérhető jelenet.", true);
+    setMissionStatus("Nincs elérhető jelenet.", true);
     return;
   }
   fillSceneOptions();

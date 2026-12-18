@@ -12,6 +12,7 @@ const EXPLORE_MOVE_MODES = new Set(["walk", "sprint"]);
 const NO_POTION_REASON = "Nincs ilyen gyógyitala.";
 const POTION_UNAVAILABLE_REASON = "Most nem ihatsz gyógyitalt.";
 export const NO_VISIBLE_GUARD_REASON = "Nem léphetsz harc módba: egyetlen őrt sem látsz.";
+export const ABORT_VOICE = "assets/voice/common/abort_abandoned.mp3";
 
 const RACE_NAMES = {
   ember: "ember",
@@ -607,6 +608,9 @@ export function debriefView(message) {
   const title = DEBRIEF_TITLES[outcome];
   const headline = typeof message?.headline === "string" ? message.headline : "";
   const text = typeof message?.text === "string" && message.text !== "" ? message.text : "";
+  const voice = Array.isArray(message?.voice)
+    ? message.voice.filter((clip) => typeof clip === "string")
+    : [];
   return {
     outcome,
     title,
@@ -614,6 +618,7 @@ export function debriefView(message) {
     text: text === "" ? (DEFAULT_DEBRIEF_TEXTS[outcome] ?? "") : text,
     money: `Ezüst: ${silver}, arany: ${gold}`,
     modifiers: Array.isArray(message?.modifiers) ? message.modifiers : [],
+    voice,
   };
 }
 
@@ -810,4 +815,11 @@ export function createExploreStateGate() {
       pending = null;
     },
   };
+}
+
+export function markerActorId(ui, fightState) {
+  if (ui?.playing === true) {
+    return fightState?.actor ?? null;
+  }
+  return ui?.viewedActorId ?? ui?.selected ?? null;
 }

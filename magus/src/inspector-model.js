@@ -1,5 +1,17 @@
 import { statusBadges } from "./hud.js";
+import {
+  ANGLE_NAMES,
+  attackModifierNotes,
+  BEHAVIOUR_BONUS,
+  BEHAVIOUR_NAMES,
+  COVER_BONUS,
+  multiplierName,
+  STANCE_NAMES,
+  stanceNotes,
+  TARGET_VE_BASE,
+} from "./attack-notes-model.js";
 import { POTION_TIER_NAMES } from "./potion-model.js";
+import { OPEN_DEFENSE_BONUS, PINNED_DEFENSE_BONUS } from "./rule-constants.js";
 
 const SOURCES = {
   initiative: "könyv 170",
@@ -36,35 +48,6 @@ const MOVE_MODE_NAMES = {
   sprint: "rohanás",
 };
 
-const ANGLE_NAMES = {
-  front: "szemből",
-  side: "oldalról",
-  half_back: "félhátulról",
-  back: "hátulról",
-};
-
-const LOST_MODIFIER_NAMES = {
-  weapon: "fegyver VÉ-je",
-  shield: "pajzs VÉ-je",
-};
-
-const BEHAVIOUR_NAMES = {
-  still: "mozdulatlan",
-  predictable: "kiszámítható",
-  unpredictable: "kiszámíthatatlan",
-};
-
-const BEHAVIOUR_BONUS = {
-  still: 0,
-  predictable: 10,
-  unpredictable: 30,
-};
-
-const OUTNUMBERED_VE_PENALTY = 5;
-const CHARGE_TE_BONUS = 20;
-const COVER_BONUS = 30;
-const TARGET_VE_BASE = 50;
-
 const PART_NAMES = {
   head: "fej",
   torso: "törzs",
@@ -79,11 +62,6 @@ const STATE_NAMES = {
   dead: "meghal",
   paralysed: "megbénult",
   severed: "levágva",
-};
-
-const STANCE_NAMES = {
-  pinned: "helyhez kötve",
-  prone: "fekve",
 };
 
 const ATTACK_RESULTS = {
@@ -108,58 +86,13 @@ function attackRelation(data) {
   return data.total >= data.ve ? "≥" : "<";
 }
 
-function stanceNotes(data) {
-  const notes = [];
-  if (data.auto === "01") {
-    notes.push("01: automatikus kudarc");
-  }
-  if (data.auto === "00") {
-    notes.push("00: automatikus találat");
-  }
-  if (data.attacker_stance === "prone") {
-    notes.push("támadó fekve: TÉ −20");
-  }
-  if (STANCE_NAMES[data.defender_stance]) {
-    notes.push(`védő ${STANCE_NAMES[data.defender_stance]}: VÉ −10`);
-  }
-  return notes;
-}
-
-function multiplierName(value) {
-  if (value === 2) {
-    return "kétszeres";
-  }
-  if (value === 3) {
-    return "háromszoros";
-  }
-  return `${value}×`;
-}
-
-function lostModifierText(lost) {
-  const names = lost.map((name) => LOST_MODIFIER_NAMES[name]).filter(Boolean);
-  return names.length > 0 ? `${names.join(", ")} nélkül` : "";
-}
-
 function meleeAttackCalc(data) {
   let calc = `${data.roll} + TÉ ${data.te} = ${data.total} ${attackRelation(data)} VÉ ${data.ve}`;
   if (data.result === "overstrike") {
     calc += ` (+${data.total - data.ve} → Túlütés)`;
   }
-  for (const note of stanceNotes(data)) {
+  for (const note of attackModifierNotes(data)) {
     calc += ` (${note})`;
-  }
-  if (data.angle !== undefined && data.angle !== null && data.angle !== "front") {
-    const lost = lostModifierText(data.lost_modifiers ?? []);
-    const angle = ANGLE_NAMES[data.angle] ?? data.angle;
-    calc += ` (${lost.length > 0 ? `${angle}: ${lost}` : angle})`;
-  }
-  if ((data.outnumbered ?? 0) > 0) {
-    calc += ` (Túlerő: ${data.outnumbered} többlettámadó, VÉ −${data.outnumbered * OUTNUMBERED_VE_PENALTY})`;
-  }
-  if (data.charge) {
-    calc += ` (roham: TÉ +${CHARGE_TE_BONUS}, ${multiplierName(data.multiplier ?? 1)} sebzés)`;
-  } else if ((data.multiplier ?? 1) !== 1) {
-    calc += ` (${multiplierName(data.multiplier ?? 1)} sebzés)`;
   }
   return calc;
 }
@@ -171,6 +104,11 @@ function rangedAttackCalc(data) {
   let sum = `${data.distance} + ${TARGET_VE_BASE} + ${bonus} (${behaviour})`;
   if (data.cover) {
     sum += ` + ${COVER_BONUS} (fedezék)`;
+  }
+  if (data.defending === "open") {
+    sum += ` + ${OPEN_DEFENSE_BONUS} (védekező harc)`;
+  } else if (data.defending === "pinned") {
+    sum += ` + ${PINNED_DEFENSE_BONUS} (védekező harc, helyhez kötve)`;
   }
   calc += ` (${sum} = ${data.ve})`;
   for (const note of stanceNotes(data)) {

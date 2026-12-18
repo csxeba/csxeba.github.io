@@ -58,18 +58,49 @@ export function createBarkToast(container) {
   return { element: node, show, hide };
 }
 
+export function createMissionSelectorPanel(missions, onSelect) {
+  const grid = element("div", "mission-grid");
+  const entries = Array.isArray(missions) ? missions : [];
+  for (const mission of entries) {
+    const item = element("article", "mission-select-card");
+    if (typeof mission?.cover === "string" && mission.cover !== "") {
+      const cover = element("img", "mission-select-cover");
+      cover.src = mission.cover;
+      cover.alt =
+        typeof mission.cover_alt === "string" && mission.cover_alt !== ""
+          ? mission.cover_alt
+          : (mission.title ?? mission.id ?? "");
+      cover.decoding = "async";
+      item.append(cover);
+    }
+    const heading = element("h3", "mission-select-title");
+    const trigger = element("button", "mission-select-trigger", mission?.title ?? mission?.id ?? "");
+    trigger.type = "button";
+    trigger.addEventListener("click", () => onSelect(mission));
+    heading.append(trigger);
+    item.append(heading);
+    const teaser =
+      typeof mission?.teaser === "string" && mission.teaser !== ""
+        ? mission.teaser
+        : typeof mission?.subtitle === "string"
+          ? mission.subtitle
+          : "";
+    if (teaser !== "") {
+      item.append(element("p", "mission-select-teaser", teaser));
+    }
+    grid.append(item);
+  }
+  return { element: grid };
+}
+
 export function createPartyPanel(rules, onStart) {
   const section = card("mission-party");
   section.append(title("Csapat összeállítása"));
   const minimum = rules?.min_size ?? 0;
   const maximum = rules?.max_size ?? 3;
-  section.append(
-    element(
-      "p",
-      "mission-hint",
-      `Válassz ${minimum}–${maximum} hőst a küldetéshez, és jelöld ki a felderítőt.`,
-    ),
-  );
+  const range = minimum === maximum ? `${minimum}` : `${minimum}–${maximum}`;
+  const suffix = maximum > 1 ? ", és jelöld ki a felderítőt." : ".";
+  section.append(element("p", "mission-hint", `Válassz ${range} hőst a küldetéshez${suffix}`));
 
   const roster = Array.isArray(rules?.roster) ? rules.roster : [];
   const heroById = new Map(roster.map((hero) => [hero.id, hero]));
@@ -335,21 +366,23 @@ export function createPartyPanel(rules, onStart) {
       }
 
       const actions = element("div", "party-slot-actions");
-      const scoutButton = element(
-        "button",
-        "party-scout-btn",
-        isScout ? "★ Felderítő" : "Legyen felderítő",
-      );
-      scoutButton.type = "button";
-      if (isScout) {
-        scoutButton.classList.add("is-active");
+      if (maximum > 1) {
+        const scoutButton = element(
+          "button",
+          "party-scout-btn",
+          isScout ? "★ Felderítő" : "Legyen felderítő",
+        );
+        scoutButton.type = "button";
+        if (isScout) {
+          scoutButton.classList.add("is-active");
+        }
+        scoutButton.setAttribute("aria-pressed", isScout ? "true" : "false");
+        scoutButton.addEventListener("click", () => {
+          scout = heroId;
+          render();
+        });
+        actions.append(scoutButton);
       }
-      scoutButton.setAttribute("aria-pressed", isScout ? "true" : "false");
-      scoutButton.addEventListener("click", () => {
-        scout = heroId;
-        render();
-      });
-      actions.append(scoutButton);
 
       if (!isLocked) {
         const removeButton = element("button", "party-remove-btn", "×");
@@ -406,6 +439,14 @@ export function createPartyPanel(rules, onStart) {
 
 export function createBriefingPanel(briefing, onAccept) {
   const section = card("mission-briefing");
+  if (typeof briefing?.cover === "string" && briefing.cover !== "") {
+    const cover = element("img", "mission-briefing-cover");
+    cover.src = briefing.cover;
+    cover.alt = typeof briefing.cover_alt === "string" ? briefing.cover_alt : (briefing?.title ?? "");
+    cover.fetchPriority = "high";
+    cover.decoding = "async";
+    section.append(cover);
+  }
   section.append(title(briefing?.title ?? ""));
   appendText(section, briefing?.patron, "mission-patron");
   appendText(section, briefing?.hook, "mission-hook");
@@ -416,6 +457,25 @@ export function createBriefingPanel(briefing, onAccept) {
   accept.addEventListener("click", onAccept);
   section.append(accept);
   return { element: section };
+}
+
+export function createHintPanel(hint, onAccept) {
+  const section = card("mission-hint-card");
+  section.setAttribute("role", "dialog");
+  section.setAttribute("aria-modal", "true");
+  section.setAttribute("aria-label", hint?.title ?? "Tipp");
+  section.append(title(hint?.title ?? ""));
+  appendText(section, hint?.text, "mission-hint-text");
+  const accept = element("button", "mission-hint-accept", "Értem");
+  accept.type = "button";
+  accept.addEventListener("click", onAccept);
+  section.append(accept);
+  return {
+    element: section,
+    focus() {
+      accept.focus?.();
+    },
+  };
 }
 
 export function createDebriefPanel(view, onBack) {
@@ -437,7 +497,7 @@ export function createDebriefPanel(view, onBack) {
     }
     section.append(list);
   }
-  const back = element("button", "mission-back", "Vissza a kezdőképernyőre");
+  const back = element("button", "mission-back", "Vissza a küldetésekhez");
   back.type = "button";
   back.addEventListener("click", onBack);
   section.append(back);
@@ -477,7 +537,7 @@ export function createInventoryPanel(view, onClose, onDrink = null) {
     if (heroes.length === 0) {
       return;
     }
-    section.append(element("h3", "mission-inventory-group", "Gyógyitalok"));
+    section.append(element("h3", "mission-inventory-group", "Gyógyitalok (kattints az iváshoz)"));
     for (const hero of heroes) {
       const entry = element("div", "mission-inventory-potions");
       entry.append(element("span", "mission-inventory-hero-name", hero.name));

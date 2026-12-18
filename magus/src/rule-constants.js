@@ -1,0 +1,5 @@
+export const CHARGE_TE_BONUS = 20;
+export const CHARGE_DAMAGE_MULTIPLIER = 2;
+export const OPEN_DEFENSE_BONUS = 40;
+export const PINNED_DEFENSE_BONUS = 25;
+export const CHARGING_DEFENDER_VE_PENALTY = 20;

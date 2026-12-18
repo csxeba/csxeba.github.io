@@ -41,6 +41,7 @@ export function createPlayback(response) {
   }
   let index = -1;
   let pass = 1;
+  let actor = null;
   let fighters = {};
   let log = [];
   const tracker = createInitiativeTracker();
@@ -69,6 +70,7 @@ export function createPlayback(response) {
     }
     log = [];
     pass = 1;
+    actor = null;
     index = -1;
     tracker.reset();
   }
@@ -109,15 +111,17 @@ export function createPlayback(response) {
       pass = 1;
     } else if (event.type === "action") {
       pass = event.data.pass;
-      const actor = fighters[event.actor];
-      if (actor !== undefined && pass === 1) {
-        actor.defending = null;
+      const current = fighters[event.actor];
+      if (current !== undefined && pass === 1) {
+        current.defending = null;
       }
+      actor = event.actor ?? null;
     } else if (event.type === "delay") {
-      const actor = fighters[event.actor];
-      if (actor !== undefined && event.data.pass === 1) {
-        actor.defending = null;
+      const current = fighters[event.actor];
+      if (current !== undefined && event.data.pass === 1) {
+        current.defending = null;
       }
+      actor = event.actor ?? null;
     } else if (event.type === "defend") {
       const defender = fighters[event.actor];
       if (defender !== undefined) {
@@ -229,6 +233,7 @@ export function createPlayback(response) {
       index,
       round,
       pass,
+      actor,
       fighters: snapshot,
       initiative: tracker.snapshot(fighters),
       log: [...log],

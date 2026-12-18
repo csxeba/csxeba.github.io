@@ -1245,7 +1245,10 @@
         "angle",
         "lost_modifiers",
         "outnumbered",
-        "charge"
+        "charge",
+        "weapon",
+        "defending",
+        "defender_charged"
       ],
       "properties": {
         "roll": {
@@ -1311,6 +1314,19 @@
         },
         "charge": {
           "type": "boolean"
+        },
+        "weapon": {
+          "type": "string"
+        },
+        "defending": {
+          "enum": [
+            "open",
+            "pinned",
+            null
+          ]
+        },
+        "defender_charged": {
+          "type": "boolean"
         }
       }
     },
@@ -1337,7 +1353,10 @@
         "target_behavior",
         "cover",
         "line",
-        "range"
+        "range",
+        "weapon",
+        "defending",
+        "defender_charged"
       ],
       "properties": {
         "roll": {
@@ -1423,6 +1442,19 @@
             "integer",
             "null"
           ]
+        },
+        "weapon": {
+          "type": "string"
+        },
+        "defending": {
+          "enum": [
+            "open",
+            "pinned",
+            null
+          ]
+        },
+        "defender_charged": {
+          "type": "boolean"
         }
       }
     },

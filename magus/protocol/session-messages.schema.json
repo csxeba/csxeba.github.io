@@ -37,6 +37,9 @@
       "$ref": "#/$defs/briefing_accept"
     },
     {
+      "$ref": "#/$defs/hint_ack"
+    },
+    {
       "$ref": "#/$defs/explore_decide"
     },
     {
@@ -50,6 +53,9 @@
     },
     {
       "$ref": "#/$defs/mission_briefing"
+    },
+    {
+      "$ref": "#/$defs/hint"
     },
     {
       "$ref": "#/$defs/explore_state"
@@ -71,6 +77,12 @@
     },
     {
       "$ref": "#/$defs/scene_view"
+    },
+    {
+      "$ref": "#/$defs/guide_event"
+    },
+    {
+      "$ref": "#/$defs/guide"
     }
   ],
   "$defs": {
@@ -395,6 +407,26 @@
         }
       }
     },
+    "hint_ack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "request_id"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "hint_ack"
+        },
+        "request_id": {
+          "type": "integer"
+        }
+      }
+    },
     "explore_decide": {
       "type": "object",
       "additionalProperties": false,
@@ -497,7 +529,8 @@
         "patron",
         "hook",
         "objective",
-        "night_warning"
+        "night_warning",
+        "voice"
       ],
       "properties": {
         "protocolVersion": {
@@ -519,6 +552,48 @@
           "type": "string"
         },
         "night_warning": {
+          "type": "string"
+        },
+        "voice": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "cover": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cover_alt": {
+          "type": "string"
+        }
+      }
+    },
+    "hint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "request_id",
+        "title",
+        "text"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "hint"
+        },
+        "request_id": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        },
+        "text": {
           "type": "string"
         }
       }
@@ -659,7 +734,8 @@
         "node",
         "speaker",
         "text",
-        "choices"
+        "choices",
+        "voice"
       ],
       "properties": {
         "protocolVersion": {
@@ -679,6 +755,13 @@
         },
         "text": {
           "type": "string"
+        },
+        "voice": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "choices": {
           "type": "array",
@@ -806,7 +889,8 @@
         "text",
         "silver",
         "gold",
-        "modifiers"
+        "modifiers",
+        "voice"
       ],
       "properties": {
         "protocolVersion": {
@@ -834,6 +918,13 @@
         },
         "gold": {
           "type": "integer"
+        },
+        "voice": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "modifiers": {
           "type": "array",
@@ -1917,6 +2008,119 @@
           "items": {
             "$ref": "#/$defs/position"
           }
+        }
+      }
+    },
+    "guide_event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "event"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "guide_event"
+        },
+        "event": {
+          "enum": [
+            "inventory_open",
+            "camera_rotate",
+            "select_hero",
+            "ack"
+          ]
+        }
+      }
+    },
+    "guide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolVersion",
+        "type",
+        "guide"
+      ],
+      "properties": {
+        "protocolVersion": {
+          "const": "0.10.0"
+        },
+        "type": {
+          "const": "guide"
+        },
+        "guide": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "step",
+                "total",
+                "title",
+                "text",
+                "ack",
+                "highlight"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "step": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "title": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "ack": {
+                  "type": "boolean"
+                },
+                "highlight": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "ui",
+                    "cells",
+                    "fighter"
+                  ],
+                  "properties": {
+                    "ui": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "cells": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/position"
+                      }
+                    },
+                    "fighter": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          ]
         }
       }
     }

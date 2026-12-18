@@ -15,32 +15,55 @@
     <button id="enter-game" class="title-enter" type="button">Küldetés</button>
   </div>
 </div>
-<div id="start-screen" class="start-screen" hidden>
-  <form id="start-form" class="start-card" novalidate>
-    <h1 id="start-heading">M.A.G.U.S. küldetés</h1>
-    <p id="start-tagline" class="start-tagline">Állítsd össze a csapatot és válassz felderítőt.</p>
-    <div class="start-fields">
-      <label id="mode-field" class="start-field" hidden>
+<div id="mission-screen" class="start-screen mission-screen" hidden>
+  <section class="start-card mission-screen-card" aria-labelledby="mission-heading">
+    <div class="mission-screen-header">
+      <div class="mission-screen-headings">
+        <h1 id="mission-heading">Válassz küldetést</h1>
+        <p id="mission-tagline" class="start-tagline">Válassz egy kalandot az induláshoz.</p>
+      </div>
+      <label id="mode-field" class="start-field mission-mode-field" hidden>
         <span>Mód</span>
         <select id="mode-select"></select>
       </label>
-      <label id="scene-field" class="start-field" hidden>
-        <span>Jelenet</span>
-        <select id="scene-select"></select>
-      </label>
-      <label class="start-field">
+    </div>
+    <div id="mission-picker" class="mission-picker"></div>
+    <form id="replay-form" class="replay-form" novalidate hidden>
+      <div class="start-fields">
+        <label id="scene-field" class="start-field">
+          <span>Jelenet</span>
+          <select id="scene-select"></select>
+        </label>
+        <label class="start-field">
+          <span>Seed</span>
+          <input id="replay-seed-input" type="number" min="0" step="1" value="1">
+        </label>
+        <label id="side-field" class="start-field">
+          <span>Oldal</span>
+          <select id="side-select"></select>
+        </label>
+      </div>
+      <button id="start-button" type="submit">Indítás</button>
+    </form>
+    <p id="mission-status" class="start-status" role="status"></p>
+    <a class="inspector-link" href="inspector.html">Napló-ellenőrző</a>
+  </section>
+</div>
+<div id="party-screen" class="start-screen party-screen" hidden>
+  <form id="party-form" class="start-card party-screen-card" novalidate>
+    <div class="party-topbar">
+      <button id="party-back" class="party-back" type="button">← Küldetések</button>
+      <label class="start-field party-seed-field">
         <span>Seed</span>
         <input id="seed-input" type="number" min="0" step="1" value="1">
       </label>
-      <label id="side-field" class="start-field" hidden>
-        <span>Oldal</span>
-        <select id="side-select"></select>
-      </label>
+    </div>
+    <div class="party-header">
+      <h1 id="party-mission-title">M.A.G.U.S. küldetés</h1>
+      <p id="party-mission-subtitle" class="start-tagline"></p>
     </div>
     <div id="mission-setup" class="mission-setup"></div>
-    <button id="start-button" type="submit" hidden>Indítás</button>
-    <p id="start-status" class="start-status" role="status"></p>
-    <a class="inspector-link" href="inspector.html">Napló-ellenőrző</a>
+    <p id="party-status" class="start-status" role="status"></p>
   </form>
 </div>
 <div id="scene-screen" class="scene-shell" hidden>
@@ -68,6 +91,14 @@
     <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Vissza az indítóképernyőre">☰</button>
   </header>
   <ol id="initiative-track" class="initiative-track" aria-label="Kezdeményezési sorrend" hidden></ol>
+  <aside id="mission-guide" class="mission-guide" role="status" aria-live="polite" hidden>
+    <div class="mission-guide-header">
+      <span id="mission-guide-step" class="mission-guide-step"></span>
+      <h2 id="mission-guide-title" class="mission-guide-title"></h2>
+    </div>
+    <p id="mission-guide-text" class="mission-guide-text"></p>
+    <button id="mission-guide-ack" class="mission-guide-ack" type="button" hidden>Tovább</button>
+  </aside>
   <div class="scene-bottom">
     <section id="portraits" class="portraits" aria-label="Saját oldal"></section>
     <div class="ability-panel">

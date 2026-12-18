@@ -1,7 +1,8 @@
+import { accusative, sublative } from "./hungarian-model.js";
+import { attackModifierNotes } from "./attack-notes-model.js";
+
 const OVERHIT_RESULTS = new Set(["overhit", "overstrike"]);
 const HIT_RESULTS = new Set(["hit", "overhit", "overstrike"]);
-const INCAPACITATING_STATES = new Set(["dead", "unconscious"]);
-const INCAPACITATING_PARTS = new Set(["head", "torso", "weapon_arm"]);
 const ARCHERY_COMBO_KIND = /^archery_x(\d+)$/;
 const ARCHERY_TRIGGER = 6;
 export const MAX_ANIMATED_DICE = 5;
@@ -37,23 +38,7 @@ const KIND_META = {
     durationMs: 2600,
     icon: null,
   },
-  finishing_move: {
-    title: "Végső csapás!",
-    subtitle: "Lassítás — a harc véget ér.",
-    durationMs: 3600,
-    icon: "sword",
-  },
 };
-
-function toEventList(events) {
-  if (events === null || events === undefined) {
-    return [];
-  }
-  if (!Array.isArray(events)) {
-    return typeof events === "object" ? [events] : [];
-  }
-  return events.filter((event) => event !== null && event !== undefined && typeof event === "object");
-}
 
 function eventData(event) {
   if (event === null || event === undefined || typeof event !== "object") {
@@ -152,26 +137,6 @@ function attackIsDoubleZero(event) {
 
 function attackIsRanged(event) {
   return attackKind(event) === "ranged";
-}
-
-function pairedDamage(events, attackIndex, attack) {
-  for (let index = attackIndex + 1; index < events.length; index += 1) {
-    const candidate = events[index];
-    if (candidate.type !== "damage") {
-      continue;
-    }
-    if (candidate.actor === attack.actor && candidate.target === attack.target) {
-      return candidate;
-    }
-  }
-  return (
-    events.find(
-      (candidate) =>
-        candidate.type === "damage" &&
-        candidate.actor === attack.actor &&
-        candidate.target === attack.target,
-    ) ?? null
-  );
 }
 
 export function parseDamageDice(damageEvent) {
@@ -293,16 +258,13 @@ export function damageDiceRounds(damage) {
   return rounds;
 }
 
-export function strikeCinematicKinds(attack, isFinishing) {
+export function strikeCinematicKinds(attack) {
   const kinds = [];
   if (attackIsDoubleZero(attack)) {
     kinds.push("roll_00");
   }
   if (attackIsOverhit(attack)) {
     kinds.push("overhit");
-  }
-  if (isFinishing === true) {
-    kinds.push("finishing_move");
   }
   if (kinds.length === 0) {
     kinds.push("attack_roll");
@@ -352,6 +314,72 @@ function damageSubtitle(isArchery, sum) {
   return isArchery ? `+${sum} sebzés.` : `Összesen ${sum} sebzés.`;
 }
 
+function fighterName(fighters, id) {
+  const fighter = fighterById(fighters, id);
+  return fighter?.name ?? id;
+}
+
+function attackWeapon(attack, fighters) {
+  const weaponId = eventData(attack).weapon;
+  if (weaponId === null || weaponId === undefined) {
+    return null;
+  }
+  const attacker = fighterById(fighters, attack?.actor);
+  const weapons = Array.isArray(attacker?.weapons) ? attacker.weapons : [];
+  return weapons.find((weapon) => weapon !== null && weapon?.id === weaponId) ?? null;
+}
+
+function attackHeader(attack, fighters) {
+  const attacker = fighterName(fighters, attack?.actor);
+  const target = fighterName(fighters, attack?.target);
+  const data = eventData(attack);
+  const weapon = attackWeapon(attack, fighters);
+  if (data.charge === true) {
+    return `${attacker} rohamozza ${accusative(target)}`;
+  }
+  if (data.kind === "ranged") {
+    if (weapon?.kind === "thrown") {
+      return `${attacker} céloz ${sublative(target)}`;
+    }
+    return `${attacker} lő ${sublative(target)}`;
+  }
+  return `${attacker} támadja ${accusative(target)}`;
+}
+
+function capitalise(text) {
+  return typeof text === "string" && text.length > 0
+    ? `${text.charAt(0).toUpperCase()}${text.slice(1)}`
+    : text;
+}
+
+function attackFooter(attack) {
+  const data = eventData(attack);
+  const ranged = attackIsRanged(attack);
+  const first = ranged ? `CÉ ${data.ce} · VÉ ${data.ve}` : `TÉ ${data.te} · VÉ ${data.ve}`;
+  return [first, ...attackModifierNotes(data).map(capitalise)];
+}
+
+function damageFooter(attack, damage, fighters) {
+  const data = eventData(damage);
+  const weapon = attackWeapon(attack, fighters);
+  const weaponName = capitalise(weapon?.name ?? "");
+  const dice = typeof data.dice === "string" ? data.dice : "";
+  const lines = [];
+  if (weaponName !== "" || dice !== "") {
+    lines.push(weaponName !== "" ? `${weaponName} ${dice}`.trim() : dice);
+  }
+  const multiplier = data.multiplier ?? 1;
+  if (multiplier !== 1) {
+    lines[0] = lines.length > 0 ? `${lines[0]} × ${multiplier}` : `× ${multiplier}`;
+  }
+  if (data.sfe_ignored) {
+    lines.push("A páncél nem számít");
+  } else if ((data.sfe ?? 0) > 0) {
+    lines.push(`Páncél: SFÉ −${data.sfe}`);
+  }
+  return lines;
+}
+
 function baseDescriptor(kind, fields) {
   const meta = kindMeta(kind);
   const attackerCell = fields.attackerCell ?? null;
@@ -361,6 +389,10 @@ function baseDescriptor(kind, fields) {
     title: meta.title,
     subtitle: meta.subtitle,
     icon: meta.icon,
+    header: attackHeader(fields.attack, fields.fighters),
+    footer: isDamageKind(kind)
+      ? damageFooter(fields.attack, fields.damage, fields.fighters)
+      : attackFooter(fields.attack),
     roll: null,
     k100Value: null,
     tens: null,
@@ -429,76 +461,11 @@ export function cinematicFor(kind, { attack, damage = null, fighters = null }) {
     isRanged: attackIsRanged(attack),
     actorId: attack.actor ?? null,
     targetId: attack.target ?? damage?.target ?? null,
+    fighters: fighters ?? null,
   };
   if (isDamageKind(kind)) {
     return damageDescriptor(kind, fields);
   }
   return rollDescriptor(kind, fields);
-}
-
-function stateChangeTarget(event) {
-  return event.actor ?? eventData(event).target ?? null;
-}
-
-function isIncapacitating(event) {
-  if (event.type !== "state_change") {
-    return false;
-  }
-  const data = eventData(event);
-  if (INCAPACITATING_STATES.has(data.state)) {
-    return true;
-  }
-  if (data.state === "severed" || data.state === "paralysed" || data.state === "paralyzed") {
-    return data.part === null || data.part === undefined || INCAPACITATING_PARTS.has(data.part);
-  }
-  return false;
-}
-
-function combatEndEvent(events) {
-  for (let index = events.length - 1; index >= 0; index -= 1) {
-    if (events[index].type === "combat_end") {
-      return events[index];
-    }
-  }
-  return null;
-}
-
-function combatEndsWithKill(events, context) {
-  const end = combatEndEvent(events);
-  if (context.isCombatEnd !== true && end === null) {
-    return false;
-  }
-  if (end === null) {
-    return true;
-  }
-  const kind = eventData(end).kind;
-  return kind === null || kind === undefined || kind === "win" || kind === "draw";
-}
-
-export function finishingAttackIndex(events, context = {}) {
-  const list = toEventList(events);
-  const settings = context ?? {};
-  if (!combatEndsWithKill(list, settings)) {
-    return -1;
-  }
-  const incapacitated = list.filter(isIncapacitating);
-  if (incapacitated.length === 0) {
-    return -1;
-  }
-  for (let index = list.length - 1; index >= 0; index -= 1) {
-    const candidate = list[index];
-    if (candidate.type !== "attack" || !HIT_RESULTS.has(attackResult(candidate))) {
-      continue;
-    }
-    const damage = pairedDamage(list, index, candidate);
-    const candidateTarget = candidate.target ?? damage?.target ?? null;
-    if (
-      candidateTarget !== null &&
-      incapacitated.some((event) => stateChangeTarget(event) === candidateTarget)
-    ) {
-      return index;
-    }
-  }
-  return -1;
 }
 
