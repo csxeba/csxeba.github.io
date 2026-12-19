@@ -1,0 +1,33 @@
+{% assign w = site.data.workshop %}{% if page.lang == "hu" %}{% assign w = site.data.hu.workshop %}{% endif %}{% assign t = site.data.i18n[page.lang] %}
+<section id="instructor" class="ws-section ws-instructor">
+  <h2>{{ t.ws_teacher }}</h2>
+  <div class="ws-instructor-grid">
+    <figure class="ws-portrait">
+      {% if w.portrait_image %}
+      <img src="{{ w.portrait_image | relative_url }}" alt="{{ site.title }}" loading="lazy" decoding="async">
+      {% else %}
+      <div class="ws-portrait-frame" aria-hidden="true">
+        <svg viewBox="0 0 240 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="240" height="280" class="portrait-bg"/>
+          <circle cx="120" cy="102" r="42" class="portrait-shape"/>
+          <path d="M44 252C48 198 78 168 120 168C162 168 192 198 196 252" class="portrait-shape"/>
+          <text x="120" y="109" text-anchor="middle" class="portrait-mono">CG</text>
+        </svg>
+      </div>
+      {% endif %}
+      <figcaption>{{ w.portrait_caption }}</figcaption>
+    </figure>
+    <div class="ws-instructor-body">
+      <p class="ws-instructor-lead">{{ w.bio_lead }}</p>
+      {% for para in w.bio %}
+      <p>{{ para }}</p>
+      {% endfor %}
+      <ul class="ws-credentials">
+        {% for cred in w.credentials %}
+        <li>{{ cred }}</li>
+        {% endfor %}
+      </ul>
+      <a class="ws-link" href="{{ t.base | append: '/cv/' | relative_url }}">{{ t.ws_full_cv }} &rarr;</a>
+    </div>
+  </div>
+</section>

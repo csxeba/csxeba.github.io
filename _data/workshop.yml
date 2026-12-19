@@ -1,48 +1,104 @@
 cta_subject: "Agentic AI workshop"
-cta_label: "Email me about your team"
+cta_label: "Request a workshop"
+cta_secondary_label: "See the format"
+kicker: "Private team training · Bookable on-site or online"
 headline: "From chat to agent-mode."
-subheadline: "Live-demo, 2×3-hour workshops for technical and product teams. Start delegating multi-step work to AI agents."
-logistics: "On-site or remote · English & Hungarian"
+subheadline: "Hire me to run a hands-on, 2×3-hour live AI workshop for your team. Move past copy-pasting prompts in a chat window and learn how to safely delegate multi-step work to AI agents."
+logistics: "On-site in Budapest or remote · English & Hungarian"
+
+facts:
+  - label: "Format"
+    value: "2 × 3 hours · live demos"
+  - label: "Team size"
+    value: "4–12 people per group"
+  - label: "Delivery"
+    value: "On-site or remote"
+  - label: "Languages"
+    value: "English & Hungarian"
+
+shift_intro: "In chat-mode, you ask an AI a question, copy its reply, and do all the editing and checking yourself. In agent-mode, the AI connects directly to your files and tools, executes multi-step tasks under rules you approve, and checks its own work—while you stay in control."
 
 shift:
   - chat: "Copy-pasting snippets back and forth"
     agent: "Giving agents direct context, tools, and boundaries"
   - chat: "Single-turn Q&A that requires constant babysitting"
     agent: "Multi-step task delegation with automated verification"
+  - chat: "Re-explaining your rules in every new chat"
+    agent: "Shared instructions and reusable workflows across the team"
   - chat: "Individual ad-hoc tinkering"
     agent: "Repeatable, team-wide workflows that actually save hours"
 
-format:
-  - title: "Mental Model & Safety"
-    duration: "Session 1 · talk"
-    body: "For mixed technical and product teams. How LLMs and agent harnesses work under the hood, sandboxing, permissions, hooks, agentic risks, AGENTS.md and model×effort tuning."
-  - title: "Agents at Work"
-    duration: "Session 1 · live demo"
-    body: "Watch the concepts in action: an agent working inside a sandbox, permission prompts and hooks catching risky actions, and how AGENTS.md changes its behaviour."
-  - title: "You Decide"
-    duration: "Tailored"
-    body: "Hands-on demos and technical deep dives, tailored to your team's needs."
-    open: true
-  - title: "Context Engineering"
-    duration: "Session 2 · talk"
-    body: "Developer-focused deep dive. Reusable skills, subagent delegation, persistent agent memory, verification loops and local vs. cloud model tradeoffs."
-  - title: "Live Build"
-    duration: "Session 2 · live demo"
-    body: "A real project built live with skills, subagents, memory and verification loops, from first prompt to a working, reviewed result."
-  - title: "You Decide"
-    duration: "Tailored"
-    body: "Hands-on demos and technical deep dives, tailored to your team's needs."
-    open: true
+shift_examples:
+  - tag: "Engineering & product"
+    title: "Fixing and verifying a real feature"
+    body: "Instead of pasting code into a chat box, the agent reads the repository, implements the change, runs the test suite, and leaves a clean diff for review—blocked by safety hooks from touching credentials or pushing unapproved changes."
+  - tag: "Operations, leadership & non-tech"
+    title: "Turning scattered notes into deliverables"
+    body: "Instead of manually summarizing 15 documents one by one, the agent reads a scoped project folder, extracts decisions and open risks into a structured brief, cross-checks dates, and prepares drafts ready for your sign-off."
+
+car_caption: "Think of the LLM as the engine: powerful on its own, but it cannot drive anywhere. The harness—files, tools, permissions, and safety rules—is the car that lets your team steer it safely."
+
+portrait_image: null
+portrait_caption: "Csaba Gór · Budapest"
+bio_lead: "Practicing ML engineer, builder, and mentor—not an AI guru or slide-deck marketer."
+bio:
+  - "I'm a Senior Machine Learning Engineer and AI Researcher with over a decade of hands-on building across deep learning, computer vision, biomedical ML, and reinforcement learning."
+  - "I use agentic AI workflows every day to ship real software and interactive prototypes. I'm that AI person on the team who reads the latest papers, tests what actually holds up in production, and loves teaching others how to use it."
+  - "When you book a workshop, I come directly to your team—on-site or online—to demonstrate real workflows live and help your people adopt habits that stick."
+credentials:
+  - "10+ years in ML & Deep Learning"
+  - "Turbine · ex-Continental"
+  - "Delivered for game dev & engineering teams"
+
+format_intro: "I run the workshop in two focused 3-hour sessions—typically spaced a few days apart so your team can test agent workflows on real work in between. Every run combines live demos with tailored blocks built around your own tools and bottlenecks."
+
+sessions:
+  - label: "Session 1 · 3 hours"
+    badge: "Mixed & non-technical friendly"
+    title: "Mental Model, Safety & Live Demos"
+    steps:
+      - title: "Mental Model & Safety"
+        duration: "Talk"
+        body: "How LLMs and agent harnesses actually work under the hood, plus practical safety controls: sandboxing, permissions, hooks, risk management, AGENTS.md, and choosing the right model and effort level."
+      - title: "Agents at Work"
+        duration: "Live demo"
+        body: "Watch the concepts run live: an agent working inside a sandbox, permission prompts and hooks catching risky actions, and how clear team instructions change its behaviour."
+      - title: "Your Team's Workflows"
+        duration: "Tailored"
+        body: "Open Q&A and live demos adapted to your team's real tasks, tools, and questions."
+        open: true
+  - label: "Session 2 · 3 hours"
+    badge: "Developer deep dive"
+    title: "Context Engineering & Live Build"
+    steps:
+      - title: "Context Engineering"
+        duration: "Talk"
+        body: "Developer-focused deep dive into reusable skills, subagent delegation, persistent agent memory, automated verification loops, and local vs. frontier cloud model tradeoffs."
+      - title: "Live Build"
+        duration: "Live demo"
+        body: "A real project built live from first prompt to a working, tested, reviewed result—using skills, subagents, memory, and verification gates."
+      - title: "Your Stack & Bottlenecks"
+        duration: "Tailored"
+        body: "Hands-on technical deep dives tailored to your codebase, architecture, and daily bottlenecks."
+        open: true
 
 outcomes:
-  - "A clear mental model of how LLM harnesses, tools, sandboxes, permissions, and hooks work."
-  - "Practical patterns for AGENTS.md, reusable skills, subagent delegation, and persistent memory."
-  - "A realistic view of agentic risks—prompt injection, review bottlenecks, hallucinations—and how to contain them."
-  - "Grounded judgment on model×effort tuning and when local models make sense vs. frontier cloud APIs."
+  - title: "Faster work without losing control"
+    body: "A clear mental model of how LLM harnesses, tools, sandboxes, permissions, and safety hooks work together."
+  - title: "Repeatable team workflows"
+    body: "Practical patterns for AGENTS.md, reusable skills, subagent delegation, and persistent memory your whole team can share."
+  - title: "Grounded risk containment"
+    body: "A realistic view of agentic risks—prompt injection, review bottlenecks, hallucinations—and concrete guardrails to contain them."
+  - title: "Smarter tool & cost decisions"
+    body: "Practical judgment on model×effort tuning and when local models make sense versus frontier cloud APIs."
 
-audience:
-  primary: "Built for engineering, game dev, and product teams that already use chat-based AI tools and want repeatable, multi-step delegation instead of ad-hoc prompting. Session 1 works for mixed teams; Session 2 goes deeper for developers."
-  secondary: "Session 1 also adapts to non-technical professional teams—such as a school's teaching staff—using everyday document, planning, and research workflows."
+audience_tracks:
+  - tag: "Session 1 + Session 2"
+    title: "Engineering, Game Dev & Product Teams"
+    body: "Built for CTOs, tech leads, developers, and product teams already using chat AI who want safe, repeatable multi-step delegation instead of ad-hoc prompting. Session 1 aligns the whole group; Session 2 goes deep for developers."
+  - tag: "Session 1 · Adapted"
+    title: "Executives, HR & Non-Technical Teams"
+    body: "Session 1 adapts cleanly for leadership, HR, operations, or a school's teaching staff. No coding required—we demystify what AI agents can and cannot do safely using everyday document, planning, and research workflows."
 
 testimonial: null
 fallback_proof: "First workshop delivered at a game development studio, December 2026."
@@ -62,12 +118,9 @@ slide:
   cta: "Open"
   image: /assets/img/lab/model-blackbox.png
 
-bio:
-  - "I'm a Senior Machine Learning Engineer and AI Researcher with over a decade of hands-on building across deep learning, computer vision, and reinforcement learning."
-  - "I use agentic workflows every day to ship real software—not as a marketer or AI guru, but as a practicing engineer."
-  - "I enjoy teaching technical teams how to get past prompt tricks and build reliable systems with agents."
-
 faq:
+  - q: "How does booking and pricing work?"
+    a: "Send a short note below about your team size and goals. We do a free 15-minute scoping call to tailor the syllabus, then agree on a flat workshop fee per run—no per-seat surprises or recurring subscriptions."
   - q: "What about data and IP?"
     a: "Your team works with your company's accounts and its existing privacy policies. We cover what an agent can see and send, how to scope its access, and when to keep tasks local. Nothing from your codebase leaves your accounts because of the workshop."
   - q: "Which tools do you cover?"
@@ -79,4 +132,12 @@ faq:
   - q: "Which languages?"
     a: "English or Hungarian."
 
-contact_prompt: "Tell me your team size, domain and current stack. I'll reply honestly if this workshop fits."
+contact_endpoint: ""
+contact_prompt: "Tell me your team size, domain, and what you'd like to get out of the workshop. I'll reply honestly within 1–2 business days if it's a good fit."
+contact_tracks:
+  - value: "Technical / product team (2×3h)"
+    label: "Technical / product team (2×3h)"
+  - value: "Non-technical / leadership group (Session 1)"
+    label: "Non-technical / leadership group (Session 1)"
+  - value: "Not sure yet"
+    label: "Not sure yet — let's scope it together"

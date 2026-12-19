@@ -11,7 +11,7 @@ description: Curriculum Vitae of Csaba Gór — Senior Machine Learning Engineer
   <header class="cv-intro">
     <div>
       <h1 class="cv-name">Csaba Gór</h1>
-      <p class="cv-tagline">Deep Learning Expert &amp; AI Enthusiast</p>
+      <p class="cv-tagline">Senior Machine Learning Engineer, AI Researcher &amp; Workshop Instructor</p>
     </div>
     <div class="cv-contact">
       <a href="mailto:{{ site.email }}">{{ site.email }}</a>
@@ -23,6 +23,13 @@ description: Curriculum Vitae of Csaba Gór — Senior Machine Learning Engineer
       <a href="{{ '/about/' | relative_url }}">About</a>
     </div>
   </header>
+
+  <section class="cv-section cv-tldr">
+    <h2 class="cv-section-title">About Me</h2>
+    <blockquote class="about-callout">
+      I am that AI guy in the team, who is always up-to-date with the latest papers on arXiv, always curious about what your new idea is and who won’t shut up about the latest methods we should try to use. I love to teach and mentor and I also thrive to learn and be mentored.
+    </blockquote>
+  </section>
 
   <section class="cv-section">
     <h2 class="cv-section-title">Experience</h2>
@@ -69,7 +76,6 @@ description: Curriculum Vitae of Csaba Gór — Senior Machine Learning Engineer
     </div>
   </section>
 
-
   <section class="cv-section">
     <h2 class="cv-section-title">Technical Skills</h2>
     <div class="skills-grid">
@@ -110,16 +116,11 @@ description: Curriculum Vitae of Csaba Gór — Senior Machine Learning Engineer
           <span class="pill">Agile</span>
         </div>
       </div>
-      <div>
+      <div class="cv-personal">
         <p class="strengths-label">Personal</p>
-        <div class="pill-row">
-          <span class="pill">Father of 3</span>
-          <span class="pill">Open minded</span>
-          <span class="pill">Creative</span>
-          <span class="pill">Motivator</span>
-          <span class="pill">Amateur cook</span>
-          <span class="pill">Guitar player</span>
-        </div>
+        <p class="cv-personal-prose">
+          Outside of work I’m a father of three, an amateur cook, and a guitar player. I’m open-minded, creative, and happiest when learning something new or helping others get excited about what they’re building.
+        </p>
       </div>
     </div>
   </section>
@@ -137,12 +138,5 @@ description: Curriculum Vitae of Csaba Gór — Senior Machine Learning Engineer
         <p class="edu-thesis"><em>Thesis:</em> Dynamic Modeling of Tumour Cell Cultures With Artificial Neural Networks</p>
       </article>
     </div>
-  </section>
-
-  <section class="cv-section">
-    <h2 class="cv-section-title">About Me</h2>
-    <blockquote class="about-callout">
-      I am that AI guy in the team, who is always up-to-date with the latest papers on arXiv, always curious about what your new idea is and who won’t shut up about the latest methods we should try to use. I love to teach and mentor and I also thrive to learn and be mentored.
-    </blockquote>
   </section>
 </div>

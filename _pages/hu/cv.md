@@ -13,7 +13,7 @@ description: Gór Csaba önéletrajza — Senior Machine Learning Engineer és A
   <header class="cv-intro">
     <div>
       <h1 class="cv-name">Gór Csaba</h1>
-      <p class="cv-tagline">Deep learning szakértő és AI-rajongó</p>
+      <p class="cv-tagline">Senior Machine Learning Engineer, AI-kutató és workshop-oktató</p>
     </div>
     <div class="cv-contact">
       <a href="mailto:{{ site.email }}">{{ site.email }}</a>
@@ -25,6 +25,13 @@ description: Gór Csaba önéletrajza — Senior Machine Learning Engineer és A
       <a href="{{ '/hu/about/' | relative_url }}">Rólam</a>
     </div>
   </header>
+
+  <section class="cv-section cv-tldr">
+    <h2 class="cv-section-title">Rólam</h2>
+    <blockquote class="about-callout">
+      Én vagyok az az AI-s srác a csapatban, aki mindig képben van a legfrissebb arXiv-cikkekkel, mindig kíváncsi a legújabb ötletedre, és be nem áll a szája a legújabb módszerekről, amiket ki kéne próbálnunk. Imádok tanítani és mentorálni, és ugyanígy szeretek tanulni és mentorálva lenni.
+    </blockquote>
+  </section>
 
   <section class="cv-section">
     <h2 class="cv-section-title">Szakmai tapasztalat</h2>
@@ -71,7 +78,6 @@ description: Gór Csaba önéletrajza — Senior Machine Learning Engineer és A
     </div>
   </section>
 
-
   <section class="cv-section">
     <h2 class="cv-section-title">Technikai készségek</h2>
     <div class="skills-grid">
@@ -112,16 +118,11 @@ description: Gór Csaba önéletrajza — Senior Machine Learning Engineer és A
           <span class="pill">Agile</span>
         </div>
       </div>
-      <div>
+      <div class="cv-personal">
         <p class="strengths-label">Személyes</p>
-        <div class="pill-row">
-          <span class="pill">Háromgyermekes apa</span>
-          <span class="pill">Nyitott</span>
-          <span class="pill">Kreatív</span>
-          <span class="pill">Motiváló</span>
-          <span class="pill">Hobbiszakács</span>
-          <span class="pill">Gitáros</span>
-        </div>
+        <p class="cv-personal-prose">
+          A munkán kívül háromgyermekes apa, lelkes hobbiszakács és gitáros vagyok. Nyitottnak és kreatívnak tartom magam – akkor vagyok igazán elememben, ha valami újat tanulhatok, vagy másokat is lelkesíthetek azzal, amin közösen dolgozunk.
+        </p>
       </div>
     </div>
   </section>
@@ -139,12 +140,5 @@ description: Gór Csaba önéletrajza — Senior Machine Learning Engineer és A
         <p class="edu-thesis"><em>Szakdolgozat:</em> Tumorsejtkultúrák dinamikus modellezése mesterséges neurális hálókkal</p>
       </article>
     </div>
-  </section>
-
-  <section class="cv-section">
-    <h2 class="cv-section-title">Rólam</h2>
-    <blockquote class="about-callout">
-      Én vagyok az az AI-s srác a csapatban, aki mindig képben van a legfrissebb arXiv-cikkekkel, mindig kíváncsi a legújabb ötletedre, és be nem áll a szája a legújabb módszerekről, amiket ki kéne próbálnunk. Imádok tanítani és mentorálni, és ugyanígy szeretek tanulni és mentorálva lenni.
-    </blockquote>
   </section>
 </div>

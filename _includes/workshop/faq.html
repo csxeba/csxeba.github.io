@@ -1,10 +1,14 @@
 {% assign w = site.data.workshop %}{% if page.lang == "hu" %}{% assign w = site.data.hu.workshop %}{% endif %}{% assign t = site.data.i18n[page.lang] %}
-<section id="faq" class="ws-section ws-faq-section">
-  <h2>{{ t.ws_faq }}</h2>
-  <dl class="ws-faq">
+<section id="faq" class="ws-section ws-faq-section" aria-labelledby="ws-faq-heading">
+  <h2 id="ws-faq-heading">{{ t.ws_faq }}</h2>
+  <div class="ws-faq-list">
     {% for item in w.faq %}
-    <dt>{{ item.q }}</dt>
-    <dd>{{ item.a }}</dd>
+    <details class="ws-faq-item">
+      <summary>{{ item.q }}</summary>
+      <div class="ws-faq-answer">
+        <p>{{ item.a }}</p>
+      </div>
+    </details>
     {% endfor %}
-  </dl>
+  </div>
 </section>

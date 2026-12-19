@@ -1,48 +1,104 @@
 cta_subject: "Agentic AI workshop"
-cta_label: "Írj a csapatodról"
+cta_label: "Workshop igénylése"
+cta_secondary_label: "Így épül fel"
+kicker: "Céges és csapat-képzés · Helyszínen vagy online rendelhető"
 headline: "Chat-módból agent-módba."
-subheadline: "Élő demókra épülő, 2×3 órás workshopok fejlesztő- és termékcsapatoknak. Kezdjétek el AI agentekre bízni a többlépéses munkát."
-logistics: "Helyszínen vagy online · magyarul és angolul"
+subheadline: "Hívj el a csapatodhoz egy gyakorlatias, 2×3 órás, élő demókra épülő AI-workshopra. Lépjetek túl a chat-ablakos promptoláson, és tanuljátok meg biztonságosan AI-ügynökökre bízni a többlépéses munkát."
+logistics: "Helyszínen Magyarországon vagy online · magyarul és angolul"
+
+facts:
+  - label: "Formátum"
+    value: "2 × 3 óra · élő demókkal"
+  - label: "Csapatméret"
+    value: "4–12 fő / alkalom"
+  - label: "Helyszín"
+    value: "Helyszínen vagy online"
+  - label: "Nyelv"
+    value: "Magyar és angol"
+
+shift_intro: "Chat-módban felteszel egy kérdést a chatbotnak, kimásolod a választ, a szerkesztést és ellenőrzést pedig te végzed el. Agent-módban az AI közvetlenül kapcsolódik a fájljaidhoz és eszközeidhez, az általad jóváhagyott szabályok mentén többlépéses feladatokat hajt végre, és ellenőrzi a saját eredményét – miközben a kontroll végig nálad marad."
 
 shift:
   - chat: "Kód- és szövegrészletek oda-vissza másolgatása"
-    agent: "Az agent dinamikusan kap bemenetet, eszközöket és kereteket"
+    agent: "Az agent közvetlenül kap kontextust, eszközöket és egyértelmű határokat"
   - chat: "Egylépéses kérdés-válasz, folyamatos felügyelettel"
     agent: "Többlépéses feladatok delegálása, automatikus ellenőrzéssel"
+  - chat: "Minden új chatben elölről elmagyarázni a szabályokat"
+    agent: "Megosztott instrukciók és újrahasznosítható csapat-munkafolyamatok"
   - chat: "Egyéni, alkalmi kísérletezgetés"
     agent: "Megismételhető, csapatszintű munkafolyamatok, amelyek órákat spórolnak"
 
-format:
-  - title: "Intuíció és biztonság"
-    duration: "1. alkalom · előadás"
-    body: "Vegyes fejlesztő- és termékcsapatoknak. Hogyan működnek az LLM-ek és az ügynökhámok (harness); sandboxing, jogosultságok, hookok, kockázatkezelés, AGENTS.md, valamint a modell és az effort hangolása."
-  - title: "Agentek munka közben"
-    duration: "1. alkalom · élő demó"
-    body: "A fogalmak működés közben: egy sandboxban dolgozó agent, a kockázatos lépéseket megfogó jogosultságkérések és hookok - hogyan változtatja meg a viselkedést az AGENTS.md."
-  - title: "Ti döntitötök"
-    duration: "Testre szabva"
-    body: "Gyakorlati demók és technikai részletek, a csapatotok igényeire szabva."
-    open: true
-  - title: "Context menedzsment"
-    duration: "2. alkalom · előadás"
-    body: "Fejlesztőknek szóló részletek. Újrahasznosítható skillek, subagentekre delegálás, tartós agent-memória, ellenőrző hurkok, valamint a helyi és a felhő-alapú modellek közti kompromisszumok."
-  - title: "Élő fejlesztés"
-    duration: "2. alkalom · élő demó"
-    body: "Egy valódi projekt készül élőben skillekkel, subagentekkel, memóriával és ellenőrző hurkokkal, az első prompttól a működő, átnézett eredményig."
-  - title: "Ti döntitötök"
-    duration: "Testre szabva"
-    body: "Gyakorlati demók és technikai részletek, a csapatotok igényeire szabva."
-    open: true
+shift_examples:
+  - tag: "Fejlesztő- és termékcsapatoknak"
+    title: "Valódi funkció javítása és ellenőrzése"
+    body: "Kódrészletek másolgatása helyett az agent beolvassa a kódbázist, elkészíti a módosítást, lefuttatja a teszteket, és átnézhető diffet készít – miközben biztonsági szabályok tiltják a jelszavak elérését vagy a jóváhagyás nélküli pusholást."
+  - tag: "Vezetőknek, HR-nek, nem technikai csapatoknak"
+    title: "Szétszórt jegyzetekből kész anyagok"
+    body: "Tizenöt dokumentum egyesével való összefoglalása helyett az agent átnézi a kijelölt projektmappát, strukturált összefoglalót készít a döntésekről és kockázatokról, ellenőrzi a határidőket, és jóváhagyásra kész piszkozatokat állít össze."
+
+car_caption: "Az LLM olyan, mint a motor: önmagában erős, de sehova nem visz el. Az ügynökhám (harness) – a fájlhozzáférés, az eszközök, a jogosultságok és a biztonsági fékek – maga az autó, amivel biztonságosan irányítani tudod."
+
+portrait_image: null
+portrait_caption: "Gór Csaba · Budapest"
+bio_lead: "Gyakorló ML-mérnök, fejlesztő és mentor – nem AI-guru vagy marketinges."
+bio:
+  - "Senior Machine Learning Engineer és AI-kutató vagyok, több mint egy évtizednyi gyakorlati tapasztalattal deep learning, gépi látás, orvosbiológiai ML és megerősítéses tanulás terén."
+  - "Nap mint nap AI-ügynökökkel építek valódi szoftvereket és interaktív prototípusokat. Én vagyok az az AI-s mérnök a csapatban, aki követi a legfrissebb kutatásokat, leteszteli, mi működik valóban élesben, és imádja ezt közérthetően továbbadni."
+  - "Ha megrendelitek a workshopot, személyesen vagy online érkezem a csapatotokhoz: élő demókon mutatom meg a működő megoldásokat, és segítek olyan rutinokat kialakítani, amik másnap is működnek."
+credentials:
+  - "10+ év ML és Deep Learning"
+  - "Turbine · ex-Continental"
+  - "Játékfejlesztő és mérnökcsapatoknál tesztelve"
+
+format_intro: "A workshop két fókuszált, 3 órás alkalomból áll – jellemzően pár nap különbséggel, hogy a csapatod közben éles feladatokon is kipróbálhassa a módszert. Minden alkalmon élő demókkal dolgozunk, a nyitott blokkokat pedig a ti eszközeitekre és napi feladataitokra szabjuk."
+
+sessions:
+  - label: "1. alkalom · 3 óra"
+    badge: "Vegyes és nem technikai csapatoknak is"
+    title: "Intuíció, biztonság és élő demók"
+    steps:
+      - title: "Intuíció és biztonság"
+        duration: "Előadás"
+        body: "Hogyan működnek az LLM-ek és az ügynökhámok (harness) a motorháztető alatt, valamint a legfontosabb biztonsági rétegek: sandboxing, jogosultságok, hookok, kockázatkezelés, AGENTS.md és a modell×effort hangolása."
+      - title: "Agentek munka közben"
+        duration: "Élő demó"
+        body: "A fogalmak élesben: sandboxban dolgozó agent, a kockázatos lépéseket megállító jogosultságkérések és hookok, valamint az, hogyan alakítja a viselkedést az AGENTS.md."
+      - title: "A ti feladataitok"
+        duration: "Testre szabva"
+        body: "Nyitott kérdezz-felelek és gyakorlati demók, a csapatotok saját kérdéseire és munkafolyamataira szabva."
+        open: true
+  - label: "2. alkalom · 3 óra"
+    badge: "Fejlesztői mélymerülés"
+    title: "Context-mérnökség és élő fejlesztés"
+    steps:
+      - title: "Context menedzsment"
+        duration: "Előadás"
+        body: "Fejlesztőknek szóló mélymerülés: újrahasznosítható skillek, subagentekre delegálás, tartós agent-memória, automatikus ellenőrző hurkok, valamint helyi vs. felhős modellek."
+      - title: "Élő fejlesztés"
+        duration: "Élő demó"
+        body: "Egy valódi projekt készül el élőben az első prompttól a működő, tesztelt, átnézett eredményig – skillekkel, subagentekkel, memóriával és ellenőrző kapukkal."
+      - title: "A ti stacketek"
+        duration: "Testre szabva"
+        body: "Technikai mélymerülés és gyakorlati megoldások a ti kódbázisotok, architektúrátok és szűk keresztmetszeteitek mentén."
+        open: true
 
 outcomes:
-  - "Tiszta kép arról, hogyan működnek a harnessek, az eszközök, a sandboxok, a jogosultságok és a hookok."
-  - "Bevált minták az AGENTS.md-hez, az újrahasznosítható skillekhez, a subagentekre delegáláshoz és a tartós memóriához."
-  - "Reális kép az ügynök-alapú AI kockázatairól (prompt injection, review bottlneck-ek, hallucinációk), és arról, hogyan lehet kordában tartani az agenteket."
-  - "Megalapozott intuíciók a modell és az effort hangolásához, és ahhoz, mikor érdemes helyi modellt használni frontier API-k helyett."
+  - title: "Gyorsabb munka, kontrollvesztés nélkül"
+    body: "Tiszta kép arról, hogyan működnek együtt a harnessek, az eszközök, a sandboxok, a jogosultságok és a biztonsági hookok."
+  - title: "Megismételhető csapat-munkafolyamatok"
+    body: "Bevált minták az AGENTS.md-hez, az újrahasznosítható skillekhez, a subagentekre delegáláshoz és a tartós memóriához."
+  - title: "Kézben tartott kockázatok"
+    body: "Reális kép az ügynök-alapú AI kockázatairól (prompt injection, review szűk keresztmetszetek, hallucinációk), és konkrét védekezési módszerek."
+  - title: "Tudatos eszköz- és költségválasztás"
+    body: "Megalapozott intuíciók a modell és az effort hangolásához, és ahhoz, mikor érdemes helyi modellt használni frontier API-k helyett."
 
-audience:
-  primary: "Fejlesztő-, és termékcsapatoknak, amelyek már használnak chat-alapú AI-eszközöket, és alkalmi promptolás helyett megismételhető, többlépéses delegálást szeretnének. Az 1. alkalom vegyes csapatoknak is működik, a 2. fejlesztőknek szánt részletességű."
-  secondary: "Az 1. alkalom nem technikai szakmai csapatokra is szabható (például egy iskola tantestületére), hétköznapi dokumentum-, tervezési és kutatási munkafolyamatokon keresztül."
+audience_tracks:
+  - tag: "1. + 2. alkalom"
+    title: "Fejlesztő-, játékfejlesztő- és termékcsapatoknak"
+    body: "CTO-knak, tech leadeknek, fejlesztőknek és termékcsapatoknak, akik már használnak chat-AI-t, és alkalmi promptolás helyett biztonságos, megismételhető többlépéses delegálást szeretnének."
+  - tag: "1. alkalom · Testre szabva"
+    title: "Vezetőknek, HR-nek és nem technikai csapatoknak"
+    body: "Az 1. alkalom kiválóan szabható cégvezetők, HR-, operatív csapatok vagy akár egy iskola tantestülete számára. Programozási előismeret nélkül, hétköznapi dokumentum-, tervezési és kutatási feladatokon keresztül."
 
 testimonial: null
 fallback_proof: "Az első workshopot egy játékfejlesztő stúdióban tartottam, 2026 decemberében."
@@ -62,12 +118,9 @@ slide:
   cta: "Megnyitás"
   image: /assets/img/lab/model-blackbox.png
 
-bio:
-  - "Senior Machine Learning Engineer és AI-kutató vagyok, több mint egy évtizednyi gyakorlati tapasztalattal deep learning, képfeldolgozás és megerősítéses tanulás (RL) terén."
-  - "Nap mint nap AI ügynök-alapú munkafolyamatokkal fejlesztek valódi szoftvert, nem marketingesként vagy AI-guruként, hanem gyakorló mérnökként."
-  - "Célom, hogy segítsek leküzdeni azt a nem is olyan nagy akadályt, mely a chat-alapú használat és a teljesen autonóm agent alapú használat között van."
-
 faq:
+  - q: "Hogyan működik a megrendelés és az árazás?"
+    a: "Írj alább pár sort a csapatodról és a céljaitokról. Egy ingyenes, 15 perces egyeztetésen a ti igényeitekre szabjuk a tematikát, majd alkalomra szóló fix díjban állapodunk meg – rejtett létszám- vagy előfizetési költségek nélkül."
   - q: "Mi a helyzet az adatokkal és a szellemi tulajdonnal?"
     a: "A csapatod a cég saját fiókjaival és meglévő adatvédelmi szabályai szerint dolgozik. Átbeszéljük, mit lát és mit küldhet el egy agent, hogyan lehet szűkíteni a hozzáféréseit, és mikor érdemes helyben tartani a feladatokat. A workshop miatt semmi nem kerül ki a kódbázisotokból a fiókjaitokon kívülre."
   - q: "Milyen eszközökkel foglalkozunk?"
@@ -79,4 +132,12 @@ faq:
   - q: "Milyen nyelven?"
     a: "Magyarul vagy angolul."
 
-contact_prompt: "Írd meg, mekkora a csapatod, milyen területen dolgoztok és milyen stacket használtok. Őszintén megmondom, hogy illik-e hozzátok ez a workshop."
+contact_endpoint: ""
+contact_prompt: "Írd meg röviden, mekkora a csapatod, milyen területen dolgoztok és miben segíthetek. 1–2 munkanapon belül őszintén válaszolok, hogy illik-e hozzátok ez a workshop."
+contact_tracks:
+  - value: "Fejlesztő- / termékcsapat (2×3 óra)"
+    label: "Fejlesztő- / termékcsapat (2×3 óra)"
+  - value: "Nem technikai / vezetői csoport (1. alkalom)"
+    label: "Nem technikai / vezetői csoport (1. alkalom)"
+  - value: "Még nem biztos"
+    label: "Még nem biztos – egyeztessük közösen"

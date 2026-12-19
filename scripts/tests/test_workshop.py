@@ -18,25 +18,43 @@ class TestWorkshop(unittest.TestCase):
         ids = [s.attrs["id"] for s in self.doc.find_all("section") if "id" in s.attrs]
         self.assertEqual(
             ids,
-            ["hero", "shift", "format", "outcomes", "audience", "proof", "faq", "contact"],
+            [
+                "hero",
+                "shift",
+                "instructor",
+                "format",
+                "outcomes",
+                "audience",
+                "proof",
+                "faq",
+                "contact",
+            ],
         )
 
-    def test_cta_mailto(self):
+    def test_hero_cta_targets_contact_form(self):
         hero = self.doc.find("section", id="hero")
         ctas = hero.find_all("a", class_="ws-cta")
         self.assertTrue(ctas)
-        cta = ctas[0]
-        self.assertTrue(
-            cta.attrs.get("href", "").startswith(
-                "mailto:csabagor@gmail.com?subject=Agentic%20AI%20workshop"
-            )
-        )
+        self.assertEqual(ctas[0].attrs.get("href"), "#contact")
+
+    def test_contact_form_and_email_fallback(self):
+        contact = self.doc.find("section", id="contact")
+        forms = [
+            f for f in contact.find_all("form") if f.attrs.get("id") == "ws-contact-form"
+        ]
+        self.assertTrue(forms)
+        mailto_links = [
+            a.attrs.get("href", "")
+            for a in contact.find_all("a")
+            if a.attrs.get("href", "").startswith("mailto:csabagor@gmail.com")
+        ]
+        self.assertTrue(mailto_links)
 
     def test_shift_rows(self):
         shift = self.doc.find("section", id="shift")
         tbody = shift.find_all("tbody")[0]
         rows = tbody.find_all("tr")
-        self.assertEqual(len(rows), 3)
+        self.assertEqual(len(rows), 4)
         cells = [td.text.strip() for td in rows[0].find_all("td")]
         self.assertEqual(
             cells,
@@ -46,10 +64,11 @@ class TestWorkshop(unittest.TestCase):
             ],
         )
 
-    def test_faq_answers(self):
+    def test_faq_collapsible_answers(self):
         faq = self.doc.find("section", id="faq")
-        self.assertEqual(len(faq.find_all("dt")), 5)
-        self.assertEqual(len(faq.find_all("dd")), 5)
+        items = faq.find_all("details")
+        self.assertEqual(len(items), 6)
+        self.assertEqual(len(faq.find_all("summary")), 6)
         text = faq.text
         self.assertIn("Best with 4–12 people.", text)
         self.assertIn("On-site in Budapest, remote anywhere.", text)
@@ -85,9 +104,9 @@ class TestWorkshop(unittest.TestCase):
         self.assertIn("/lab/", hrefs)
         self.assertIn("/lab/model-blackbox/", hrefs)
 
-    def test_cv_link(self):
-        proof = self.doc.find("section", id="proof")
-        links = proof.find_all("a")
+    def test_cv_link_in_instructor(self):
+        instructor = self.doc.find("section", id="instructor")
+        links = instructor.find_all("a")
         self.assertIn("/cv/", [a.attrs.get("href") for a in links])
 
 

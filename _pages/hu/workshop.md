@@ -6,11 +6,12 @@ layout: default
 title: A chattől az agentekig
 permalink: /hu/
 stylesheet: stark
-description: Élő demókra épülő, 2×3 órás workshopok fejlesztő- és termékcsapatoknak. Elég a promptok másolgatásából, kezdjétek el AI agentekre bízni a többlépéses munkát.
+description: Rendelj 2×3 órás, élő demókra épülő AI-ügynök workshopot a csapatodnak Gór Csabával. Helyszínen vagy online, fejlesztő-, termék- és vezetői csapatoknak.
 ---
 <div class="container workshop-page">
 {% include workshop/hero.html %}
 {% include workshop/shift.html %}
+{% include workshop/instructor.html %}
 {% include workshop/format.html %}
 {% include workshop/outcomes.html %}
 {% include workshop/audience.html %}

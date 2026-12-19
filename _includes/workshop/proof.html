@@ -19,9 +19,4 @@
     {% include game-card.html game=w.slide %}
     {% include game-card.html game=w.lab_card %}
   </div>
-  <h3>{{ t.ws_teacher }}</h3>
-  {% for para in w.bio %}
-  <p>{{ para }}</p>
-  {% endfor %}
-  <a class="ws-link" href="{{ t.base | append: '/cv/' | relative_url }}">{{ t.ws_full_cv }} &rarr;</a>
 </section>

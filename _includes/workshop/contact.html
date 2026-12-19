@@ -1,9 +1,99 @@
 {% assign w = site.data.workshop %}{% if page.lang == "hu" %}{% assign w = site.data.hu.workshop %}{% endif %}{% assign t = site.data.i18n[page.lang] %}
-<section id="contact" class="ws-section ws-contact">
-  <h2>{{ t.ws_contact }}</h2>
-  <p>{{ w.contact_prompt }}</p>
-  <a class="ws-cta" href="mailto:{{ site.email }}?subject={{ w.cta_subject | uri_escape }}">{{ w.cta_label }}</a>
-  {% if site.linkedin_url and site.linkedin_url != "" %}
-  <a class="ws-link" href="{{ site.linkedin_url }}">LinkedIn &rarr;</a>
-  {% endif %}
+<section id="contact" class="ws-section ws-contact" aria-labelledby="ws-contact-heading">
+  <h2 id="ws-contact-heading">{{ t.ws_contact }}</h2>
+  <p class="ws-lead">{{ w.contact_prompt }}</p>
+  <form
+    class="ws-form"
+    id="ws-contact-form"
+    method="POST"
+    action="{% if w.contact_endpoint and w.contact_endpoint != "" %}{{ w.contact_endpoint }}{% else %}#contact{% endif %}"
+    data-endpoint="{{ w.contact_endpoint }}"
+    data-email="{{ site.email }}"
+    data-subject="{{ w.cta_subject }}"
+    data-msg-sending="{{ t.ws_form_sending }}"
+    data-msg-sent="{{ t.ws_form_sent }}"
+    data-msg-preview="{{ t.ws_form_preview_ready }}"
+    data-msg-error="{{ t.ws_form_error }}"
+    data-label-mail="{{ t.ws_form_open_mail }}"
+    data-label-copy="{{ t.ws_form_copy }}"
+    data-label-copied="{{ t.ws_form_copied }}"
+    novalidate
+  >
+    <div class="ws-honeypot" aria-hidden="true">
+      <label for="ws-company-url">Website</label>
+      <input type="text" id="ws-company-url" name="website" tabindex="-1" autocomplete="off">
+    </div>
+    <div class="ws-form-row">
+      <div class="ws-field">
+        <label for="ws-name">{{ t.ws_form_name }} <span class="ws-req" aria-hidden="true">*</span><span class="sr-only"> ({{ t.ws_form_required }})</span></label>
+        <input
+          type="text"
+          id="ws-name"
+          name="name"
+          autocomplete="name"
+          enterkeyhint="next"
+          required
+          aria-invalid="false"
+          data-error="ws-name-error"
+        >
+        <div id="ws-name-error" class="ws-error-msg">
+          <span class="ws-error-mark" aria-hidden="true">!</span>
+          <span>{{ t.ws_form_err_name }}</span>
+        </div>
+      </div>
+      <div class="ws-field">
+        <label for="ws-email">{{ t.ws_form_email }} <span class="ws-req" aria-hidden="true">*</span><span class="sr-only"> ({{ t.ws_form_required }})</span></label>
+        <input
+          type="email"
+          id="ws-email"
+          name="email"
+          autocomplete="email"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          enterkeyhint="next"
+          required
+          aria-invalid="false"
+          data-error="ws-email-error"
+        >
+        <div id="ws-email-error" class="ws-error-msg">
+          <span class="ws-error-mark" aria-hidden="true">!</span>
+          <span>{{ t.ws_form_err_email }}</span>
+        </div>
+      </div>
+    </div>
+    <fieldset class="ws-fieldset">
+      <legend>{{ t.ws_form_track }}</legend>
+      <div class="ws-radio-group">
+        {% for opt in w.contact_tracks %}
+        <div class="ws-radio-option">
+          <input type="radio" id="ws-track-{{ forloop.index }}" name="track" value="{{ opt.value }}"{% if forloop.first %} checked{% endif %}>
+          <label for="ws-track-{{ forloop.index }}">{{ opt.label }}</label>
+        </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <div class="ws-field">
+      <label for="ws-message">{{ t.ws_form_message }} <span class="ws-req" aria-hidden="true">*</span><span class="sr-only"> ({{ t.ws_form_required }})</span></label>
+      <textarea
+        id="ws-message"
+        name="message"
+        rows="4"
+        required
+        aria-invalid="false"
+        data-error="ws-message-error"
+      ></textarea>
+      <div id="ws-message-error" class="ws-error-msg">
+        <span class="ws-error-mark" aria-hidden="true">!</span>
+        <span>{{ t.ws_form_err_message }}</span>
+      </div>
+    </div>
+    <div class="ws-form-actions">
+      <button type="submit" class="ws-cta">{{ t.ws_form_submit }}</button>
+    </div>
+    <div class="ws-form-status" id="ws-form-status" role="status" aria-live="polite" hidden></div>
+  </form>
+  <p class="ws-contact-alt">
+    {{ t.ws_form_alt }} <a href="mailto:{{ site.email }}?subject={{ w.cta_subject | uri_escape }}">{{ site.email }}</a>{% if site.linkedin_url and site.linkedin_url != "" %} · <a href="{{ site.linkedin_url }}">LinkedIn &rarr;</a>{% endif %}
+  </p>
 </section>
