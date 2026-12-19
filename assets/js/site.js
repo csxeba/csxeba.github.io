@@ -231,6 +231,8 @@ if (!Object.hasOwn(HTMLElement.prototype, "popover")) {
       email: String(data.get("email") || "").trim(),
       track: String(data.get("track") || "").trim(),
       message: String(data.get("message") || "").trim(),
+      lang: form.dataset.lang || "en",
+      website: "",
     };
 
     const endpoint = (form.dataset.endpoint || "").trim();
@@ -243,44 +245,18 @@ if (!Object.hasOwn(HTMLElement.prototype, "popover")) {
     renderStatus(form.dataset.msgSending || "Sending...", "", null);
 
     try {
-      const isAppsScript = endpoint.includes("script.google.com/macros/");
-      const isFormSubmit = endpoint.includes("formsubmit.co/");
-      const bodyPayload = isFormSubmit
-        ? {
-            name: payload.name,
-            email: payload.email,
-            _replyto: payload.email,
-            _subject: `${form.dataset.subject || "Workshop"} — ${payload.name}`,
-            _template: "table",
-            _captcha: "false",
-            _honey: "",
-            track: payload.track,
-            message: payload.message,
-          }
-        : payload;
-
-      if (isAppsScript) {
-        await fetch(endpoint, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(bodyPayload),
-        });
-      } else {
-        const response = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify(bodyPayload),
-        });
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
-        if (isFormSubmit) {
-          const result = await response.json();
-          if (result.success !== true && result.success !== "true") {
-            throw new Error(result.message || "Submission failed");
-          }
-        }
+      const response = await fetch(endpoint, {
+        method: "POST",
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const result = await response.json();
+      if (!result || result.ok !== true) {
+        throw new Error((result && result.error) || "send_failed");
       }
 
       form.reset();

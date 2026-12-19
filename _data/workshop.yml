@@ -132,7 +132,6 @@ faq:
   - q: "Which languages?"
     a: "English or Hungarian."
 
-contact_endpoint: "https://formsubmit.co/ajax/csabagor@gmail.com"
 contact_prompt: "Tell me your team size, domain, and what you'd like to get out of the workshop. I'll reply honestly within 1–2 business days if it's a good fit."
 contact_tracks:
   - value: "Technical / product team (2×3h)"

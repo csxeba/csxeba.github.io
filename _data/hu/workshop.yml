@@ -132,7 +132,6 @@ faq:
   - q: "Milyen nyelven?"
     a: "Magyarul vagy angolul."
 
-contact_endpoint: "https://formsubmit.co/ajax/csabagor@gmail.com"
 contact_prompt: "Írd meg röviden, mekkora a csapatod, milyen területen dolgoztok és miben segíthetek. 1–2 munkanapon belül őszintén válaszolok, hogy illik-e hozzátok ez a workshop."
 contact_tracks:
   - value: "Fejlesztő- / termékcsapat (2×3 óra)"
