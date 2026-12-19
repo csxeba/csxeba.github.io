@@ -214,6 +214,28 @@ export function createPlayback(response) {
     index = bounded;
   }
 
+  function transitionTarget(event) {
+    if (event?.type === "silent_kill" && typeof event.target === "string") {
+      return event.target;
+    }
+    if (event?.type !== "state_change") {
+      return null;
+    }
+    const id = event.actor ?? event.target;
+    return typeof id === "string" ? id : null;
+  }
+
+  function pendingTransitions() {
+    const ids = new Set();
+    for (let step = index + 1; step < events.length; step += 1) {
+      const id = transitionTarget(events[step]);
+      if (id !== null) {
+        ids.add(id);
+      }
+    }
+    return ids;
+  }
+
   function state() {
     const current = index >= 0 ? events[index] : events[0];
     const round = current === undefined ? 1 : current.round;
@@ -270,5 +292,5 @@ export function createPlayback(response) {
 
   reset();
 
-  return { state, step, stepBack, seek, done, append };
+  return { state, step, stepBack, seek, done, append, pendingTransitions };
 }
