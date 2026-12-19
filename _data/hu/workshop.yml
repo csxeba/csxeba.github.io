@@ -38,7 +38,7 @@ shift_examples:
 
 car_caption: "Az LLM olyan, mint a motor: önmagában erős, de sehova nem visz el. Az ügynökhám (harness) – a fájlhozzáférés, az eszközök, a jogosultságok és a biztonsági fékek – maga az autó, amivel biztonságosan irányítani tudod."
 
-portrait_image: null
+portrait_image: /assets/img/csaba.jpg
 portrait_caption: "Gór Csaba · Budapest"
 bio_lead: "Gyakorló ML-mérnök, fejlesztő és mentor – nem AI-guru vagy marketinges."
 bio:
@@ -132,7 +132,7 @@ faq:
   - q: "Milyen nyelven?"
     a: "Magyarul vagy angolul."
 
-contact_endpoint: ""
+contact_endpoint: "https://formsubmit.co/ajax/csabagor@gmail.com"
 contact_prompt: "Írd meg röviden, mekkora a csapatod, milyen területen dolgoztok és miben segíthetek. 1–2 munkanapon belül őszintén válaszolok, hogy illik-e hozzátok ez a workshop."
 contact_tracks:
   - value: "Fejlesztő- / termékcsapat (2×3 óra)"

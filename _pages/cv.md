@@ -9,9 +9,12 @@ description: Curriculum Vitae of Csaba Gór — Senior Machine Learning Engineer
 
 <div class="container page-container">
   <header class="cv-intro">
-    <div>
-      <h1 class="cv-name">Csaba Gór</h1>
-      <p class="cv-tagline">Senior Machine Learning Engineer, AI Researcher &amp; Workshop Instructor</p>
+    <div class="cv-intro-identity">
+      <img class="cv-avatar" src="{{ '/assets/img/csaba.jpg' | relative_url }}" alt="Csaba Gór" width="84" height="98" decoding="async">
+      <div>
+        <h1 class="cv-name">Csaba Gór</h1>
+        <p class="cv-tagline">Senior Machine Learning Engineer, AI Researcher &amp; Workshop Instructor</p>
+      </div>
     </div>
     <div class="cv-contact">
       <a href="mailto:{{ site.email }}">{{ site.email }}</a>

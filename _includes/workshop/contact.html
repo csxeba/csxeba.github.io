@@ -6,7 +6,7 @@
     class="ws-form"
     id="ws-contact-form"
     method="POST"
-    action="{% if w.contact_endpoint and w.contact_endpoint != "" %}{{ w.contact_endpoint }}{% else %}#contact{% endif %}"
+    action="{% if w.contact_endpoint and w.contact_endpoint != "" %}{{ w.contact_endpoint | replace: '/ajax/', '/' }}{% else %}#contact{% endif %}"
     data-endpoint="{{ w.contact_endpoint }}"
     data-email="{{ site.email }}"
     data-subject="{{ w.cta_subject }}"

@@ -667,10 +667,14 @@ body.stark .ws-portrait-frame {
   display: block;
   width: 100%;
   aspect-ratio: 6 / 7;
-  border-radius: 8px;
+  border-radius: 10px;
   border: 1px solid var(--line);
+  background: var(--card);
+  padding: 5px;
   overflow: hidden;
   object-fit: cover;
+  object-position: center top;
+  box-shadow: 0 2px 12px color-mix(in oklab, var(--ink) 7%, transparent);
 }
 
 body.stark .ws-portrait-frame svg {
@@ -1257,6 +1261,25 @@ body.stark .ws-contact-alt {
   margin: 1.1rem 0 0;
   font-size: 0.94rem;
   color: var(--muted);
+}
+
+body.stark .cv-intro-identity {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+}
+
+body.stark .cv-avatar {
+  width: 78px;
+  height: 91px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  padding: 3px;
+  object-fit: cover;
+  object-position: center top;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px color-mix(in oklab, var(--ink) 7%, transparent);
 }
 
 body.stark .cv-tldr {

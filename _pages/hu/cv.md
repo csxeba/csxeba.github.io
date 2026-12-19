@@ -11,9 +11,12 @@ description: Gór Csaba önéletrajza — Senior Machine Learning Engineer és A
 
 <div class="container page-container">
   <header class="cv-intro">
-    <div>
-      <h1 class="cv-name">Gór Csaba</h1>
-      <p class="cv-tagline">Senior Machine Learning Engineer, AI-kutató és workshop-oktató</p>
+    <div class="cv-intro-identity">
+      <img class="cv-avatar" src="{{ '/assets/img/csaba.jpg' | relative_url }}" alt="Gór Csaba" width="84" height="98" decoding="async">
+      <div>
+        <h1 class="cv-name">Gór Csaba</h1>
+        <p class="cv-tagline">Senior Machine Learning Engineer, AI-kutató és workshop-oktató</p>
+      </div>
     </div>
     <div class="cv-contact">
       <a href="mailto:{{ site.email }}">{{ site.email }}</a>
