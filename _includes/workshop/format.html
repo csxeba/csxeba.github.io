@@ -1,27 +1,17 @@
-{% assign w = site.data.workshop %}{% if page.lang == "hu" %}{% assign w = site.data.hu.workshop %}{% endif %}{% assign t = site.data.i18n[page.lang] %}
+{% assign w = include.data %}{% assign t = site.data.i18n[page.lang] %}
 <section id="format" class="ws-section ws-format">
   <h2>{{ t.ws_format }}</h2>
-  <p class="ws-lead">{{ w.format_intro }}</p>
-  <div class="ws-sessions">
-    {% for session in w.sessions %}
-    <div class="ws-session-block">
-      <div class="ws-session-head">
-        <div>
-          <span class="ws-session-label">{{ session.label }}</span>
-          <h3 class="ws-session-title">{{ session.title }}</h3>
-        </div>
-        <span class="ws-session-badge">{{ session.badge }}</span>
-      </div>
-      <ol class="ws-steps">
-        {% for step in session.steps %}
-        <li class="ws-step{% if step.open %} ws-step-open{% endif %}">
-          <h4>{{ step.title }}</h4>
-          <span class="ws-duration">{{ step.duration }}</span>
-          <p>{{ step.body }}</p>
-        </li>
-        {% endfor %}
-      </ol>
-    </div>
+  <div class="ws-audience-grid">
+    {% for item in w.formats %}
+    <article class="ws-audience-card">
+      <span class="ws-card-tag">{{ item.tag }}</span>
+      <h3>{{ item.title }}</h3>
+      <p>{{ item.body }}</p>
+      {% if item.url %}<a class="ws-link" href="{{ item.url | relative_url }}">{{ item.link }} &rarr;</a>{% endif %}
+    </article>
     {% endfor %}
   </div>
+  {% if w.starter_link %}
+  <p class="ws-starter-link">{{ w.starter_link.text }} <a href="{{ w.starter_link.url | relative_url }}">{{ w.starter_link.label }} &rarr;</a></p>
+  {% endif %}
 </section>

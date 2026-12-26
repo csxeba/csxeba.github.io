@@ -1,16 +1,16 @@
-{% assign w = site.data.workshop %}{% if page.lang == "hu" %}{% assign w = site.data.hu.workshop %}{% endif %}{% assign t = site.data.i18n[page.lang] %}
+{% assign w = include.data %}{% assign t = site.data.i18n[page.lang] %}
 <section id="hero" class="ws-section ws-hero">
   <div class="ws-hero-grid">
     <div class="ws-hero-main">
       <p class="ws-kicker">{{ w.kicker }}</p>
-      <h1>{{ w.headline }}</h1>
+      <h1>{% for line in w.headline %}<span>{{ line }}</span> {% endfor %}</h1>
       <p class="ws-sub">{{ w.subheadline }}</p>
       <div class="ws-hero-actions">
         <a class="ws-cta" href="#contact">{{ w.cta_label }}</a>
-        <a class="ws-secondary-link" href="#format">{{ w.cta_secondary_label }} &darr;</a>
+        <a class="ws-secondary-link" href="#shift">{{ w.cta_secondary_label }} &darr;</a>
       </div>
     </div>
-    <aside class="ws-facts" aria-label="{{ t.ws_format }}">
+    <aside class="ws-facts" aria-label="{{ t.ws_facts }}">
       <dl class="ws-facts-list">
         {% for fact in w.facts %}
         <div class="ws-fact-row">

@@ -1,57 +1,91 @@
-cta_subject: "Agentic AI workshop"
-cta_label: "Request a workshop"
-cta_secondary_label: "See the format"
-kicker: "Private team training · Bookable on-site or online"
-headline: "From chat to agent-mode."
-subheadline: "Hire me to run a hands-on, 2×3-hour live AI workshop for your team. Move past copy-pasting prompts in a chat window and learn how to safely delegate multi-step work to AI agents."
-logistics: "On-site in Budapest or remote · English & Hungarian"
+cta_subject: "AI workshop"
+cta_label: "Free scoping call"
+cta_secondary_label: "Examples"
+kicker: "AI workshop for companies and teams"
+headline:
+  - "Don't just ask AI."
+  - "Hand it the work."
+subheadline: "A practical workshop where your team learns to hand whole tasks to AI, safely. Live demos, shaped around your own work. No coding needed."
 
 facts:
-  - label: "Format"
-    value: "2 × 3 hours · live demos"
+  - label: "Length"
+    value: "3 or 2 × 3 hours"
   - label: "Team size"
-    value: "4–12 people per group"
-  - label: "Delivery"
-    value: "On-site or remote"
-  - label: "Languages"
-    value: "English & Hungarian"
+    value: "4–12 people"
+  - label: "Where"
+    value: "On-site or online"
+  - label: "Language"
+    value: "English or Hungarian"
 
-shift_intro: "In chat-mode, you ask an AI a question, copy its reply, and do all the editing and checking yourself. In agent-mode, the AI connects directly to your files and tools, executes multi-step tasks under rules you approve, and checks its own work—while you stay in control."
-
+shift_heading: "What changes in practice?"
+shift_intro: "Most people ask AI a question, then copy and paste by hand. An AI agent carries the task through, using the files and tools you give it access to. You approve the steps that matter."
 shift:
-  - chat: "Copy-pasting snippets back and forth"
-    agent: "Giving agents direct context, tools, and boundaries"
-  - chat: "Single-turn Q&A that requires constant babysitting"
-    agent: "Multi-step task delegation with automated verification"
-  - chat: "Re-explaining your rules in every new chat"
-    agent: "Shared instructions and reusable workflows across the team"
-  - chat: "Individual ad-hoc tinkering"
-    agent: "Repeatable, team-wide workflows that actually save hours"
+  - chat: "You paste in an email, then paste the reply back."
+    agent: "It drafts the replies. You review and send them."
+  - chat: "You ask how to word an appointment confirmation."
+    agent: "It checks your calendar, suggests a time and writes the confirmation."
+  - chat: "You summarise 15 documents one by one."
+    agent: "It reads the folder and lists the decisions and deadlines on one page."
+  - chat: "You explain how your team works every single time."
+    agent: "You write it down once, and it works that way from then on."
 
-shift_examples:
-  - tag: "Engineering & product"
-    title: "Fixing and verifying a real feature"
-    body: "Instead of pasting code into a chat box, the agent reads the repository, implements the change, runs the test suite, and leaves a clean diff for review—blocked by safety hooks from touching credentials or pushing unapproved changes."
-  - tag: "Operations, leadership & non-tech"
-    title: "Turning scattered notes into deliverables"
-    body: "Instead of manually summarizing 15 documents one by one, the agent reads a scoped project folder, extracts decisions and open risks into a structured brief, cross-checks dates, and prepares drafts ready for your sign-off."
-
-car_caption: "Think of the LLM as the engine: powerful on its own, but it cannot drive anywhere. The harness—files, tools, permissions, and safety rules—is the car that lets your team steer it safely."
+outcomes_heading: "What does your team gain?"
+outcomes:
+  - title: "Less manual work"
+    body: "AI prepares the first version of repetitive tasks. Your team checks and decides."
+  - title: "A shared method"
+    body: "Everyone builds on the same instructions and templates instead of experimenting alone."
+  - title: "Safe use"
+    body: "You will know what AI can access, where it tends to go wrong, and when a person must approve."
 
 portrait_image: /assets/img/csaba.jpg
 portrait_caption: "Csaba Gór · Budapest"
-bio_lead: "Practicing ML engineer, builder, and mentor—not an AI guru or slide-deck marketer."
+bio_lead: "I'm a practising engineer, not an AI guru."
 bio:
-  - "I'm a Senior Machine Learning Engineer and AI Researcher with over a decade of hands-on building across deep learning, computer vision, biomedical ML, and reinforcement learning."
-  - "I use agentic AI workflows every day to ship real software and interactive prototypes. I'm that AI person on the team who reads the latest papers, tests what actually holds up in production, and loves teaching others how to use it."
-  - "When you book a workshop, I come directly to your team—on-site or online—to demonstrate real workflows live and help your people adopt habits that stick."
+  - "I have worked in machine learning for over ten years and use AI agents every day. I test what really works, and I enjoy explaining it in plain language."
 credentials:
-  - "10+ years in ML & Deep Learning"
-  - "Turbine · ex-Continental"
-  - "Delivered for game dev & engineering teams"
+  - "10+ years in machine learning"
+  - "Turbine · formerly Continental"
+  - "First workshop: game development studio, December 2026"
 
-format_intro: "I run the workshop in two focused 3-hour sessions—typically spaced a few days apart so your team can test agent workflows on real work in between. Every run combines live demos with tailored blocks built around your own tools and bottlenecks."
+formats:
+  - tag: "1 session · 3 hours"
+    title: "Basics for the whole team"
+    body: "For leaders, HR, office teams or a school's teaching staff. We look at live demos of what an AI agent is good for and what to watch out for, then move on to your own tasks."
+  - tag: "2 sessions · 2 × 3 hours"
+    title: "A deeper dive for developers"
+    body: "After the basics, a real project gets built live, then we work with your code and tools. You have time between the two sessions to try things out."
+    url: /lab/#syllabus
+    link: "Full syllabus"
 
+testimonial: null
+video_url: null
+
+faq:
+  - q: "What does it cost?"
+    a: "The first 15-minute call is free. After that you get one fixed price for the whole workshop, regardless of headcount."
+  - q: "What happens to our company data?"
+    a: "We work with your company's own accounts and rules. We cover what AI can see and send, and what is better kept in-house."
+  - q: "Which tools do we use?"
+    a: "Whatever your company has already approved. The method is not tied to one product, and the demos show several."
+  - q: "What if there are more than 12 of us?"
+    a: "We split the group into several sessions so everyone gets time."
+
+contact_heading: "Let's talk for 15 minutes"
+contact_prompt: "Write a few lines about your team. I reply within 1–2 business days, and I'll tell you honestly if this workshop is not what you need."
+contact_submit: "Request a call"
+privacy_note: "I use your details only to reply. The message reaches my Gmail account through a Google service."
+contact_tracks:
+  - value: "Not sure yet"
+    label: "Not sure yet"
+  - value: "Basics (3h)"
+    label: "Basics for the whole team (3 hours)"
+  - value: "Developers (2×3h)"
+    label: "For developers (2 × 3 hours)"
+
+car_caption: "The language model (LLM) is the engine: powerful, but it goes nowhere alone. The harness is the car built around it: steering, brakes and dashboard, meaning tools, permissions and safety rules. You are the driver: you say where to go, and you can stop it."
+syllabus_intro: "The detailed syllabus of the developer workshop. Session 1 is also available on its own, in plainer language for non-technical teams."
+syllabus_tools: "Used in the demos: Claude Code, Claude Desktop, Antigravity, VS Code, OpenClaw and DeepSeek."
 sessions:
   - label: "Session 1 · 3 hours"
     badge: "Mixed & non-technical friendly"
@@ -81,35 +115,6 @@ sessions:
         duration: "Tailored"
         body: "Hands-on technical deep dives tailored to your codebase, architecture, and daily bottlenecks."
         open: true
-
-outcomes:
-  - title: "Faster work without losing control"
-    body: "A clear mental model of how LLM harnesses, tools, sandboxes, permissions, and safety hooks work together."
-  - title: "Repeatable team workflows"
-    body: "Practical patterns for AGENTS.md, reusable skills, subagent delegation, and persistent memory your whole team can share."
-  - title: "Grounded risk containment"
-    body: "A realistic view of agentic risks—prompt injection, review bottlenecks, hallucinations—and concrete guardrails to contain them."
-  - title: "Smarter tool & cost decisions"
-    body: "Practical judgment on model×effort tuning and when local models make sense versus frontier cloud APIs."
-
-audience_tracks:
-  - tag: "Session 1 + Session 2"
-    title: "Engineering, Game Dev & Product Teams"
-    body: "Built for CTOs, tech leads, developers, and product teams already using chat AI who want safe, repeatable multi-step delegation instead of ad-hoc prompting. Session 1 aligns the whole group; Session 2 goes deep for developers."
-  - tag: "Session 1 · Adapted"
-    title: "Executives, HR & Non-Technical Teams"
-    body: "Session 1 adapts cleanly for leadership, HR, operations, or a school's teaching staff. No coding required—we demystify what AI agents can and cannot do safely using everyday document, planning, and research workflows."
-
-testimonial: null
-fallback_proof: "First workshop delivered at a game development studio, December 2026."
-video_url: null
-lab_card:
-  slug: lab
-  title: "See the Lab"
-  description: "More agent-built projects: games, simulators and interactive experiments."
-  url: /lab/
-  cta: "Open"
-  image: /assets/img/lab/brainforge.png
 slide:
   slug: model-blackbox
   title: "LLM as a black box"
@@ -117,26 +122,3 @@ slide:
   url: /lab/model-blackbox/
   cta: "Open"
   image: /assets/img/lab/model-blackbox.png
-
-faq:
-  - q: "How does booking and pricing work?"
-    a: "Send a short note below about your team size and goals. We do a free 15-minute scoping call to tailor the syllabus, then agree on a flat workshop fee per run—no per-seat surprises or recurring subscriptions."
-  - q: "What about data and IP?"
-    a: "Your team works with your company's accounts and its existing privacy policies. We cover what an agent can see and send, how to scope its access, and when to keep tasks local. Nothing from your codebase leaves your accounts because of the workshop."
-  - q: "Which tools do you cover?"
-    a: "The concepts work across tools. Demos use Claude Code, Claude Desktop, Antigravity, VS Code, OpenClaw, and DeepSeek. We focus on patterns that transfer to whatever your team has approved."
-  - q: "What is the ideal team size?"
-    a: "Best with 4–12 people. Bigger groups get split into several sessions."
-  - q: "Remote or on-site?"
-    a: "Either. On-site in Budapest, remote anywhere."
-  - q: "Which languages?"
-    a: "English or Hungarian."
-
-contact_prompt: "Tell me your team size, domain, and what you'd like to get out of the workshop. I'll reply honestly within 1–2 business days if it's a good fit."
-contact_tracks:
-  - value: "Technical / product team (2×3h)"
-    label: "Technical / product team (2×3h)"
-  - value: "Non-technical / leadership group (Session 1)"
-    label: "Non-technical / leadership group (Session 1)"
-  - value: "Not sure yet"
-    label: "Not sure yet — let's scope it together"

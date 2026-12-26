@@ -1,0 +1,54 @@
+cta_subject: "Ingyenes online AI-bevezető"
+cta_label: "Értesítést kérek"
+cta_secondary_label: "Példák"
+kicker: "Ingyenes online alkalom"
+headline:
+  - "Gyorsabb hétköznapok,"
+  - "AI-segítséggel."
+subheadline: "30–45 perc, amiből megtudod, hogyan kezdj hozzá. Nem kell hozzá műszaki tudás, és bárki jöhet."
+
+facts:
+  - label: "Időtartam"
+    value: "30–45 perc"
+  - label: "Ára"
+    value: "Ingyenes"
+  - label: "Helyszín"
+    value: "Online"
+  - label: "Időpont"
+    value: "Hamarosan"
+
+shift_heading: "Miben segíthet neked?"
+shift_intro: "Nem csak válaszolni tud. Ha megengeded neki, el is végzi a feladat nagy részét, te pedig átnézed."
+shift_after: "AI-segítséggel"
+shift:
+  - chat: "Sokáig fogalmazol egy kényes emailt."
+    agent: "Elmondod a lényeget, megírja a vázlatot, te átírod és elküldöd."
+  - chat: "Oda-vissza leveleztek, kinek mikor jó."
+    agent: "Megnézi a naptárad, időpontokat javasol, és megírja a visszaigazolást."
+  - chat: "Húsz böngészőfül egyetlen hétvégi kiránduláshoz."
+    agent: "Egy táblázatba gyűjti a lehetőségeket, árakkal és utazási idővel."
+  - chat: "Mappákban keresgéled a számlákat."
+    agent: "Átnézi a mappát, és kilistázza az összegeket és a határidőket."
+
+outcomes_heading: "Miről lesz szó?"
+outcomes:
+  - title: "Mit bízhatsz rá?"
+    body: "Hétköznapi feladatok, amelyekkel érdemes kezdeni."
+  - title: "Hogyan kérd?"
+    body: "Egyszerű minták, amelyeket aznap kipróbálhatsz."
+  - title: "Mire vigyázz?"
+    body: "Mit ne adj meg neki, és mit ellenőrizz mindig."
+
+portrait_image: /assets/img/csaba.jpg
+portrait_caption: "Gór Csaba · Budapest"
+bio_lead: "Gór Csaba vagyok, mérnök."
+bio:
+  - "Több mint tíz éve foglalkozom gépi tanulással, és minden nap használok AI-t a munkámban. Szeretem érthetően elmagyarázni, mire jó és mire nem."
+
+contact_heading: "Szólok, ha megvan az időpont"
+contact_prompt: "Az első alkalmat most szervezem. Add meg az email-címed, és megírom, mikor lesz."
+contact_submit: "Értesítést kérek"
+contact_sent: "Megkaptam, köszönöm! Írok, amint megvan az időpont."
+signup_track: "Ingyenes online bevezető"
+signup_message: "Értesítést kérek az ingyenes online bevezető időpontjáról."
+privacy_note: "Az adataidat csak ehhez az alkalomhoz használom. A jelentkezés Google-szolgáltatáson keresztül, a Gmail-fiókomba érkezik."

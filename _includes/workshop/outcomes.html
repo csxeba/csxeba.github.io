@@ -1,6 +1,6 @@
-{% assign w = site.data.workshop %}{% if page.lang == "hu" %}{% assign w = site.data.hu.workshop %}{% endif %}{% assign t = site.data.i18n[page.lang] %}
+{% assign w = include.data %}
 <section id="outcomes" class="ws-section ws-outcomes">
-  <h2>{{ t.ws_outcomes }}</h2>
+  <h2>{{ w.outcomes_heading }}</h2>
   <ul class="ws-benefits-grid">
     {% for item in w.outcomes %}
     <li class="ws-benefit-card">

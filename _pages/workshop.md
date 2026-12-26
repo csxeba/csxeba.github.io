@@ -1,19 +1,18 @@
 ---
 ref: workshop
 layout: default
-title: From chat to agents
+title: "AI workshop for teams"
 permalink: /
 stylesheet: stark
-description: Hire Csaba Gór for a live, hands-on 2×3-hour AI agent workshop for technical, product, or leadership teams. On-site in Budapest or remote, in English and Hungarian.
+description: "A practical AI workshop for companies and teams: learn to hand whole tasks to AI, safely. Live demos, on-site or online, in English or Hungarian."
 ---
 <div class="container workshop-page">
-{% include workshop/hero.html %}
-{% include workshop/shift.html %}
-{% include workshop/instructor.html %}
-{% include workshop/format.html %}
-{% include workshop/outcomes.html %}
-{% include workshop/audience.html %}
-{% include workshop/proof.html %}
-{% include workshop/faq.html %}
-{% include workshop/contact.html %}
+{% assign data = site.data.workshop %}
+{% include workshop/hero.html data=data %}
+{% include workshop/shift.html data=data %}
+{% include workshop/outcomes.html data=data %}
+{% include workshop/instructor.html data=data %}
+{% include workshop/format.html data=data %}
+{% include workshop/faq.html data=data %}
+{% include workshop/contact.html data=data %}
 </div>

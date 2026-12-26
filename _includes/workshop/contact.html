@@ -1,6 +1,6 @@
-{% assign w = site.data.workshop %}{% if page.lang == "hu" %}{% assign w = site.data.hu.workshop %}{% endif %}{% assign t = site.data.i18n[page.lang] %}
+{% assign w = include.data %}{% assign t = site.data.i18n[page.lang] %}
 <section id="contact" class="ws-section ws-contact" aria-labelledby="ws-contact-heading">
-  <h2 id="ws-contact-heading">{{ t.ws_contact }}</h2>
+  <h2 id="ws-contact-heading">{{ w.contact_heading }}</h2>
   <p class="ws-lead">{{ w.contact_prompt }}</p>
   <form
     class="ws-form"
@@ -12,7 +12,7 @@
     data-email="{{ site.email }}"
     data-subject="{{ w.cta_subject }}"
     data-msg-sending="{{ t.ws_form_sending }}"
-    data-msg-sent="{{ t.ws_form_sent }}"
+    data-msg-sent="{{ w.contact_sent | default: t.ws_form_sent }}"
     data-msg-preview="{{ t.ws_form_preview_ready }}"
     data-msg-error="{{ t.ws_form_error }}"
     data-label-mail="{{ t.ws_form_open_mail }}"
@@ -63,6 +63,10 @@
         </div>
       </div>
     </div>
+    {% if w.signup_message %}
+    <input type="hidden" name="track" value="{{ w.signup_track }}">
+    <input type="hidden" name="message" value="{{ w.signup_message }}">
+    {% else %}
     <fieldset class="ws-fieldset">
       <legend>{{ t.ws_form_track }}</legend>
       <div class="ws-radio-group">
@@ -89,8 +93,10 @@
         <span>{{ t.ws_form_err_message }}</span>
       </div>
     </div>
+    {% endif %}
+    <p class="ws-privacy">{{ w.privacy_note }}</p>
     <div class="ws-form-actions">
-      <button type="submit" class="ws-cta">{{ t.ws_form_submit }}</button>
+      <button type="submit" class="ws-cta">{{ w.contact_submit }}</button>
     </div>
     <div class="ws-form-status" id="ws-form-status" role="status" aria-live="polite" hidden></div>
   </form>

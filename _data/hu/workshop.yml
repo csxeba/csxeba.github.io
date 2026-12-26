@@ -1,57 +1,95 @@
-cta_subject: "Agentic AI workshop"
-cta_label: "Workshop igénylése"
-cta_secondary_label: "Így épül fel"
-kicker: "Céges és csapat-képzés · Helyszínen vagy online rendelhető"
-headline: "Chat-módból agent-módba."
-subheadline: "Hívj el a csapatodhoz egy gyakorlatias, 2×3 órás, élő demókra épülő AI-workshopra. Lépjetek túl a chat-ablakos promptoláson, és tanuljátok meg biztonságosan AI-ügynökökre bízni a többlépéses munkát."
-logistics: "Helyszínen Magyarországon vagy online · magyarul és angolul"
+cta_subject: "AI-workshop"
+cta_label: "Ingyenes egyeztetés"
+cta_secondary_label: "Példák"
+kicker: "AI-workshop cégeknek és csapatoknak"
+headline:
+  - "Ne csak kérdezd az AI-t."
+  - "Bízd rá a munkát."
+subheadline: "Gyakorlatias workshop, ahol a csapatod megtanulja, hogyan adjon át egész feladatokat az AI-nak, biztonságosan. Élő bemutatókkal, a ti munkátokra szabva. Programozni nem kell hozzá."
 
 facts:
-  - label: "Formátum"
-    value: "2 × 3 óra · élő demókkal"
+  - label: "Időtartam"
+    value: "3 vagy 2 × 3 óra"
   - label: "Csapatméret"
-    value: "4–12 fő / alkalom"
+    value: "4–12 fő"
   - label: "Helyszín"
-    value: "Helyszínen vagy online"
+    value: "Nálatok vagy online"
   - label: "Nyelv"
-    value: "Magyar és angol"
+    value: "Magyar vagy angol"
 
-shift_intro: "Chat-módban felteszel egy kérdést a chatbotnak, kimásolod a választ, a szerkesztést és ellenőrzést pedig te végzed el. Agent-módban az AI közvetlenül kapcsolódik a fájljaidhoz és eszközeidhez, az általad jóváhagyott szabályok mentén többlépéses feladatokat hajt végre, és ellenőrzi a saját eredményét – miközben a kontroll végig nálad marad."
-
+shift_heading: "Mi változik a gyakorlatban?"
+shift_intro: "Ma a legtöbben kérdeznek az AI-tól, aztán kézzel másolgatnak. Egy AI-ügynök végig is viszi a feladatot, azokkal a fájlokkal és eszközökkel, amelyekhez hozzáférést adsz neki. A fontos lépéseket te hagyod jóvá."
 shift:
-  - chat: "Kód- és szövegrészletek oda-vissza másolgatása"
-    agent: "Az agent közvetlenül kap kontextust, eszközöket és egyértelmű határokat"
-  - chat: "Egylépéses kérdés-válasz, folyamatos felügyelettel"
-    agent: "Többlépéses feladatok delegálása, automatikus ellenőrzéssel"
-  - chat: "Minden új chatben elölről elmagyarázni a szabályokat"
-    agent: "Megosztott instrukciók és újrahasznosítható csapat-munkafolyamatok"
-  - chat: "Egyéni, alkalmi kísérletezgetés"
-    agent: "Megismételhető, csapatszintű munkafolyamatok, amelyek órákat spórolnak"
+  - chat: "Bemásolod az emailt, majd visszamásolod a választ."
+    agent: "Megírja a válaszok piszkozatát, te átnézed és elküldöd."
+  - chat: "Megkérdezed, hogyan írj visszaigazolást egy időpontról."
+    agent: "Megnézi a naptárad, időpontot javasol, és megírja a visszaigazolást."
+  - chat: "Egyesével foglaltatsz össze 15 dokumentumot."
+    agent: "Átnézi a mappát, és egy oldalon összeírja a döntéseket és a határidőket."
+  - chat: "Mindig újra elmagyarázod, hogyan dolgoztok."
+    agent: "Egyszer leírod, utána aszerint dolgozik."
 
-shift_examples:
-  - tag: "Fejlesztő- és termékcsapatoknak"
-    title: "Valódi funkció javítása és ellenőrzése"
-    body: "Kódrészletek másolgatása helyett az agent beolvassa a kódbázist, elkészíti a módosítást, lefuttatja a teszteket, és átnézhető diffet készít – miközben biztonsági szabályok tiltják a jelszavak elérését vagy a jóváhagyás nélküli pusholást."
-  - tag: "Vezetőknek, HR-nek, nem technikai csapatoknak"
-    title: "Szétszórt jegyzetekből kész anyagok"
-    body: "Tizenöt dokumentum egyesével való összefoglalása helyett az agent átnézi a kijelölt projektmappát, strukturált összefoglalót készít a döntésekről és kockázatokról, ellenőrzi a határidőket, és jóváhagyásra kész piszkozatokat állít össze."
-
-car_caption: "Az LLM olyan, mint a motor: önmagában erős, de sehova nem visz el. Az ügynökhám (harness) – a fájlhozzáférés, az eszközök, a jogosultságok és a biztonsági fékek – maga az autó, amivel biztonságosan irányítani tudod."
+outcomes_heading: "Mit nyer vele a csapatod?"
+outcomes:
+  - title: "Kevesebb kézimunka"
+    body: "Az ismétlődő feladatok első változatát az AI készíti el. Ti ellenőriztek és döntötök."
+  - title: "Közös módszer"
+    body: "Mindenki ugyanazokra a leírásokra és mintákra épít, nem egyedül kísérletezik."
+  - title: "Biztonságos használat"
+    body: "Tudni fogjátok, mihez férhet hozzá az AI, hol szokott tévedni, és mikor kell emberi jóváhagyás."
 
 portrait_image: /assets/img/csaba.jpg
 portrait_caption: "Gór Csaba · Budapest"
-bio_lead: "Gyakorló ML-mérnök, fejlesztő és mentor – nem AI-guru vagy marketinges."
+bio_lead: "Gyakorló mérnök vagyok, nem AI-guru."
 bio:
-  - "Senior Machine Learning Engineer és AI-kutató vagyok, több mint egy évtizednyi gyakorlati tapasztalattal deep learning, gépi látás, orvosbiológiai ML és megerősítéses tanulás terén."
-  - "Nap mint nap AI-ügynökökkel építek valódi szoftvereket és interaktív prototípusokat. Én vagyok az az AI-s mérnök a csapatban, aki követi a legfrissebb kutatásokat, leteszteli, mi működik valóban élesben, és imádja ezt közérthetően továbbadni."
-  - "Ha megrendelitek a workshopot, személyesen vagy online érkezem a csapatotokhoz: élő demókon mutatom meg a működő megoldásokat, és segítek olyan rutinokat kialakítani, amik másnap is működnek."
+  - "Több mint tíz éve foglalkozom gépi tanulással, és nap mint nap AI-ügynökökkel dolgozom. Kipróbálom, mi működik valóban, és szeretem közérthetően továbbadni."
 credentials:
-  - "10+ év ML és Deep Learning"
-  - "Turbine · ex-Continental"
-  - "Játékfejlesztő és mérnökcsapatoknál tesztelve"
+  - "10+ év gépi tanulás"
+  - "Turbine · korábban Continental"
+  - "Első workshop: játékfejlesztő stúdió, 2026. december"
 
-format_intro: "A workshop két fókuszált, 3 órás alkalomból áll – jellemzően pár nap különbséggel, hogy a csapatod közben éles feladatokon is kipróbálhassa a módszert. Minden alkalmon élő demókkal dolgozunk, a nyitott blokkokat pedig a ti eszközeitekre és napi feladataitokra szabjuk."
+formats:
+  - tag: "1 alkalom · 3 óra"
+    title: "Alapok az egész csapatnak"
+    body: "Vezetőknek, HR-nek, irodai csapatoknak vagy akár egy tantestületnek. Megnézzük élőben, mire jó egy AI-ügynök és mire kell vigyázni, majd a ti feladataitokkal folytatjuk."
+  - tag: "2 alkalom · 2 × 3 óra"
+    title: "Fejlesztőknek, mélyebben"
+    body: "Az alapok után egy valódi projekt készül el élőben, majd a ti kódotokkal és eszközeitekkel foglalkozunk. A két alkalom között ki tudjátok próbálni a tanultakat."
+    url: /hu/lab/#syllabus
+    link: "Részletes tematika"
+starter_link:
+  text: "Magadnak keresel segítséget?"
+  label: "Ingyenes online bevezető"
+  url: /hu/indulas/
 
+testimonial: null
+video_url: null
+
+faq:
+  - q: "Mennyibe kerül?"
+    a: "Az első, 15 perces egyeztetés ingyenes. Utána az egész workshopra egy fix árat kapsz, amely nem függ a létszámtól."
+  - q: "Mi történik a cég adataival?"
+    a: "A céged saját fiókjaival és szabályai szerint dolgozunk. Átbeszéljük, mit láthat és mit küldhet el az AI, és mit érdemes házon belül tartani."
+  - q: "Milyen eszközöket használunk?"
+    a: "Amit a céged már jóváhagyott. A módszer nem egyetlen termékhez kötődik, a bemutatókban többfélét is láttok."
+  - q: "Mi van, ha többen vagyunk 12-nél?"
+    a: "Több alkalomra bontjuk a csoportot, hogy mindenkire jusson idő."
+
+contact_heading: "Beszéljük át 15 percben"
+contact_prompt: "Írj pár sort a csapatodról. 1–2 munkanapon belül válaszolok, és őszintén megmondom, ha nem ez a workshop kell nektek."
+contact_submit: "Egyeztetést kérek"
+privacy_note: "Az adataidat csak a válaszadáshoz használom. Az üzenet Google-szolgáltatáson keresztül, a Gmail-fiókomba érkezik."
+contact_tracks:
+  - value: "Még nem biztos"
+    label: "Még nem tudom"
+  - value: "Alapok (3 óra)"
+    label: "Alapok az egész csapatnak (3 óra)"
+  - value: "Fejlesztői (2×3 óra)"
+    label: "Fejlesztőknek (2 × 3 óra)"
+
+car_caption: "A nyelvi modell (LLM) a motor: erős, de egyedül nem visz sehova. A harness a motor köré épített autó: kormány, fék és műszerfal, vagyis az eszközök, a jogosultságok és a biztonsági szabályok. A sofőr te vagy: te mondod meg, hova menjen, és te állítod meg."
+syllabus_intro: "A fejlesztői workshop részletes tematikája. Az 1. alkalom önállóan is kérhető, nem technikai csapatnak közérthetőbben."
+syllabus_tools: "A bemutatókban: Claude Code, Claude Desktop, Antigravity, VS Code, OpenClaw és DeepSeek."
 sessions:
   - label: "1. alkalom · 3 óra"
     badge: "Vegyes és nem technikai csapatoknak is"
@@ -81,35 +119,6 @@ sessions:
         duration: "Testre szabva"
         body: "Technikai mélymerülés és gyakorlati megoldások a ti kódbázisotok, architektúrátok és szűk keresztmetszeteitek mentén."
         open: true
-
-outcomes:
-  - title: "Gyorsabb munka, kontrollvesztés nélkül"
-    body: "Tiszta kép arról, hogyan működnek együtt a harnessek, az eszközök, a sandboxok, a jogosultságok és a biztonsági hookok."
-  - title: "Megismételhető csapat-munkafolyamatok"
-    body: "Bevált minták az AGENTS.md-hez, az újrahasznosítható skillekhez, a subagentekre delegáláshoz és a tartós memóriához."
-  - title: "Kézben tartott kockázatok"
-    body: "Reális kép az ügynök-alapú AI kockázatairól (prompt injection, review szűk keresztmetszetek, hallucinációk), és konkrét védekezési módszerek."
-  - title: "Tudatos eszköz- és költségválasztás"
-    body: "Megalapozott intuíciók a modell és az effort hangolásához, és ahhoz, mikor érdemes helyi modellt használni frontier API-k helyett."
-
-audience_tracks:
-  - tag: "1. + 2. alkalom"
-    title: "Fejlesztő-, játékfejlesztő- és termékcsapatoknak"
-    body: "CTO-knak, tech leadeknek, fejlesztőknek és termékcsapatoknak, akik már használnak chat-AI-t, és alkalmi promptolás helyett biztonságos, megismételhető többlépéses delegálást szeretnének."
-  - tag: "1. alkalom · Testre szabva"
-    title: "Vezetőknek, HR-nek és nem technikai csapatoknak"
-    body: "Az 1. alkalom kiválóan szabható cégvezetők, HR-, operatív csapatok vagy akár egy iskola tantestülete számára. Programozási előismeret nélkül, hétköznapi dokumentum-, tervezési és kutatási feladatokon keresztül."
-
-testimonial: null
-fallback_proof: "Az első workshopot egy játékfejlesztő stúdióban tartottam, 2026 decemberében."
-video_url: null
-lab_card:
-  slug: lab
-  title: "Irány a Labor"
-  description: "További agentekkel épített projektek: játékok, szimulátorok és interaktív kísérletek."
-  url: /hu/lab/
-  cta: "Megnyitás"
-  image: /assets/img/lab/brainforge.png
 slide:
   slug: model-blackbox
   title: "Az LLM mint fekete doboz"
@@ -117,26 +126,3 @@ slide:
   url: /lab/model-blackbox/
   cta: "Megnyitás"
   image: /assets/img/lab/model-blackbox.png
-
-faq:
-  - q: "Hogyan működik a megrendelés és az árazás?"
-    a: "Írj alább pár sort a csapatodról és a céljaitokról. Egy ingyenes, 15 perces egyeztetésen a ti igényeitekre szabjuk a tematikát, majd alkalomra szóló fix díjban állapodunk meg – rejtett létszám- vagy előfizetési költségek nélkül."
-  - q: "Mi a helyzet az adatokkal és a szellemi tulajdonnal?"
-    a: "A csapatod a cég saját fiókjaival és meglévő adatvédelmi szabályai szerint dolgozik. Átbeszéljük, mit lát és mit küldhet el egy agent, hogyan lehet szűkíteni a hozzáféréseit, és mikor érdemes helyben tartani a feladatokat. A workshop miatt semmi nem kerül ki a kódbázisotokból a fiókjaitokon kívülre."
-  - q: "Milyen eszközökkel foglalkozunk?"
-    a: "A fogalmak eszközfüggetlenek. A demókban Claude Code, Claude Desktop, Antigravity (Google), VS Code, OpenClaw és DeepSeek szerepel. Olyan mintákra koncentrálunk, amelyek átvihetők arra, amit a csapatotok jóváhagyott."
-  - q: "Mekkora az ideális csapatméret?"
-    a: "4–12 fővel működik a legjobban. A nagyobb csoportokat több alkalomra bontjuk."
-  - q: "Online vagy helyszínen?"
-    a: "Bármelyik. Helyszínen Magyarországon belül, online bárhol."
-  - q: "Milyen nyelven?"
-    a: "Magyarul vagy angolul."
-
-contact_prompt: "Írd meg röviden, mekkora a csapatod, milyen területen dolgoztok és miben segíthetek. 1–2 munkanapon belül őszintén válaszolok, hogy illik-e hozzátok ez a workshop."
-contact_tracks:
-  - value: "Fejlesztő- / termékcsapat (2×3 óra)"
-    label: "Fejlesztő- / termékcsapat (2×3 óra)"
-  - value: "Nem technikai / vezetői csoport (1. alkalom)"
-    label: "Nem technikai / vezetői csoport (1. alkalom)"
-  - value: "Még nem biztos"
-    label: "Még nem biztos – egyeztessük közösen"

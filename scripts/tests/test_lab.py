@@ -33,7 +33,11 @@ class TestLab(unittest.TestCase):
         links = self.doc.find_all("a", class_="play")
         self.assertEqual(
             [a.attrs.get("href") for a in links],
-            ["/magus/", "https://csxeba.github.io/ember-hop/"],
+            [
+                "/magus/",
+                "https://csxeba.github.io/ember-hop/",
+                "/lab/model-blackbox/",
+            ],
         )
 
     def test_game_images_have_alt(self):
@@ -45,6 +49,11 @@ class TestLab(unittest.TestCase):
             src = img.attrs.get("src", "")
             self.assertTrue(src.startswith("/assets/img/lab/"))
             self.assertTrue((SITE / src.lstrip("/")).is_file())
+
+    def test_workshop_tech_sections(self):
+        self.assertIn("HARNESS", self.doc.find("section", id="agent-anatomy").text)
+        syllabus = self.doc.find("section", id="syllabus")
+        self.assertEqual(len(syllabus.find_all("div", class_="ws-session-block")), 2)
 
     def test_projects_section(self):
         section = self.doc.find("section", id="ml-projects")

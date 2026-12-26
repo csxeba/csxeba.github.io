@@ -2,7 +2,7 @@
   <div class="container header-inner">
     <a class="site-logo" href="{{ t.base | append: '/' | relative_url }}">
       <span class="logo-mark" aria-hidden="true">CG</span>
-      <span class="logo-text">{{ site.title }}</span>
+      <span class="logo-text">{{ t.owner_name | default: site.title }}</span>
     </a>
 
     <nav class="site-nav" aria-label="Primary">

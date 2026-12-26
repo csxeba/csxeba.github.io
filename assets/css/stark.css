@@ -2,7 +2,8 @@ body.stark {
   --ink: #222326;
   --paper: #f7f6f2;
   --card: #fcfbf8;
-  --accent: #cc351b;
+  --accent: #bd2f17;
+  --accent-border: color-mix(in oklab, var(--accent) 30%, var(--line));
   --accent-hover: #a82a14;
   --accent-soft: #f3eae6;
   --muted: #57595e;
@@ -112,6 +113,20 @@ body.stark a {
 
 body.stark a:hover {
   color: var(--accent-hover);
+}
+
+body.stark a.btn-primary,
+body.stark a.btn-primary:hover {
+  color: var(--paper);
+}
+
+body.stark a.btn-secondary {
+  color: var(--ink);
+}
+
+body.stark .lab-section,
+body.stark .ws-section {
+  scroll-margin-top: 2rem;
 }
 
 body.stark .lab-section {
@@ -321,14 +336,6 @@ body.stark .ws-lead {
   max-width: 68ch;
 }
 
-body.stark .ws-subheading {
-  font-family: var(--f-display);
-  font-size: 1.2rem;
-  font-weight: 700;
-  margin: 2rem 0 1rem;
-  color: var(--ink);
-}
-
 body.stark .ws-hero {
   padding-top: 3.5rem;
 }
@@ -364,12 +371,16 @@ body.stark .ws-kicker {
 
 body.stark .ws-hero h1 {
   font-family: var(--f-display);
-  font-size: clamp(2.2rem, 5.5vw, 3.5rem);
+  font-size: clamp(2rem, 4.4vw, 2.75rem);
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.035em;
   margin: 0 0 1.15rem;
-  max-width: 16ch;
+  text-wrap: balance;
+}
+
+body.stark .ws-hero h1 span {
+  display: block;
 }
 
 body.stark .ws-sub {
@@ -548,19 +559,6 @@ body.stark .ws-shift-table td:last-child {
   background: color-mix(in oklab, var(--accent-soft) 35%, var(--card));
 }
 
-body.stark .ws-examples {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.15rem;
-}
-
-@media (min-width: 760px) {
-  body.stark .ws-examples {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-body.stark .ws-example-card,
 body.stark .ws-audience-card {
   background: var(--card);
   border: 1px solid var(--line);
@@ -579,7 +577,6 @@ body.stark .ws-card-tag {
   margin-bottom: 0.5rem;
 }
 
-body.stark .ws-example-card h4,
 body.stark .ws-audience-card h3 {
   font-family: var(--f-display);
   margin: 0 0 0.5rem;
@@ -588,7 +585,6 @@ body.stark .ws-audience-card h3 {
   color: var(--ink);
 }
 
-body.stark .ws-example-card p,
 body.stark .ws-audience-card p {
   margin: 0;
   color: var(--text-secondary);
@@ -662,8 +658,7 @@ body.stark .ws-portrait {
   max-width: 240px;
 }
 
-body.stark .ws-portrait img,
-body.stark .ws-portrait-frame {
+body.stark .ws-portrait img {
   display: block;
   width: 100%;
   aspect-ratio: 6 / 7;
@@ -675,28 +670,6 @@ body.stark .ws-portrait-frame {
   object-fit: cover;
   object-position: center top;
   box-shadow: 0 2px 12px color-mix(in oklab, var(--ink) 7%, transparent);
-}
-
-body.stark .ws-portrait-frame svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-body.stark .ws-portrait-frame .portrait-bg {
-  fill: var(--surface-subtle);
-}
-
-body.stark .ws-portrait-frame .portrait-shape {
-  fill: color-mix(in oklab, var(--ink) 12%, var(--surface-subtle));
-  stroke: var(--line);
-  stroke-width: 2;
-}
-
-body.stark .ws-portrait-frame .portrait-mono {
-  font: 700 28px var(--f-mono);
-  fill: var(--muted);
-  letter-spacing: 0.08em;
 }
 
 body.stark .ws-portrait figcaption {
@@ -866,7 +839,7 @@ body.stark .ws-benefits-grid {
 
 @media (min-width: 760px) {
   body.stark .ws-benefits-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -903,27 +876,30 @@ body.stark .ws-audience-grid {
   }
 }
 
-body.stark .ws-proof p {
-  line-height: 1.6;
-  margin: 0 0 1rem;
-  max-width: 68ch;
-}
-
-body.stark .ws-proof blockquote {
-  margin: 0 0 1.5rem;
+body.stark .ws-quote {
+  margin: 1.75rem 0 0;
   border-left: 3px solid var(--accent);
   padding: 0.25rem 0 0.25rem 1rem;
 }
 
-body.stark .ws-proof blockquote footer {
+body.stark .ws-quote footer {
   font-family: var(--f-mono);
   font-size: 0.8rem;
   color: var(--muted);
 }
 
-body.stark .ws-fallback-proof {
-  font-family: var(--f-mono);
-  font-size: 0.85rem;
+body.stark .ws-starter-link {
+  margin: 1.25rem 0 0;
+}
+
+body.stark .ws-tools {
+  margin-top: 1.5rem;
+}
+
+body.stark .ws-privacy {
+  margin: 0 0 1rem;
+  font-size: 0.86rem;
+  line-height: 1.5;
   color: var(--muted);
 }
 
@@ -939,10 +915,6 @@ body.stark .ws-video iframe {
   width: 100%;
   aspect-ratio: 16 / 9;
   border: 0;
-}
-
-body.stark .ws-proof .lab-grid {
-  margin-top: 1.25rem;
 }
 
 body.stark .ws-faq-list {

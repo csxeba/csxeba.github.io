@@ -4,6 +4,7 @@ lang: hu
 locale: hu_HU
 layout: default
 title: Rólam
+stylesheet: stark
 permalink: /hu/about/
 description: Senior Machine Learning Engineer és AI-kutató, mély neurális hálókra, gépi látásra és neuroevolúcióra szakosodva.
 ---
@@ -14,7 +15,7 @@ description: Senior Machine Learning Engineer és AI-kutató, mély neurális h�
       <span class="hero-eyebrow-dot" aria-hidden="true"></span>
       <span>Gépi tanulás és AI-kutatás · Budapest</span>
     </div>
-    <h1 class="hero-title">Csaba Gór</h1>
+    <h1 class="hero-title">Gór Csaba</h1>
     <p class="hero-role">Senior Machine Learning Engineer és AI-kutató</p>
     <p class="hero-bio">
       Én vagyok az az AI-s srác a csapatban, aki mindig képben van a legfrissebb arXiv-cikkekkel, mindig kíváncsi a legújabb ötletedre, és be nem áll a szája a legújabb módszerekről, amiket ki kéne próbálnunk. Imádok tanítani és mentorálni, és ugyanígy szeretek tanulni és mentorálva lenni.

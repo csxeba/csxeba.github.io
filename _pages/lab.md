@@ -19,6 +19,8 @@ description: Games built with AI agents and open-source ML projects.
   </div>
 </section>
 
+{% include lab/workshop-tech.html %}
+
 <section id="ml-projects" class="lab-section">
   <h2>{{ t.lab_ml }}</h2>
   <div class="lab-grid">

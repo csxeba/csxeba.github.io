@@ -1,4 +1,4 @@
-{% assign w = site.data.workshop %}{% if page.lang == "hu" %}{% assign w = site.data.hu.workshop %}{% endif %}{% assign t = site.data.i18n[page.lang] %}
+{% assign w = include.data %}{% assign t = site.data.i18n[page.lang] %}
 <section id="faq" class="ws-section ws-faq-section" aria-labelledby="ws-faq-heading">
   <h2 id="ws-faq-heading">{{ t.ws_faq }}</h2>
   <div class="ws-faq-list">
