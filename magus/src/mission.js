@@ -1377,12 +1377,15 @@ export function createMission(options) {
     return renderer?.getZoom() ?? null;
   }
 
-  function playbackAnchoredLive(playbackState, live) {
+  function playbackAnchoredLive(playbackState, live, anchoredIds) {
     if (live === null || live === undefined || !Array.isArray(live.fighters)) {
       return live;
     }
     let changed = false;
     const fighters = live.fighters.map((fighter) => {
+      if (!anchoredIds.has(fighter.id)) {
+        return fighter;
+      }
       const snapshot = playbackState?.fighters?.[fighter.id];
       if (snapshot === undefined) {
         return fighter;
@@ -1495,7 +1498,9 @@ export function createMission(options) {
     const nowMs = clockOffset === null ? latestState?.now_ms : currentServerNow();
     const live = latestState === null ? null : liveExploreState(latestState, nowMs);
     const playbackState = playback.state();
-    const shownLive = playing ? playbackAnchoredLive(playbackState, live) : live;
+    const shownLive = playing
+      ? playbackAnchoredLive(playbackState, live, playback.pendingTransitions())
+      : live;
     const state = exploreHudState(playbackState, latestState, nowMs, shownLive);
     const signature = hudSignature(state);
     const hint = hoverHint(live, hover, selectedHero);

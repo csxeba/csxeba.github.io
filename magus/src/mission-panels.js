@@ -117,7 +117,7 @@ export function createPartyPanel(rules, onStart) {
       party.push(id);
     }
   }
-  let scout = party[0] ?? roster[0]?.id ?? "";
+  let scout = party[0] ?? "";
 
   let previewStage = null;
   const previewCanvases = new Map();
@@ -184,6 +184,9 @@ export function createPartyPanel(rules, onStart) {
       party.push(hero.id);
     } else {
       return;
+    }
+    if (!party.includes(scout)) {
+      scout = party[0] ?? "";
     }
     render();
   }
