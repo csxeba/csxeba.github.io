@@ -35,7 +35,7 @@ class TestLab(unittest.TestCase):
             [a.attrs.get("href") for a in links],
             [
                 "/magus/",
-                "https://csxeba.github.io/ember-hop/",
+                "https://csabagor.hu/ember-hop/",
                 "/lab/model-blackbox/",
             ],
         )
