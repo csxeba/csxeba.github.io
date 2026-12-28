@@ -1,7 +1,6 @@
 import { cellToWorld } from "./camera-model.js";
 
 export const WALL_HEIGHT = 1;
-export const FIGURE_SCALE = 0.4;
 export const DOOR_SWING_MS = 650;
 export const DOOR_FRAME_HEIGHT = 1.2;
 export const DOOR_POST_WIDTH = 0.07;
@@ -227,5 +226,58 @@ export function isLightSource(item) {
 
 export function torchFlicker(now, seed) {
   const t = now / 1000;
-  return 1 + 0.12 * Math.sin(t * 9.1 + seed) + 0.07 * Math.sin(t * 23.7 + seed * 2.3);
+  return 1 + 0.08 * Math.sin(t * 7.3 + seed) + 0.06 * Math.sin(t * 17.1 + seed * 2.3) + 0.04 * Math.sin(t * 31.7 + seed * 5.1);
 }
+
+const LIGHT_PROFILES = {
+  day: {
+    background: "#9ec7e8",
+    hemisphereSky: 0xdff2ff,
+    hemisphereGround: 0x6b6550,
+    hemisphereIntensity: 2.1,
+    sunColor: 0xfff4d6,
+    sunIntensity: 3.1,
+    torchIntensity: 5,
+    torchDistance: 6,
+    figure: { fill: 0xfff4e2, fillIntensity: 0.7, rim: 0xffffff, rimIntensity: 0.2 },
+  },
+  dusk: {
+    background: "#7a4b45",
+    hemisphereSky: 0xffb78a,
+    hemisphereGround: 0x3b241c,
+    hemisphereIntensity: 1.1,
+    sunColor: 0xff9d63,
+    sunIntensity: 1.6,
+    torchIntensity: 6.5,
+    torchDistance: 6.5,
+    figure: { fill: 0xf4ece8, fillIntensity: 0.8, rim: 0xffb080, rimIntensity: 0.6 },
+  },
+  torchlit: {
+    background: "#0c0806",
+    hemisphereSky: 0xb39a88,
+    hemisphereGround: 0x1c1210,
+    hemisphereIntensity: 1.2,
+    sunColor: 0xe0c09a,
+    sunIntensity: 1.45,
+    torchIntensity: 9,
+    torchDistance: 7.5,
+    figure: { fill: 0xf6eee6, fillIntensity: 0.9, rim: 0xffc890, rimIntensity: 0.8 },
+  },
+  night: {
+    background: "#05060a",
+    hemisphereSky: 0x666d7c,
+    hemisphereGround: 0x141418,
+    hemisphereIntensity: 0.85,
+    sunColor: 0xb6bcc9,
+    sunIntensity: 1.15,
+    torchIntensity: 11,
+    torchDistance: 9,
+    figure: { fill: 0xe6ecff, fillIntensity: 0.95, rim: 0xb8ccf4, rimIntensity: 1.3 },
+  },
+};
+
+export function lightProfile(lighting) {
+  return Object.hasOwn(LIGHT_PROFILES, lighting) ? LIGHT_PROFILES[lighting] : LIGHT_PROFILES.torchlit;
+}
+
+export { LIGHT_PROFILES };

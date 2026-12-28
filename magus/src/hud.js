@@ -1,5 +1,11 @@
+import { CHARGE_PENDING_BADGE } from "./charge-model.js";
 import { roundActionsLabel } from "./decision-model.js";
-import { initiativeEntries as modelInitiativeEntries } from "./initiative-model.js";
+import {
+  initiativeDisplayNames,
+  initiativeEntries as modelInitiativeEntries,
+} from "./initiative-model.js";
+import { POTION_TIER_NAMES } from "./potion-model.js";
+import { sideKind } from "./side-colors.js";
 
 const STATUS_BADGE_NAMES = {
   kabult: "Kábult",
@@ -13,6 +19,40 @@ export function statusBadges(fighter) {
   return effects
     .filter((effect) => Object.hasOwn(STATUS_BADGE_NAMES, effect))
     .map((effect) => STATUS_BADGE_NAMES[effect]);
+}
+
+function disabledState(fighter) {
+  const state = {};
+  if (Array.isArray(fighter?.disabled)) {
+    for (const entry of fighter.disabled) {
+      if (
+        entry !== null &&
+        typeof entry === "object" &&
+        typeof entry.part === "string" &&
+        typeof entry.kind === "string"
+      ) {
+        state[entry.part] = entry.kind;
+      }
+    }
+  }
+  return state;
+}
+
+export function conditionBadge(fighter) {
+  if (fighter?.alive === false) {
+    return "Halott";
+  }
+  const parts = disabledState(fighter);
+  if (parts.weapon_arm === "severed") {
+    return "Levágott kar";
+  }
+  if (parts.head === "paralysed" || parts.weapon_arm === "paralysed") {
+    return "Bénult";
+  }
+  if (fighter?.conscious === false) {
+    return "Eszméletlen";
+  }
+  return null;
 }
 
 function element(tag, className, text) {
@@ -42,6 +82,27 @@ function createBar(label, kind, value, max) {
   return { row, track, fill, amount };
 }
 
+function poolDefinitions(fighter) {
+  const pools = Array.isArray(fighter?.character_sheet?.powers?.pools)
+    ? fighter.character_sheet.powers.pools
+    : [];
+  const result = [];
+  for (const pool of pools) {
+    if (pool === null || typeof pool !== "object" || typeof pool.id !== "string") {
+      continue;
+    }
+    const label =
+      typeof pool.label === "string" && pool.label !== "" ? pool.label : pool.id;
+    result.push({
+      id: pool.id,
+      label,
+      current: Number.isFinite(pool.current) ? pool.current : 0,
+      max: Number.isFinite(pool.max) ? pool.max : 0,
+    });
+  }
+  return result;
+}
+
 function updateBar(refs, value, max) {
   const ratio = max === 0 ? 0 : Math.max(0, Math.min(1, value / max));
   refs.fill.style.width = `${ratio * 100}%`;
@@ -51,7 +112,17 @@ function updateBar(refs, value, max) {
 }
 
 function potionTotal(potions) {
-  return Object.values(potions ?? {}).reduce((sum, count) => sum + count, 0);
+  if (potions === null || typeof potions !== "object") {
+    return 0;
+  }
+  let total = 0;
+  for (const [tier, count] of Object.entries(potions)) {
+    if (!Object.hasOwn(POTION_TIER_NAMES, tier) || !Number.isInteger(count)) {
+      continue;
+    }
+    total += Math.max(0, count);
+  }
+  return total;
 }
 
 function potionText(total) {
@@ -63,7 +134,12 @@ function badgeRowOf(card) {
 }
 
 function syncBadges(card, fighter) {
-  const badges = statusBadges(fighter);
+  const condition = conditionBadge(fighter);
+  const badges = [
+    ...statusBadges(fighter),
+    ...(fighter.pendingCharge === true ? [CHARGE_PENDING_BADGE] : []),
+    ...(condition === null ? [] : [condition]),
+  ];
   const existing = badgeRowOf(card);
   if (badges.length === 0) {
     if (existing !== null) {
@@ -81,9 +157,30 @@ function syncBadges(card, fighter) {
   }
 }
 
-export function createPortrait(fighter, extraBars = []) {
+export function createPortrait(fighter, extraBars = [], onOpenSheet = null) {
   const card = element("article", "portrait");
   card.append(element("h3", "portrait-name", fighter.name));
+  const characterSheet = fighter.character_sheet;
+  const level = characterSheet?.experience?.level ?? characterSheet?.level ?? null;
+  if (level !== null && level !== undefined && level !== "") {
+    card.append(element("span", "portrait-level-badge", `${level}. sz.`));
+  }
+  if (characterSheet?.level_up?.available === true) {
+    const marker = element("span", "portrait-levelup-marker", "+");
+    marker.title = "Szintlépés elérhető";
+    card.append(marker);
+  }
+  if (typeof onOpenSheet === "function") {
+    const sheetButton = element("button", "portrait-sheet-button", "C");
+    sheetButton.setAttribute("type", "button");
+    sheetButton.title = "Karakterlap (C)";
+    sheetButton.setAttribute("aria-label", "Karakterlap");
+    sheetButton.addEventListener("click", (event) => {
+      event?.stopPropagation?.();
+      onOpenSheet(fighter.id);
+    });
+    card.append(sheetButton);
+  }
   const bars = new Map();
   const definitions = [
     { label: "Ép", kind: "ep", value: fighter.max_ep, max: fighter.max_ep },
@@ -97,13 +194,23 @@ export function createPortrait(fighter, extraBars = []) {
     card.append(refs.row);
     bars.set(definition.kind, refs);
   }
+  const poolBars = [];
+  for (const pool of poolDefinitions(fighter)) {
+    const kind = `pool-${pool.id}`;
+    const refs = createBar(pool.label, kind, pool.current, pool.max);
+    card.append(refs.row);
+    bars.set(kind, refs);
+    poolBars.push({ id: pool.id, refs, max: pool.max });
+  }
   let potions = null;
   if (fighter.potions !== undefined) {
     potions = element("div", "portrait-potions", potionText(potionTotal(fighter.potions)));
     card.append(potions);
   }
+  card.classList.toggle("is-down", conditionBadge(fighter) !== null);
+  card.classList.toggle("is-dead", fighter.alive === false);
   syncBadges(card, fighter);
-  return { card, bars, potions, fighter, eligibleBadge: null };
+  return { card, bars, poolBars, potions, fighter, eligibleBadge: null, keBadge: null };
 }
 
 function actionsLeftOf(state, context) {
@@ -151,6 +258,7 @@ function initiativeEntries(state, request, hidden) {
   if (useOverride) {
     source = modelInitiativeEntries(state.initiative, override);
   }
+  const totals = state?.initiative?.totals ?? {};
   const hiddenSet = hidden instanceof Set ? hidden : null;
   const requestActor =
     !useOverride &&
@@ -172,7 +280,12 @@ function initiativeEntries(state, request, hidden) {
         status = "done";
       }
     }
-    entries.push({ id: entry.id, delayed: entry.delayed === true, status });
+    const total = Number.isFinite(totals[entry.id])
+      ? totals[entry.id]
+      : Number.isFinite(entry.total)
+        ? entry.total
+        : null;
+    entries.push({ id: entry.id, delayed: entry.delayed === true, status, total });
   }
   return entries;
 }
@@ -181,6 +294,23 @@ function delayBadge() {
   const badge = element("span", "initiative-delay-badge", "Vár");
   badge.title = "Feladta a kezdeményezést – a kör végén következik";
   return badge;
+}
+
+function syncKeBadge(portrait, total) {
+  if (!Number.isFinite(total)) {
+    if (portrait.keBadge !== null) {
+      portrait.card.removeChild(portrait.keBadge);
+      portrait.keBadge = null;
+    }
+    return;
+  }
+  const text = `KÉ: ${total}`;
+  if (portrait.keBadge === null) {
+    portrait.keBadge = element("span", "portrait-ke-badge", text);
+    portrait.card.append(portrait.keBadge);
+  } else {
+    portrait.keBadge.textContent = text;
+  }
 }
 
 export function createHud(elements, response, playerSide, onSelect = null, options = {}) {
@@ -199,7 +329,7 @@ export function createHud(elements, response, playerSide, onSelect = null, optio
     if (fighter.side !== playerSide) {
       continue;
     }
-    const portrait = createPortrait(fighter);
+    const portrait = createPortrait(fighter, [], options?.onOpenSheet ?? null);
     if (onSelect !== null && typeof portrait.card.addEventListener === "function") {
       portrait.card.addEventListener("click", () => onSelect(fighter.id));
     }
@@ -222,15 +352,21 @@ export function createHud(elements, response, playerSide, onSelect = null, optio
       return;
     }
     const entries = initiativeEntries(state, request, hidden);
-    const cards = entries.map((entry) => {
+    const names = entries.map((entry) => {
       const fighter = fightersById.get(entry.id);
-      const name = typeof fighter?.name === "string" ? fighter.name : entry.id;
+      return typeof fighter?.name === "string" ? fighter.name : entry.id;
+    });
+    const displayNames = initiativeDisplayNames(names);
+    const cards = entries.map((entry, index) => {
+      const fighter = fightersById.get(entry.id);
       const iconUrl = portraitIcon !== null && fighter !== undefined ? portraitIcon(fighter) : null;
       return {
         entry,
-        name,
-        friend: fighter?.side === playerSide,
+        name: names[index],
+        displayName: displayNames[index],
+        sideKind: sideKind(playerSide, fighter?.side ?? null),
         iconUrl: typeof iconUrl === "string" && iconUrl !== "" ? iconUrl : null,
+        total: Number.isFinite(entry.total) ? entry.total : null,
       };
     });
     const signature = JSON.stringify(
@@ -239,8 +375,10 @@ export function createHud(elements, response, playerSide, onSelect = null, optio
         card.entry.status,
         card.entry.delayed,
         card.name,
-        card.friend,
+        card.displayName,
+        card.sideKind,
         card.iconUrl,
+        card.total,
       ]),
     );
     if (signature === lastInitiativeSignature) {
@@ -250,7 +388,7 @@ export function createHud(elements, response, playerSide, onSelect = null, optio
     initiative.replaceChildren();
     for (const card of cards) {
       const item = element("li", "initiative-card");
-      item.classList.add(card.friend ? "is-friend" : "is-foe");
+      item.classList.add(`is-${card.sideKind}`);
       if (card.entry.status === "current") {
         item.classList.add("is-current");
       } else if (card.entry.status === "done") {
@@ -272,7 +410,14 @@ export function createHud(elements, response, playerSide, onSelect = null, optio
           ),
         );
       }
-      item.append(element("span", "initiative-name", card.name));
+      if (card.total !== null) {
+        item.append(element("span", "initiative-ke-badge", `KÉ: ${card.total}`));
+      }
+      const nameNode = element("span", "initiative-name", card.displayName);
+      nameNode.title = card.name;
+      nameNode.setAttribute("title", card.name);
+      item.title = card.name;
+      item.append(nameNode);
       if (card.entry.delayed) {
         item.append(delayBadge());
       }
@@ -282,6 +427,17 @@ export function createHud(elements, response, playerSide, onSelect = null, optio
   }
 
   function update(state, request = null, log = state?.log, extras = {}) {
+    const initiativeTotals = state?.initiative?.totals ?? {};
+    const initiativeSource = Array.isArray(state?.initiative?.entries)
+      ? state.initiative.entries
+      : [];
+    const totalFor = (id) => {
+      if (Number.isFinite(initiativeTotals[id])) {
+        return initiativeTotals[id];
+      }
+      const entry = initiativeSource.find((item) => item !== null && item.id === id);
+      return entry !== undefined && Number.isFinite(entry.total) ? entry.total : null;
+    };
     for (const [id, portrait] of portraits) {
       const fighter = state.fighters[id];
       if (fighter === undefined) {
@@ -292,15 +448,28 @@ export function createHud(elements, response, playerSide, onSelect = null, optio
       if (fpBar !== undefined) {
         updateBar(fpBar, fighter.fp, fighter.maxFp);
       }
-      syncBadges(portrait.card, {
+      for (const poolBar of portrait.poolBars) {
+        const value = fighter.powerPools?.[poolBar.id];
+        if (Number.isFinite(value)) {
+          updateBar(poolBar.refs, Math.max(0, value), poolBar.max);
+        }
+      }
+      const badgeFighter = {
+        alive: fighter.alive,
+        conscious: fighter.conscious,
+        disabled: fighter.disabled,
+        pendingCharge: fighter.pendingCharge,
         status_effects: Array.isArray(fighter.status_effects)
           ? fighter.status_effects
           : portrait.fighter.status_effects,
-      });
+      };
+      syncBadges(portrait.card, badgeFighter);
       if (portrait.potions !== null) {
         portrait.potions.textContent = potionText(potionTotal(fighter.potions));
       }
-      portrait.card.classList.toggle("is-down", !fighter.alive || !fighter.conscious);
+      syncKeBadge(portrait, totalFor(id));
+      portrait.card.classList.toggle("is-down", conditionBadge(badgeFighter) !== null);
+      portrait.card.classList.toggle("is-dead", fighter.alive === false);
     }
 
     const context =

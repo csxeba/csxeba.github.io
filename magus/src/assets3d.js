@@ -1,50 +1,100 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 async function loadManifest(base) {
-  const response = await fetch(`${base}manifest.json`);
-  if (!response.ok) {
-    throw new Error(`Nem tölthető be: ${base}manifest.json`);
+  const url = `${base}manifest.json`;
+  let response;
+  try {
+    response = await fetch(url);
+  } catch {
+    throw new Error(`Nem tölthető be: ${url}`);
   }
-  return response.json();
+  if (!response.ok) {
+    throw new Error(`Nem tölthető be: ${url}`);
+  }
+  try {
+    return await response.json();
+  } catch {
+    throw new Error(`Nem tölthető be: ${url}`);
+  }
 }
 
-function loadEntry(loader, base, path) {
-  return loader.loadAsync(`${base}${path}`);
+function loadEntry(loader, cache, url) {
+  let promise = cache.get(url);
+  if (promise === undefined) {
+    promise = loader.loadAsync(url);
+    cache.set(url, promise);
+  }
+  return promise;
 }
 
-async function loadScenes(loader, base, entries) {
+async function loadScenes(loader, cache, base, entries) {
   const pairs = await Promise.all(
-    Object.entries(entries).map(async ([key, path]) => {
-      const gltf = await loadEntry(loader, base, path);
+    Object.entries(entries ?? {}).map(async ([key, path]) => {
+      const gltf = await loadEntry(loader, cache, `${base}${path}`);
       return [key, gltf.scene];
     }),
   );
   return new Map(pairs);
 }
 
-async function loadClips(loader, base, manifest) {
-  const paths = [...new Set(Object.values(manifest.clips))];
-  const files = await Promise.all(paths.map((path) => loadEntry(loader, base, path)));
-  const animations = new Map(paths.map((path, index) => [path, files[index].animations]));
+async function loadClips(loader, cache, base, entries) {
+  const list = Object.entries(entries ?? {});
+  const files = [...new Set(list.map(([, info]) => info.file))];
+  const animations = new Map();
+  await Promise.all(
+    files.map(async (file) => {
+      const gltf = await loadEntry(loader, cache, `${base}${file}`);
+      animations.set(file, gltf.animations ?? []);
+    }),
+  );
   const clips = new Map();
-  for (const [name, path] of Object.entries(manifest.clips)) {
-    const clip = animations.get(path).find((animation) => animation.name === name);
+  const clipInfo = new Map();
+  for (const [name, info] of list) {
+    const clip = animations.get(info.file)?.find((animation) => animation.name === info.clip);
     if (clip === undefined) {
       throw new Error(`Hiányzó animáció: ${name}`);
     }
     clips.set(name, clip);
+    clipInfo.set(name, {
+      release: info.release ?? 0,
+      impact: info.impact ?? 0,
+      stride: info.stride ?? 0,
+      draw: Array.isArray(info.draw) ? info.draw : null,
+    });
   }
-  return clips;
+  return { clips, clipInfo };
 }
 
-export async function loadAssets3d(base = "assets/3d/") {
+export async function loadAssets3d({
+  base = "assets/3d/",
+  figuresBase = "assets/figures/quaternius/",
+} = {}) {
   const loader = new GLTFLoader();
-  const manifest = await loadManifest(base);
-  const [characters, models, dungeon, clips] = await Promise.all([
-    loadScenes(loader, base, manifest.characters),
-    loadScenes(loader, base, manifest.models),
-    loadScenes(loader, base, manifest.dungeon),
-    loadClips(loader, base, manifest),
+  const cache = new Map();
+  const [manifest, figures] = await Promise.all([
+    loadManifest(base),
+    loadManifest(figuresBase),
   ]);
-  return { manifest, characters, clips, models, dungeon };
+  const [models, dungeon, characters, figureModels, clipData] = await Promise.all([
+    loadScenes(loader, cache, base, manifest.models),
+    loadScenes(loader, cache, base, manifest.dungeon),
+    loadScenes(loader, cache, figuresBase, figures.characters),
+    loadScenes(loader, cache, figuresBase, figures.models),
+    loadClips(loader, cache, figuresBase, figures.clips),
+  ]);
+  const rig = {
+    id: figures.id,
+    scale: figures.figureScale,
+    clips: clipData.clips,
+    clipInfo: clipData.clipInfo,
+    models: new Map([...models, ...figureModels]),
+  };
+  return {
+    figures,
+    characters,
+    rig,
+    looks: new Map(Object.entries(figures.looks ?? {})),
+    models,
+    dungeon,
+  };
 }

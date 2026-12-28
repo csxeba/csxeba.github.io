@@ -6,15 +6,35 @@
 <title>M.A.G.U.S. taktikai harcszimulátor</title>
 <meta name="claude:search" content="A M.A.G.U.S.-alapú taktikai harcszimulátor visszajátszó oldala. Izometrikus 3D arénában két harcos küzdelmét lehet lépésenként vagy folyamatosan visszajátszani, magyar harcnaplóval és Fp/Ép sávokkal.">
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="creator.css">
+<link rel="stylesheet" href="character-sheet.css">
+<link rel="stylesheet" href="title-loader.css">
+<link rel="stylesheet" href="selectors.css">
+<link rel="stylesheet" href="chat.css">
+<link rel="stylesheet" href="feedback.css">
+<link rel="stylesheet" href="scene-theme.css">
 </head>
 <body class="scene-page">
 <div id="title-screen" class="title-screen">
   <div class="title-hero">
-    <img class="title-cover" src="assets/cover.jpg" alt="M.A.G.U.S. — Selra, Arvil és Kerreg harcra készen" width="1344" height="756">
+    <img class="title-cover" src="assets/cover.jpg" alt="M.A.G.U.S. — Miracle Adeptia Guns Urrus Sorrate: Selra, tűzvarázsló és Anat-Akhan Mortel fejvadász harcra készen" width="1344" height="756">
+    <div id="title-loader" class="title-loader" hidden>
+      <label id="title-loader-label" class="title-loader-label" for="engine-progress">Játékmotor betöltése…</label>
+      <progress id="engine-progress" class="title-loader-bar" max="100" value="0"></progress>
+      <div class="title-loader-actions">
+        <button id="engine-retry" class="title-loader-retry" type="button" hidden>Újrapróbálás</button>
+        <button id="engine-replay-fallback" class="title-loader-replay" type="button" hidden>Visszajátszás</button>
+      </div>
+      <p id="title-loader-status" class="sr-only" role="status" aria-live="polite"></p>
+    </div>
+    <p id="title-attach-message" class="title-attach-message" role="status" aria-live="polite" hidden></p>
     <button id="enter-game" class="title-enter" type="button">Küldetés</button>
+    <button id="continue-button" class="continue-button" type="button" hidden>Folytatás</button>
   </div>
 </div>
+<button id="menu-sound-toggle" class="menu-sound-toggle" type="button" aria-label="Hang ki- és bekapcsolása" aria-pressed="false" title="Hang bekapcsolva">🔊</button>
 <div id="mission-screen" class="start-screen mission-screen" hidden>
   <section class="start-card mission-screen-card" aria-labelledby="mission-heading">
     <div class="mission-screen-header">
@@ -27,7 +47,14 @@
         <select id="mode-select"></select>
       </label>
     </div>
-    <div id="mission-picker" class="mission-picker"></div>
+    <section id="campaign-section" class="campaign-section" aria-labelledby="campaign-heading" hidden>
+      <h2 id="campaign-heading" class="start-section-heading">Kampányok</h2>
+      <div id="campaign-picker" class="campaign-picker"></div>
+    </section>
+    <section id="standalone-section" class="standalone-section" aria-labelledby="standalone-heading">
+      <h2 id="standalone-heading" class="start-section-heading">Önálló küldetések</h2>
+      <div id="mission-picker" class="mission-picker"></div>
+    </section>
     <form id="replay-form" class="replay-form" novalidate hidden>
       <div class="start-fields">
         <label id="scene-field" class="start-field">
@@ -46,8 +73,15 @@
       <button id="start-button" type="submit">Indítás</button>
     </form>
     <p id="mission-status" class="start-status" role="status"></p>
-    <a class="inspector-link" href="inspector.html">Napló-ellenőrző</a>
   </section>
+</div>
+<div id="world-map-screen" class="start-screen world-map-screen" hidden>
+  <section class="start-card world-map-card" aria-label="Kampánytérkép">
+    <div id="world-map-root" class="world-map-root"></div>
+  </section>
+</div>
+<div id="creator-screen" class="start-screen creator-screen" hidden>
+  <section id="creator-root" class="creator-panel" aria-label="Karakterkészítő"></section>
 </div>
 <div id="party-screen" class="start-screen party-screen" hidden>
   <form id="party-form" class="start-card party-screen-card" novalidate>
@@ -55,7 +89,7 @@
       <button id="party-back" class="party-back" type="button">← Küldetések</button>
       <label class="start-field party-seed-field">
         <span>Seed</span>
-        <input id="seed-input" type="number" min="0" step="1" value="1">
+        <input id="seed-input" type="number" min="0" step="1" placeholder="véletlen">
       </label>
     </div>
     <div class="party-header">
@@ -66,9 +100,15 @@
     <p id="party-status" class="start-status" role="status"></p>
   </form>
 </div>
+<div id="loadout-screen" class="start-screen loadout-screen" hidden>
+  <section class="start-card loadout-screen-card" aria-label="A csapat felszerelése">
+    <div id="loadout-setup" class="mission-setup"></div>
+  </section>
+</div>
 <div id="scene-screen" class="scene-shell" hidden>
   <canvas id="board" aria-label="Harctér"></canvas>
   <canvas id="board-overlay" aria-hidden="true"></canvas>
+  <div id="target-action-menu" class="target-action-menu" role="menu" hidden></div>
   <div class="camera-dock">
     <div class="camera-controls" role="group" aria-label="Kamera forgatása">
       <button id="rotate-left" class="camera-button" type="button" title="Forgatás balra" aria-label="Forgatás balra">⟲</button>
@@ -80,13 +120,23 @@
       </div>
       <span id="zoom-gauge-value" class="zoom-gauge-value">100%</span>
     </div>
+    <div class="camera-pan" role="group" aria-label="Nézet mozgatása">
+      <button id="pan-up" class="camera-button" type="button" title="Nézet fel" aria-label="Nézet fel">▲</button>
+      <button id="pan-left" class="camera-button" type="button" title="Nézet balra" aria-label="Nézet balra">◀</button>
+      <button id="pan-center" class="camera-button" type="button" title="Középre" aria-label="Középre">◎</button>
+      <button id="pan-right" class="camera-button" type="button" title="Nézet jobbra" aria-label="Nézet jobbra">▶</button>
+      <button id="pan-down" class="camera-button" type="button" title="Nézet le" aria-label="Nézet le">▼</button>
+    </div>
   </div>
   <header class="scene-topbar">
     <h1 id="round-label" class="round-label">1. kör</h1>
     <p id="status" class="scene-status" role="status">Pálya betöltése…</p>
     <p id="mission-money" class="mission-money" hidden></p>
     <button id="mission-inventory" class="mission-inventory-toggle" type="button" hidden>Felszerelés</button>
+    <button id="mission-save-button" class="mission-save-button" type="button" hidden>Mentés</button>
     <button id="mission-abort" class="mission-abort" type="button" hidden>Küldetés feladása</button>
+    <button id="view-return" class="view-return" type="button" hidden></button>
+    <label class="cinematic-mode-field" for="cinematic-mode-select">Harci közelkép <select id="cinematic-mode-select"><option value="full" selected>Teljes</option><option value="compact">Tömör</option><option value="off">Kikapcsolva</option></select></label>
     <button id="sound-toggle" class="sound-toggle" type="button" aria-label="Hang ki- és bekapcsolása" aria-pressed="false" title="Hang bekapcsolva">🔊</button>
     <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Vissza az indítóképernyőre">☰</button>
   </header>
@@ -99,11 +149,15 @@
     <p id="mission-guide-text" class="mission-guide-text"></p>
     <button id="mission-guide-ack" class="mission-guide-ack" type="button" hidden>Tovább</button>
   </aside>
-  <div class="scene-bottom">
+  <div id="scene-bottom" class="scene-bottom">
     <section id="portraits" class="portraits" aria-label="Saját oldal"></section>
-    <div class="ability-panel">
+    <div id="ability-panel" class="ability-panel">
       <div id="action-banner" class="action-banner" role="status" hidden></div>
+      <div id="weapon-hud" class="weapon-hud" aria-label="Viselt fegyver" hidden></div>
       <div id="ability-bar" class="ability-bar" aria-label="Képességek" hidden></div>
+      <div id="cast-prompt" class="cast-prompt" role="status" hidden></div>
+      <div id="powers-favorites" class="powers-favorites" aria-label="Kedvenc képességek" hidden></div>
+      <button id="hud-details-toggle" class="hud-details-toggle" type="button" aria-expanded="false" aria-controls="ability-panel" aria-label="Részletek" title="Részletek">⋯</button>
     </div>
     <section id="replay-controls" class="replay-controls" aria-label="Lejátszás">
       <button id="play-toggle" type="button" aria-pressed="false">Lejátszás</button>

@@ -1,7 +1,7 @@
 export const POTION_TIER_NAMES = {
-  tiny: "apró",
-  small: "kicsi",
-  normal: "normál",
+  tiny: "apró gyógyital",
+  small: "kicsi gyógyital",
+  normal: "közepes gyógyital",
 };
 
 export const HEAL_COLOR = "#58b368";

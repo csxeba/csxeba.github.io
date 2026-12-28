@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Figura-nézegető</title>
+<meta name="claude:search" content="A M.A.G.U.S.-alapú taktikai harcszimulátor figura-nézegető oldala. Egy karaktert mutat animációval, fényviszonyokkal, megjelenési beállításokkal és kontaktlap módokkal, ismételhető képernyőképekhez.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="figure-viewer-page">
+<header class="topbar">
+  <a class="back-link" href="index.html">← Vissza</a>
+  <h1>Figura-nézegető</h1>
+  <p class="tagline">Egy karakter animációval, fényviszonyokkal és megjelenési beállításokkal</p>
+  <button id="figure-viewer-ui-toggle" class="figure-viewer__ui-toggle" type="button">Vezérlők elrejtése</button>
+</header>
+<main class="figure-viewer">
+  <p id="figure-viewer-status" class="figure-viewer__status" role="status">Figurák betöltése…</p>
+  <section id="figure-viewer-stats" class="figure-viewer__stats" aria-label="Figurastatisztika"></section>
+  <section id="figure-viewer-controls" class="figure-viewer__controls" aria-label="Vezérlőpult">
+    <label class="figure-viewer__field" for="figure-viewer-character">Karakter
+      <select id="figure-viewer-character"></select>
+    </label>
+    <label class="figure-viewer__field" for="figure-viewer-clip">Animáció
+      <select id="figure-viewer-clip"></select>
+    </label>
+    <label class="figure-viewer__field" for="figure-viewer-weapon">Jobb kéz
+      <select id="figure-viewer-weapon"></select>
+    </label>
+    <label class="figure-viewer__field" for="figure-viewer-off">Bal kéz
+      <select id="figure-viewer-off"></select>
+    </label>
+    <label class="figure-viewer__field" for="figure-viewer-light">Fény
+      <select id="figure-viewer-light"></select>
+    </label>
+    <label class="figure-viewer__field" for="figure-viewer-view">Kamera
+      <select id="figure-viewer-view"></select>
+    </label>
+    <label class="figure-viewer__field" for="figure-viewer-zoom">Nagyítás
+      <span class="figure-viewer__range">
+        <input id="figure-viewer-zoom" type="range" min="0.5" max="3" step="0.05" value="1">
+        <output id="figure-viewer-zoom-value" for="figure-viewer-zoom">1×</output>
+      </span>
+    </label>
+    <label class="figure-viewer__field" for="figure-viewer-speed">Lejátszási sebesség
+      <span class="figure-viewer__range">
+        <input id="figure-viewer-speed" type="range" min="0.1" max="3" step="0.1" value="1">
+        <output id="figure-viewer-speed-value" for="figure-viewer-speed">1×</output>
+      </span>
+    </label>
+    <label class="figure-viewer__check" for="figure-viewer-pause">
+      <input id="figure-viewer-pause" type="checkbox"> Szünet
+    </label>
+    <label class="figure-viewer__field" for="figure-viewer-t">Fázis
+      <span class="figure-viewer__range">
+        <input id="figure-viewer-t" type="range" min="0" max="1" step="0.01" value="0">
+        <output id="figure-viewer-t-value" for="figure-viewer-t">élő</output>
+      </span>
+    </label>
+    <button id="figure-viewer-live" class="figure-viewer__button" type="button">Élő fázis</button>
+    <label class="figure-viewer__check" for="figure-viewer-post">
+      <input id="figure-viewer-post" type="checkbox"> 1 egységes vonatkoztatási oszlop
+    </label>
+    <label class="figure-viewer__field" for="figure-viewer-sheet">Kontaktlap
+      <select id="figure-viewer-sheet"></select>
+    </label>
+    <label class="figure-viewer__field" for="figure-viewer-frames">Kockák
+      <input id="figure-viewer-frames" type="number" min="1" max="12" step="1" value="6">
+    </label>
+    <fieldset class="figure-viewer__group figure-viewer__look-fieldset">
+      <legend>Megjelenés</legend>
+      <div id="figure-viewer-look" class="figure-viewer__look"></div>
+    </fieldset>
+  </section>
+  <section id="figure-viewer-board" class="figure-viewer__board" aria-label="Figurák">
+    <canvas id="figure-viewer-canvas" class="figure-viewer__canvas" aria-label="Figurák rajzfelülete"></canvas>
+    <div id="figure-viewer-overlay" class="figure-viewer__overlay" aria-hidden="true"></div>
+  </section>
+</main>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/addons/"
+  }
+}
+</script>
+<script type="module" src="src/figure-viewer.js"></script>
+</body>
+</html>

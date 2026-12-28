@@ -567,6 +567,44 @@ export function createSoundEngine({ storage = defaultStorage() } = {}) {
           q: 0.7,
         });
         break;
+      case "power": {
+        const notes = [523.25, 783.99, 1046.5, 1318.51];
+        for (let i = 0; i < notes.length; i += 1) {
+          const at = start + i * 0.07;
+          const freq = notes[i];
+          tone({
+            type: "sine",
+            from: freq,
+            to: freq * 1.01,
+            start: at,
+            duration: 0.3,
+            peak: 0.16,
+            attack: 0.025,
+            release: 0.14,
+          });
+          tone({
+            type: "triangle",
+            from: freq * 2,
+            start: at,
+            duration: 0.18,
+            peak: 0.045,
+            attack: 0.012,
+            release: 0.08,
+          });
+        }
+        noise({
+          start,
+          duration: 0.52,
+          peak: 0.07,
+          attack: 0.16,
+          release: 0.2,
+          filterType: "bandpass",
+          filterFrom: 2400,
+          filterTo: 5600,
+          q: 2.4,
+        });
+        break;
+      }
       default:
         break;
     }
@@ -593,6 +631,11 @@ export function createSoundEngine({ storage = defaultStorage() } = {}) {
     } catch {
       return muted;
     }
+    return muted;
+  }
+
+  function setSessionMuted(nextMuted) {
+    muted = Boolean(nextMuted);
     return muted;
   }
 
@@ -641,6 +684,7 @@ export function createSoundEngine({ storage = defaultStorage() } = {}) {
     unlock,
     isMuted,
     setMuted,
+    setSessionMuted,
     toggleMuted,
     play,
     playEvent,

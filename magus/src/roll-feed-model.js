@@ -1,4 +1,4 @@
-const ROLL_EVENT_TYPES = new Set(["initiative", "attack", "damage"]);
+const ROLL_EVENT_TYPES = new Set(["initiative", "attack", "damage", "shield_bash", "disarm"]);
 
 function lookupName(names, id) {
   if (!names) return String(id);
@@ -151,10 +151,53 @@ function formatDamage(event, names) {
   };
 }
 
+function formatShieldBash(event, names) {
+  const data = event.data || {};
+  const actorName = lookupName(names, event.actor);
+  const targetName = lookupName(names, event.target);
+  const attackerTotal = data.attacker_total ?? 0;
+  const defenderTotal = data.defender_total ?? 0;
+  const relation = attackerTotal > defenderTotal ? ">" : "≤";
+  return {
+    kind: "shield_bash",
+    badge: "LÖKÉS",
+    title: `${actorName} → ${targetName}`,
+    dieLabel: "k10",
+    dieValue: data.attacker_roll ?? 0,
+    dieMax: 10,
+    outcome: data.success ? "Lökés!" : "Nem sikerült",
+    tone: data.success ? "hit" : "miss",
+    formula:
+      `Erő ${data.attacker_roll ?? 0}+${data.attacker_strength ?? 0}=${attackerTotal} ` +
+      `${relation} ${defenderTotal}`,
+  };
+}
+
+function formatDisarm(event, names) {
+  const data = event.data || {};
+  const actorName = lookupName(names, event.actor);
+  const targetName = lookupName(names, event.target);
+  const total = (data.roll ?? 0) + (data.te ?? 0);
+  const relation = total >= (data.ve ?? 0) ? "≥" : "<";
+  return {
+    kind: "disarm",
+    badge: "LEFEGYVERZÉS",
+    title: `${actorName} → ${targetName}`,
+    dieLabel: "k100",
+    dieValue: data.roll ?? 0,
+    dieMax: 100,
+    outcome: data.success ? "Lefegyverezve" : "Nem sikerült",
+    tone: data.success ? "hit" : "miss",
+    formula: `TÉ ${data.te ?? 0} + k100(${data.roll ?? 0}) = ${total} ${relation} VÉ ${data.ve ?? 0}`,
+  };
+}
+
 export function formatRollCard(event, names) {
   if (!event || !ROLL_EVENT_TYPES.has(event.type)) return null;
   if (event.type === "initiative") return formatInitiative(event, names);
   if (event.type === "attack") return formatAttack(event, names);
+  if (event.type === "shield_bash") return formatShieldBash(event, names);
+  if (event.type === "disarm") return formatDisarm(event, names);
   return formatDamage(event, names);
 }
 

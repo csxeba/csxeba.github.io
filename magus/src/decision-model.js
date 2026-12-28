@@ -13,9 +13,14 @@ export const MODE_NAMES = {
 
 export const MOVE_MODES = new Set(["walk", "sprint"]);
 const DEFAULT_MODE = "walk";
+const STEP_RADIUS_MARGIN = 0.75;
 const ACTIONS_PER_ROUND = 2;
-const DEFENDING_DRAW_REASON = "Védekező harcban nem ránthat fegyvert.";
+const AIM_NO_WEAPON_REASON = "A távolsági fegyver nincs kézben.";
 const TURN_DIRECTIONS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
+const STEP_ATTACK_TEXT = "Odalép és támad";
+const CHARGE_PREVIEW_TEXT = "Roham a kör végén";
+const CHARGE_TOOLTIP =
+  "Roham: 2 cselekedet. A kör végén, mindenki után rohansz; megszakad, ha megsebesülsz, vagy a célpont közel lép, illetve elérhetetlen lesz.";
 
 export function directionBetween(from, to) {
   if (
@@ -101,13 +106,6 @@ function attackOptions(options, activeSlot, weapons) {
   return (options.ranged ?? []).filter((option) => option.slot === activeSlot);
 }
 
-function withNote(intent, option) {
-  if (option === null || option.note === null || option.note === undefined) {
-    return { intent };
-  }
-  return { intent, note: option.note };
-}
-
 export function previewText(reach, mode, cell) {
   const entry = findEntry(reach, mode, cell);
   const name = MODE_NAMES[mode];
@@ -163,12 +161,27 @@ function potionEntry(options, hasPotions) {
   if (!hasPotions) {
     return null;
   }
-  const tiers = (options.drink ?? []).map((option) => ({
-    tier: option.tier,
-    count: option.count,
-    legal: option.legal,
-    reason: option.reason,
-  }));
+  const tiers = (options.drink ?? []).map((option) => {
+    const entry = {
+      tier: option.tier,
+      count: option.count,
+      legal: option.legal,
+      reason: option.reason,
+    };
+    if (typeof option.name === "string") {
+      entry.name = option.name;
+    }
+    if (typeof option.description === "string") {
+      entry.description = option.description;
+    }
+    if (Object.hasOwn(option, "warning")) {
+      entry.warning = option.warning ?? null;
+    }
+    if (option.lethal === true) {
+      entry.lethal = true;
+    }
+    return entry;
+  });
   const enabled = tiers.some((option) => option.legal === true);
   return { id: "potion", enabled, reason: enabled ? null : firstReason(tiers), tiers };
 }
@@ -196,10 +209,10 @@ export function abilityBar(
         )
         .map((cell) => [cell[0], cell[1]])
     : [];
-  const defending = source.defending ?? null;
   const attacks = attackOptions(source, activeSlot, weapons);
+  const aim = Array.isArray(source.aim) ? source.aim : [];
+  const aimOptions = aim.filter((option) => option.slot === activeSlot);
   const mode = MOVE_MODES.has(moveMode) ? moveMode : DEFAULT_MODE;
-  const selectable = weapons ?? [];
   const attackEnabled = anyLegal(attacks);
   const chargeEnabled = anyLegal(charge);
   const activeCost = (weapons ?? []).find((weapon) => weapon.slot === activeSlot)?.action_cost;
@@ -221,7 +234,44 @@ export function abilityBar(
       enabled: chargeEnabled,
       reason: chargeEnabled ? null : firstReason(charge),
       bonus: `TÉ +${CHARGE_TE_BONUS} · ${multiplierName(CHARGE_DAMAGE_MULTIPLIER)} sebzés`,
+      tooltip: CHARGE_TOOLTIP,
     },
+  ];
+  if (aim.length > 0) {
+    const aimEnabled = anyLegal(aimOptions);
+    bar.push({
+      id: "aim",
+      enabled: aimEnabled,
+      reason: aimEnabled
+        ? null
+        : aimOptions.length === 0
+          ? AIM_NO_WEAPON_REASON
+          : firstReason(aimOptions),
+      action_cost: 2,
+      bonus: "CÉ +10 a következő lövésre",
+    });
+  }
+  const shieldBash = Array.isArray(source.shield_bash) ? source.shield_bash : [];
+  if (shieldBash.length > 0) {
+    const enabled = anyLegal(shieldBash);
+    bar.push({
+      id: "shield_bash",
+      enabled,
+      reason: enabled ? null : firstReason(shieldBash),
+      action_cost: 1,
+    });
+  }
+  const disarm = Array.isArray(source.disarm) ? source.disarm : [];
+  if (disarm.length > 0) {
+    const enabled = anyLegal(disarm);
+    bar.push({
+      id: "disarm",
+      enabled,
+      reason: enabled ? null : firstReason(disarm),
+      action_cost: Number.isInteger(activeCost) ? activeCost : 1,
+    });
+  }
+  bar.push(
     {
       id: "defend",
       enabled: defend.legal === true,
@@ -229,17 +279,13 @@ export function abilityBar(
       retreats: defendRetreats,
       bonus: `VÉ +${OPEN_DEFENSE_BONUS} · helyhez kötve +${PINNED_DEFENSE_BONUS}`,
     },
-    {
-      id: "weapon",
-      enabled: selectable.length > 0 && defending === null,
-      reason: defending === null ? null : DEFENDING_DRAW_REASON,
-      active: activeSlot,
-      slots: selectable,
-    },
-  ];
+  );
   const potion = potionEntry(source, hasPotions);
   if (potion !== null) {
     bar.push(potion);
+  }
+  if (Array.isArray(source.powers) && source.powers.length > 0) {
+    bar.push({ id: "power", enabled: true, options: source.powers });
   }
   if (source.delay !== undefined && source.delay !== null) {
     const delayEnabled = source.delay.legal === true;
@@ -272,8 +318,35 @@ export function delayIntent() {
   return { kind: "delay" };
 }
 
-export function drawIntent(slot) {
-  return { kind: "draw", slot };
+export function drawIntent(slot, offSlot = null) {
+  if (offSlot === null) {
+    return { kind: "draw", slot };
+  }
+  return { kind: "draw", slot, off_slot: offSlot };
+}
+
+export function stanceIntent(stance, defenceSlot) {
+  return { kind: "stance", stance, defence_slot: defenceSlot };
+}
+
+export function rageIntent() {
+  return { kind: "rage" };
+}
+
+export function searchIntent(actor) {
+  return { type: "search", actor };
+}
+
+export function lockpickIntent(actor, target) {
+  return { type: "lockpick", actor, target };
+}
+
+export function forceOpenIntent(actor, target) {
+  return { type: "force_open", actor, target };
+}
+
+export function pickpocketIntent(actor, target) {
+  return { type: "pickpocket", actor, target };
 }
 
 export function turnIntent(direction) {
@@ -298,20 +371,41 @@ export function intentForEnemy(options, reach, ability, activeSlot, weapons, tar
     if (slotKind(weapons, activeSlot) === "melee") {
       const option = findOption(options?.melee, targetId);
       if (option !== null && option.legal === true) {
-        return withNote({ kind: "melee", target: targetId }, option);
+        return { intent: { kind: "melee", target: targetId } };
       }
       return { reason: option?.reason ?? null };
     }
     const option = findOption(options?.ranged, targetId, activeSlot);
     if (option !== null && option.legal === true) {
-      return withNote({ kind: "ranged", target: targetId, slot: activeSlot }, option);
+      return { intent: { kind: "ranged", target: targetId, slot: activeSlot } };
+    }
+    return { reason: option?.reason ?? null };
+  }
+  if (ability === "aim") {
+    const option = findOption(options?.aim, targetId, activeSlot);
+    if (option !== null && option.legal === true) {
+      return { intent: { kind: "aim", target: targetId, slot: activeSlot } };
+    }
+    return { reason: option?.reason ?? null };
+  }
+  if (ability === "shield_bash") {
+    const option = findOption(options?.shield_bash, targetId);
+    if (option !== null && option.legal === true) {
+      return { intent: { kind: "shield_bash", target: targetId } };
+    }
+    return { reason: option?.reason ?? null };
+  }
+  if (ability === "disarm") {
+    const option = findOption(options?.disarm, targetId);
+    if (option !== null && option.legal === true) {
+      return { intent: { kind: "disarm", target: targetId } };
     }
     return { reason: option?.reason ?? null };
   }
   if (ability === "charge") {
     const option = findOption(options?.charge, targetId);
     if (option !== null && option.legal === true) {
-      return withNote({ kind: "charge", target: targetId }, option);
+      return { intent: { kind: "charge", target: targetId } };
     }
     if (option === null) {
       const entry = (reach?.charges ?? []).find((candidate) => candidate.target === targetId);
@@ -322,4 +416,35 @@ export function intentForEnemy(options, reach, ability, activeSlot, weapons, tar
     return { reason: option?.reason ?? null };
   }
   return { reason: null };
+}
+
+export function enemyPreview(result, reach, targetId, cell) {
+  const kind = result?.intent?.kind;
+  if (kind === "melee") {
+    const step = (reach?.steps ?? []).find((entry) => entry.target === targetId);
+    return step === undefined ? null : { path: step.path, text: STEP_ATTACK_TEXT, cell };
+  }
+  if (kind === "charge") {
+    const route = (reach?.charges ?? []).find((entry) => entry.target === targetId);
+    return { path: route?.path ?? [], text: CHARGE_PREVIEW_TEXT, cell };
+  }
+  const reason = result?.reason ?? null;
+  return typeof reason === "string" ? { path: [], text: reason, cell } : null;
+}
+
+export function stepCircles(request, fighters, enemyIds) {
+  const cells = request?.reach?.step_cells;
+  if (!Number.isInteger(cells)) {
+    return [];
+  }
+  const radius = cells + STEP_RADIUS_MARGIN;
+  const circle = (id, own) => {
+    const pos = fighters?.[id]?.pos;
+    return Array.isArray(pos) ? [{ center: [pos[0] + 0.5, pos[1] + 0.5], radius, own }] : [];
+  };
+  const armed = (request.weapons ?? []).some(
+    (weapon) => weapon.slot === request.in_hand && weapon.kind === "melee",
+  );
+  const own = armed && request.actions_left > 0 ? circle(request.actor, true) : [];
+  return [...own, ...enemyIds.flatMap((id) => circle(id, false))];
 }

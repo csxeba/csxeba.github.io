@@ -57,6 +57,89 @@ export function normalizeCameraView(view) {
   };
 }
 
+
+export function safeAreaOffset(insets) {
+  const source = insets !== null && typeof insets === "object" ? insets : {};
+  const value = (key) => (Number.isFinite(source[key]) ? Math.max(0, source[key]) : 0);
+  const top = value("top");
+  const bottom = value("bottom");
+  const left = value("left");
+  const right = value("right");
+  return {
+    x: (right - left) / 2,
+    y: (bottom - top) / 2,
+  };
+}
+
+function validRect(rect) {
+  return (
+    rect !== null &&
+    typeof rect === "object" &&
+    Number.isFinite(rect.top) &&
+    Number.isFinite(rect.bottom) &&
+    Number.isFinite(rect.width) &&
+    Number.isFinite(rect.height) &&
+    rect.width > 0 &&
+    rect.height > 0
+  );
+}
+
+export function safeAreaInsets({ topRects, bottomRect, canvasTop, canvasHeight, viewHeight }) {
+  let topEdge = null;
+  for (const rect of Array.isArray(topRects) ? topRects : []) {
+    if (validRect(rect)) {
+      topEdge = topEdge === null ? rect.bottom : Math.max(topEdge, rect.bottom);
+    }
+  }
+  const top =
+    topEdge === null || !Number.isFinite(canvasTop)
+      ? 0
+      : Math.max(0, Math.min(viewHeight * 0.35, topEdge - canvasTop));
+  const bottom =
+    !validRect(bottomRect) || !Number.isFinite(canvasTop) || !Number.isFinite(canvasHeight)
+      ? 0
+      : Math.max(0, Math.min(viewHeight * 0.55, canvasTop + canvasHeight - bottomRect.top));
+  return { top, bottom };
+}
+
+export function safeAreaFrame({
+  width,
+  height,
+  aspect,
+  viewWidth,
+  viewHeight,
+  top,
+  bottom,
+  targetHeight = 0,
+}) {
+  const sceneWidth = Number.isFinite(width) ? width : 0;
+  const sceneHeight = Number.isFinite(height) ? height : 0;
+  const viewW = Number.isFinite(viewWidth) && viewWidth > 0 ? viewWidth : 1;
+  const viewH = Number.isFinite(viewHeight) && viewHeight > 0 ? viewHeight : 1;
+  const ratio =
+    Number.isFinite(aspect) && aspect > 0 ? aspect : Math.max(1e-6, viewW / viewH);
+  const insetTop = Number.isFinite(top) ? Math.max(0, top) : 0;
+  const insetBottom = Number.isFinite(bottom) ? Math.max(0, bottom) : 0;
+  const span = sceneWidth + sceneHeight;
+  const spread = (span / (2 * Math.SQRT2)) * 1.12;
+  const base = Math.max(
+    spread * Math.sin(CAMERA_ELEVATION) + 2.2,
+    spread / Math.max(1e-6, ratio),
+  );
+  const groundHalf = span / (2 * Math.sqrt(6));
+  const safeHeight = Math.max(1, viewH - insetTop - insetBottom);
+  const halfHeight = Math.max(base, (groundHalf * viewH) / safeHeight);
+  const heightShift =
+    (Number.isFinite(targetHeight) ? targetHeight : 0) / Math.sqrt(6) * (viewH / halfHeight);
+  return {
+    halfHeight,
+    offset: {
+      x: 0,
+      y: (insetBottom - insetTop) / 2 + heightShift,
+    },
+  };
+}
+
 export function focusOffset(cell, width, height, view) {
   const normalized = normalizeCameraView(view);
   return {
@@ -65,8 +148,75 @@ export function focusOffset(cell, width, height, view) {
   };
 }
 
+export function clampPan(panX, panZ, width, height, focusX = 0, focusZ = 0) {
+  const x = Number.isFinite(panX) ? panX : 0;
+  const z = Number.isFinite(panZ) ? panZ : 0;
+  const w = Number.isFinite(width) && width > 0 ? width : 0;
+  const h = Number.isFinite(height) && height > 0 ? height : 0;
+  const fx = Number.isFinite(focusX) ? focusX : 0;
+  const fz = Number.isFinite(focusZ) ? focusZ : 0;
+  const minX = Math.max(-w / 2, -w / 2 - fx);
+  const maxX = Math.max(minX, Math.min(w / 2, w / 2 - fx));
+  const minZ = Math.max(-h / 2, -h / 2 - fz);
+  const maxZ = Math.max(minZ, Math.min(h / 2, h / 2 - fz));
+  return {
+    x: Math.max(minX, Math.min(maxX, x)),
+    z: Math.max(minZ, Math.min(maxZ, z)),
+  };
+}
+
 function validCell(cell) {
   return Array.isArray(cell) && cell.length === 2 && Number.isFinite(cell[0]) && Number.isFinite(cell[1]);
+}
+
+export function centerPanTarget(cell, width, height) {
+  if (!validCell(cell)) {
+    return null;
+  }
+  return clampPan(cell[0] + 0.5 - width / 2, cell[1] + 0.5 - height / 2, width, height);
+}
+
+export function createPanAnimation() {
+  let tween = null;
+  return {
+    start(fromX, fromZ, toX, toZ, now, durationMs) {
+      if (!Number.isFinite(fromX) || !Number.isFinite(fromZ) || !Number.isFinite(toX) || !Number.isFinite(toZ) || !Number.isFinite(now)) {
+        return;
+      }
+      tween = {
+        fromX,
+        fromZ,
+        toX,
+        toZ,
+        start: now,
+        durationMs: Number.isFinite(durationMs) ? Math.max(0, durationMs) : 0,
+      };
+    },
+    stop() {
+      tween = null;
+    },
+    active() {
+      return tween !== null;
+    },
+    step(now) {
+      if (tween === null) {
+        return null;
+      }
+      const progress =
+        tween.durationMs <= 0
+          ? 1
+          : Math.max(0, Math.min(1, (now - tween.start) / tween.durationMs));
+      const eased = easeOutCubic(progress);
+      const position = {
+        x: tween.fromX + (tween.toX - tween.fromX) * eased,
+        z: tween.fromZ + (tween.toZ - tween.fromZ) * eased,
+      };
+      if (progress >= 1) {
+        tween = null;
+      }
+      return position;
+    },
+  };
 }
 
 export function cellBounds(cells) {

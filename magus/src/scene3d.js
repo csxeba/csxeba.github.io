@@ -3,9 +3,14 @@ import {
   CAMERA_DIRECTIONS,
   CAMERA_ELEVATION,
   cameraOffset,
+  safeAreaFrame,
+  safeAreaInsets,
   cellBounds,
   cellToWorld,
+  centerPanTarget,
+  clampPan,
   clampZoom,
+  createPanAnimation,
   easeOutCubic,
   facingYaw,
   focusOffset,
@@ -17,7 +22,6 @@ import {
 import {
   DOOR_LEAF_WIDTH,
   DOOR_SWING_MS,
-  FIGURE_SCALE,
   boardTiles,
   cellFromWorld,
   characterKey,
@@ -31,20 +35,23 @@ import {
   floorKind,
   isKnownCharacter,
   isLightSource,
+  lightProfile,
   torchFlicker,
   WALL_MOUNTED_PROPS,
   wallMount,
   pathPoint,
 } from "./scene3d-model.js";
-import { PROP_FOR_EVENT, poseFor } from "./anim-model.js";
-import { weaponAttachRotation, weaponModel } from "./weapon-models.js";
-import { sideOrder } from "./sides.js";
+import { PROP_FOR_EVENT, isCast, poseFor } from "./anim-model.js";
+import { weaponAttack, weaponAttachRotation, weaponModel } from "./weapon-models.js";
+import { applyBowDraw, createFigureAnimator } from "./figure-animator.js";
+import { figureSlots } from "./figure-look.js";
+import { lightFigure, setFigureLight } from "./figure-light.js";
+import { createFigure } from "./figure-merge.js";
+import { sideColor } from "./side-colors.js";
 import { LONG_PRESS_MS, createTouchInputState } from "./touch-input-model.js";
 import { GLOW_INTENSITY, addStatic, cloneModel } from "./scene3d-objects.js";
 import {
-  TORCH_BASE_INTENSITY,
   animateInteractableRing,
-  createFlame,
   createInteractableRing,
   createLeverModel,
   createParchmentModel,
@@ -53,13 +60,14 @@ import {
 import { createWallLayer, doorFrameBody, doorLeafBody } from "./scene3d-walls.js";
 import { createProjectiles } from "./scene3d-projectiles.js";
 import { createOverlayLayer } from "./scene3d-overlay.js";
+import { createPowerFx, prefersReducedMotion } from "./power-fx.js";
+import { createTorchFlames } from "./torch-flames.js";
 import { statusBadges } from "./hud.js";
 
-const SIDE_COLORS = ["#b23a2a", "#2f5d7c", "#3f6b3a"];
 const CAMERA_DISTANCE = 16;
 const ROTATION_MS = 250;
-const CROSSFADE_MS = 150;
 const FOCUS_MS = 450;
+const PAN_SPEED_PX = 700;
 const RING_PULSE_MS = 900;
 const GUIDE_PULSE_MS = 1100;
 const RIGHT_CLICK_SLOP = 6;
@@ -95,18 +103,51 @@ const PROCEDURAL_MODELS = {
 const TARGET_HEIGHT = 0.9;
 const RING_INNER = 0.26;
 const RING_OUTER = 0.36;
-const OVERHEAD_GAP = 0.2;
-const OVERHEAD_FALLBACK = FIGURE_SCALE * 2.4 + OVERHEAD_GAP;
+const OVERHEAD_GAP = 0.12;
+const HEAD_CLEARANCE = 0.35;
+const OVERHEAD_FALLBACK_HEIGHT = 2.4;
+const DEFAULT_FIGURE_SCALE = 0.4;
+const HEAD_POSITION = new THREE.Vector3();
+
+export function overheadTopFor(headHeight, scale) {
+  const figureScale =
+    Number.isFinite(scale) && scale > 0 ? scale : DEFAULT_FIGURE_SCALE;
+  if (Number.isFinite(headHeight) && headHeight > 0) {
+    return (headHeight + HEAD_CLEARANCE) * figureScale + OVERHEAD_GAP;
+  }
+  return OVERHEAD_FALLBACK_HEIGHT * figureScale + OVERHEAD_GAP;
+}
+
 const MARKER_Y = 0.05;
 const PATH_MAX_POINTS = 48;
 const PATH_DISC_COUNT = 48;
 const sharedRenderers = new WeakMap();
-const warnedMissingClips = new Set();
 let warnedUnknownModel = false;
 let warnedUnknownWeapon = false;
 let warnedMissingBone = false;
 
 const NO_EVENT = { type: "none", actor: null, target: null, data: {} };
+const POWER_FX_EVENTS = new Set([
+  "power_use",
+  "magic_damage",
+  "hazard_start",
+  "hazard_damage",
+]);
+
+export function powerFxReady(event, progress, lastPowerFxEvent, fighterViews) {
+  if (event === null || event === lastPowerFxEvent || !POWER_FX_EVENTS.has(event.type)) {
+    return false;
+  }
+  if (event.type !== "power_use") {
+    return true;
+  }
+  if (!isCast(event)) {
+    return false;
+  }
+  const view = fighterViews.get(event.actor);
+  const release = view?.rig.clipInfo.get(view?.pose?.clip)?.release ?? 0;
+  return progress >= release;
+}
 
 function angleForStep(step) {
   const [x, z] = CAMERA_DIRECTIONS[step];
@@ -132,12 +173,107 @@ function sharedRenderer(canvas) {
   return renderer;
 }
 
-function gripOf(fighterState) {
+export function gripOf(fighterState) {
   const weaponId = fighterState.inHand;
   if (weaponId === null || weaponId === undefined) {
     return "1h";
   }
-  return weaponModel(weaponId).grip;
+  const grip = weaponModel(weaponId).grip;
+  if (
+    grip === "1h" &&
+    fighterState.offHand !== null &&
+    fighterState.offHand !== undefined &&
+    fighterState.offHand !== ""
+  ) {
+    return "dual";
+  }
+  return grip;
+}
+
+function createRoundShield() {
+  const group = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: 0.85 });
+  const metal = new THREE.MeshStandardMaterial({
+    color: 0x9aa0a6,
+    metalness: 0.65,
+    roughness: 0.35,
+  });
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.035, 24), wood);
+  disc.rotation.z = Math.PI / 2;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.025, 8, 24), metal);
+  rim.rotation.y = Math.PI / 2;
+  const boss = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), metal);
+  boss.position.x = 0.03;
+  disc.castShadow = true;
+  rim.castShadow = true;
+  boss.castShadow = true;
+  group.add(disc, rim, boss);
+  group.position.set(0.1, 0, 0);
+  group.userData.procedural = true;
+  return group;
+}
+
+function weaponInfo(weaponId) {
+  const info = weaponModel(weaponId);
+  if (!info.known && !warnedUnknownWeapon) {
+    warnedUnknownWeapon = true;
+    console.warn(`Ismeretlen fegyver: ${String(weaponId)}`);
+  }
+  return info;
+}
+
+function desiredWeaponKey(info, hand) {
+  return `${info.model}:${info.scale}:${hand}`;
+}
+
+export function desiredWeapon(fighterState, event, fighterId, hand) {
+  if (hand === "l" && event?.type === "potion_drink" && event.actor === fighterId) {
+    const model = PROP_FOR_EVENT.potion_drink;
+    return { model, scale: 1, hand: "l", key: `${model}:1:l` };
+  }
+  const weaponId = fighterState.inHand;
+  const mainInfo =
+    weaponId === null || weaponId === undefined ? null : weaponInfo(weaponId);
+  const rangedAttack =
+    event?.type === "attack" &&
+    event.data?.kind === "ranged" &&
+    event.actor === fighterId;
+  if (hand === "r") {
+    if (mainInfo === null || mainInfo.grip === "bow") {
+      return null;
+    }
+    if (rangedAttack && mainInfo.grip === "thrown") {
+      return null;
+    }
+    return {
+      model: mainInfo.model,
+      scale: mainInfo.scale,
+      hand: "r",
+      key: desiredWeaponKey(mainInfo, "r"),
+    };
+  }
+  if (mainInfo !== null && mainInfo.grip === "bow") {
+    return {
+      model: mainInfo.model,
+      scale: mainInfo.scale,
+      hand: "l",
+      key: desiredWeaponKey(mainInfo, "l"),
+    };
+  }
+  const offHand = fighterState.offHand;
+  if (offHand === null || offHand === undefined || offHand === "") {
+    return null;
+  }
+  const offInfo = weaponInfo(offHand);
+  if (rangedAttack && offInfo.grip === "thrown" && event.data?.hand === "off") {
+    return null;
+  }
+  return {
+    model: offInfo.model,
+    scale: offInfo.scale,
+    hand: "l",
+    key: desiredWeaponKey(offInfo, "l"),
+  };
 }
 
 function projectileKindOf(fighterState) {
@@ -179,15 +315,16 @@ function doorHinge(x, y, yaw) {
 }
 
 export function createScene3d(canvas, overlayCanvas, assets, response, options = {}) {
-  const { initialView = null, onTap = null, onRightClick = null } = options;
+  const { initialView = null, onTap = null, onRightClick = null, playerSide = null } = options;
   const scene = response.scene;
   const width = scene.width;
   const height = scene.height;
   const view = canvas.ownerDocument?.defaultView ?? globalThis;
   const renderer = sharedRenderer(canvas);
-  const night = scene.lighting === "night";
+  const lighting = lightProfile(scene.lighting);
   const threeScene = new THREE.Scene();
-  threeScene.background = new THREE.Color(night ? "#07080c" : "#151110");
+  threeScene.background = new THREE.Color(lighting.background);
+  setFigureLight(threeScene, lighting.figure);
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 120);
   const baseOffset = cameraOffset(0, CAMERA_DISTANCE);
   const horizontalRadius = Math.hypot(baseOffset.x, baseOffset.z);
@@ -195,6 +332,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
   const centerX = width / 2;
   const centerZ = height / 2;
   const pan = new THREE.Vector3();
+  const panAnimation = createPanAnimation();
   const baseAngle = angleForStep(0);
   let currentAngle = baseAngle;
   let targetAngle = baseAngle;
@@ -205,8 +343,14 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
   let timeScale = 1;
   let viewAspect = 1;
   let canvasRect = { left: 0, top: 0, width: 1, height: 1 };
+  let viewSize = { width: 1, height: 1 };
+  let appliedViewOffset = { x: 0, y: 0 };
+  let appliedViewSize = { width: 1, height: 1 };
+  let appliedHalfHeight = 0;
+  let lastCoverageCheck = -Infinity;
   let focus = null;
   let drag = null;
+  let panDirection = { x: 0, y: 0 };
   const touchState = createTouchInputState();
   let holdTimer = null;
   let holdRing = null;
@@ -247,14 +391,87 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       width: rect?.width || viewWidth,
       height: rect?.height || viewHeight,
     };
-    const aspect = viewWidth / viewHeight;
-    viewAspect = aspect;
-    const spread = ((width + height) / (2 * Math.SQRT2)) * 1.12;
-    const halfHeight = Math.max(spread * Math.sin(CAMERA_ELEVATION) + 2.2, spread / aspect);
-    camera.left = -halfHeight * aspect;
-    camera.right = halfHeight * aspect;
-    camera.top = halfHeight;
-    camera.bottom = -halfHeight;
+    viewSize = { width: viewWidth, height: viewHeight };
+    viewAspect = viewWidth / viewHeight;
+    lastCoverageCheck = -Infinity;
+    applySafeArea(performance.now());
+    lastCoverageCheck = -Infinity;
+  }
+
+  function rectOfSelector(selector) {
+    const doc = canvas.ownerDocument ?? null;
+    if (doc === null || typeof doc.querySelector !== "function") {
+      return null;
+    }
+    const node = doc.querySelector(selector);
+    if (node === null || typeof node.getBoundingClientRect !== "function") {
+      return null;
+    }
+    const rect = node.getBoundingClientRect();
+    if (
+      rect === null ||
+      typeof rect !== "object" ||
+      !Number.isFinite(rect.top) ||
+      !Number.isFinite(rect.bottom) ||
+      rect.width <= 0 ||
+      rect.height <= 0
+    ) {
+      return null;
+    }
+    return rect;
+  }
+
+  function applySafeArea(now) {
+    if (now - lastCoverageCheck < 250) {
+      return;
+    }
+    lastCoverageCheck = now;
+    const insets = safeAreaInsets({
+      topRects: [rectOfSelector(".scene-topbar"), rectOfSelector(".initiative-track")],
+      bottomRect: rectOfSelector(".scene-bottom"),
+      canvasTop: canvasRect.top,
+      canvasHeight: canvasRect.height,
+      viewHeight: viewSize.height,
+    });
+    const frame = safeAreaFrame({
+      width,
+      height,
+      aspect: viewAspect,
+      viewWidth: viewSize.width,
+      viewHeight: viewSize.height,
+      top: insets.top,
+      bottom: insets.bottom,
+      targetHeight: TARGET_HEIGHT,
+    });
+    const offset = frame.offset;
+    if (
+      offset.x === appliedViewOffset.x &&
+      offset.y === appliedViewOffset.y &&
+      frame.halfHeight === appliedHalfHeight &&
+      viewSize.width === appliedViewSize.width &&
+      viewSize.height === appliedViewSize.height
+    ) {
+      return;
+    }
+    appliedViewOffset = offset;
+    appliedViewSize = { width: viewSize.width, height: viewSize.height };
+    appliedHalfHeight = frame.halfHeight;
+    camera.left = -frame.halfHeight * viewAspect;
+    camera.right = frame.halfHeight * viewAspect;
+    camera.top = frame.halfHeight;
+    camera.bottom = -frame.halfHeight;
+    if (offset.x === 0 && offset.y === 0) {
+      camera.clearViewOffset();
+    } else {
+      camera.setViewOffset(
+        viewSize.width,
+        viewSize.height,
+        offset.x,
+        offset.y,
+        viewSize.width,
+        viewSize.height,
+      );
+    }
     camera.updateProjectionMatrix();
   }
 
@@ -301,8 +518,18 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     }
   }
 
+  function animatePan(now) {
+    const position = panAnimation.step(now);
+    if (position === null) {
+      return;
+    }
+    pan.x = position.x;
+    pan.z = position.z;
+  }
+
   function applyCameraView(view) {
     const normalized = normalizeCameraView(view);
+    panAnimation.stop();
     targetStep = normalized.rotationIndex;
     targetAngle = angleForStep(targetStep);
     currentAngle = targetAngle;
@@ -311,6 +538,8 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     pan.set(normalized.panX, 0, normalized.panZ);
     userZoom = normalized.zoom;
     focus = null;
+    const clamped = clampPan(pan.x, pan.z, width, height);
+    pan.set(clamped.x, 0, clamped.z);
   }
 
   function getCameraView() {
@@ -332,6 +561,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
   }
 
   function cancelFocus() {
+    panAnimation.stop();
     if (focus === null) {
       return;
     }
@@ -343,6 +573,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     if (!Number.isFinite(x) || !Number.isFinite(y)) {
       return;
     }
+    panAnimation.stop();
     const durationMs = settings.durationMs ?? FOCUS_MS;
     const cell = [Math.floor(x), Math.floor(y)];
     const target = focusOffset(cell, width, height, getCameraView());
@@ -374,6 +605,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     if (bounds === null) {
       return;
     }
+    panAnimation.stop();
     const durationMs = settings.durationMs ?? FOCUS_MS;
     const target = focusOffset(bounds.center, width, height, getCameraView());
     const fromX = focus === null ? 0 : focus.x;
@@ -408,7 +640,23 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     }
   }
 
+  function centerOnCell(cell, settings = {}) {
+    const target = centerPanTarget(cell, width, height);
+    if (target === null) {
+      return;
+    }
+    cancelFocus();
+    const durationMs = settings.durationMs ?? FOCUS_MS;
+    if (!(durationMs > 0)) {
+      pan.set(target.x, 0, target.z);
+      updateCamera();
+      return;
+    }
+    panAnimation.start(pan.x, pan.z, target.x, target.z, performance.now(), durationMs);
+  }
+
   function clearFocus(settings = {}) {
+    panAnimation.stop();
     if (focus === null || focus.returning) {
       return;
     }
@@ -439,9 +687,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
   function setTimeScale(scale) {
     timeScale = Number.isFinite(scale) ? Math.max(0, scale) : 1;
     for (const fighterView of fighterViews.values()) {
-      if (fighterView.mixer !== null) {
-        fighterView.mixer.timeScale = timeScale;
-      }
+      fighterView.animator?.setTimeScale(timeScale);
     }
   }
 
@@ -554,14 +800,15 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     }
   }
   const propViews = new Map();
-  const flameGeometries = [];
+  const torchFlames = createTorchFlames(threeScene, prefersReducedMotion(view));
 
   function flickerLights(now) {
     for (const view of propViews.values()) {
       if (view.light !== null) {
-        view.light.intensity = TORCH_BASE_INTENSITY * torchFlicker(now, view.seed);
+        view.light.intensity = lighting.torchIntensity * torchFlicker(now, view.seed);
       }
     }
+    torchFlames.update(now, propViews.values());
   }
 
   function animateInteractableRings(now) {
@@ -610,15 +857,14 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       glowing ? GLOW_INTENSITY : 0,
       materials,
     );
+    let flame = null;
     let light = null;
     if (object !== null && isLightSource(item)) {
       const offset = FLAME_OFFSETS[item.prop];
-      const flame = createFlame();
+      flame = new THREE.Object3D();
       flame.position.copy(offset);
       object.add(flame);
-      materials.push(flame.material);
-      flameGeometries.push(flame.geometry);
-      light = createTorchLight();
+      light = createTorchLight(lighting);
       light.position.set(offset.x, offset.y + LIGHT_LIFT, offset.z + LIGHT_LIFT);
       object.add(light);
     }
@@ -635,6 +881,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     propViews.set(key, {
       object,
       materials,
+      flame,
       light,
       ring,
       seed: (item.pos?.[0] ?? 0) * 7.3 + (item.pos?.[1] ?? 0) * 3.1,
@@ -707,12 +954,12 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
 
   threeScene.add(
     new THREE.HemisphereLight(
-      night ? 0x334466 : 0xffe3bb,
-      night ? 0x080a10 : 0x241812,
-      night ? 0.7 : 1.4,
+      lighting.hemisphereSky,
+      lighting.hemisphereGround,
+      lighting.hemisphereIntensity,
     ),
   );
-  const sun = new THREE.DirectionalLight(night ? 0x9fb4e0 : 0xffd9a0, night ? 0.75 : 2.4);
+  const sun = new THREE.DirectionalLight(lighting.sunColor, lighting.sunIntensity);
   sun.position.set(centerX - 7, 16, centerZ + 9);
   sun.target.position.set(centerX, 0, centerZ);
   sun.castShadow = true;
@@ -727,52 +974,58 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
   sun.shadow.bias = -0.0004;
   threeScene.add(sun, sun.target);
 
-  const sides = sideOrder(response.fighters);
   const fighterViews = new Map();
   for (const fighter of response.fighters) {
-    const modelKey = characterKey(fighter.appearance, assets.manifest);
-    if (!warnedUnknownModel && !isKnownCharacter(fighter.appearance, assets.manifest)) {
+    const modelKey = characterKey(fighter.appearance, assets.figures);
+    if (!warnedUnknownModel && !isKnownCharacter(fighter.appearance, assets.figures)) {
       warnedUnknownModel = true;
       console.warn(`Ismeretlen karaktermodell: ${String(fighter.appearance?.model)}`);
     }
+    const rig = assets.rig;
     const source =
-      assets.characters.get(modelKey) ?? assets.characters.get(assets.manifest.defaultCharacter);
+      assets.characters.get(modelKey) ?? assets.characters.get(assets.figures.defaultCharacter);
     const group = new THREE.Group();
     group.userData.fighterId = fighter.id;
     let model = null;
-    let mixer = null;
-    let overheadTop = OVERHEAD_FALLBACK;
+    let animator = null;
+    let figure = null;
+    const figureScale = rig.scale;
+    let overheadTop = overheadTopFor(null, figureScale);
     const skeletonMeshes = [];
     const bones = { r: null, l: null };
     let chest = null;
     if (source !== undefined) {
-      model = cloneModel(source);
-      model.scale.setScalar(FIGURE_SCALE);
+      figure = createFigure(
+        source,
+        assets.looks?.get(modelKey) ?? null,
+        fighter.appearance?.look ?? null,
+      );
+      model = figure?.model ?? null;
+    }
+    if (model !== null) {
+      const slots = figureSlots(model);
+      let headHeight = null;
+      if (slots.head !== null) {
+        model.updateMatrixWorld(true);
+        headHeight = slots.head.getWorldPosition(HEAD_POSITION).y;
+      }
+      overheadTop = overheadTopFor(headHeight, figureScale);
+      model.scale.setScalar(rig.scale);
+      bones.r = slots.r;
+      bones.l = slots.l;
+      chest = slots.chest;
       model.traverse((node) => {
         if (node.isSkinnedMesh) {
           skeletonMeshes.push(node);
         }
-        if (node.name === "handslot.r" || node.name === "handslotr") {
-          bones.r = node;
-        } else if (node.name === "handslot.l" || node.name === "handslotl") {
-          bones.l = node;
-        } else if (node.name === "chest") {
-          chest = node;
-        }
       });
       group.add(model);
       group.updateMatrixWorld(true);
-      const bounds = new THREE.Box3().setFromObject(model);
-      const top = bounds.max.y + OVERHEAD_GAP;
-      if (Number.isFinite(top) && top > 0.6 && top < 8) {
-        overheadTop = top;
-      }
-      mixer = new THREE.AnimationMixer(model);
-      mixer.timeScale = timeScale;
+      animator = createFigureAnimator({ model, rig, timeScale, modelKey });
     }
-    const sideIndex = sides.indexOf(fighter.side);
+    const ringColor = sideColor(playerSide, fighter.side);
     const ringMaterial = new THREE.MeshBasicMaterial({
-      color: SIDE_COLORS[sideIndex % SIDE_COLORS.length],
+      color: ringColor,
       transparent: true,
       opacity: 0.6,
       side: THREE.DoubleSide,
@@ -788,9 +1041,12 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     fighterViews.set(fighter.id, {
       fighter,
       modelKey,
+      rig,
       group,
       model,
-      mixer,
+      figure,
+      animator,
+      pose: null,
       skeletonMeshes,
       bones,
       chest,
@@ -798,17 +1054,15 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       anchor: { x: 0, y: 0 },
       overhead: {
         name: fighter.name,
+        color: ringColor,
         ep: fighter.max_ep,
         maxEp: fighter.max_ep,
         fp: fighter.max_fp,
         maxFp: fighter.max_fp,
         badges: statusBadges(fighter),
       },
-      actions: new Map(),
-      action: null,
-      clipName: null,
-      mode: null,
-      weapon: { key: null, object: null },
+      weapons: { r: { key: null, object: null }, l: { key: null, object: null } },
+      shield: { key: null, object: null },
       fadeCell: [0, 0],
     });
   }
@@ -1248,81 +1502,6 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     walls.update(fadeTargets, Math.cos(currentAngle), Math.sin(currentAngle));
   }
 
-  function actionFor(fighterView, clipName) {
-    let action = fighterView.actions.get(clipName);
-    if (action === undefined) {
-      const clip = assets.clips.get(clipName);
-      if (clip === undefined) {
-        return null;
-      }
-      action = fighterView.mixer.clipAction(clip);
-      fighterView.actions.set(clipName, action);
-    }
-    return action;
-  }
-
-  function setPose(fighterView, pose, delta) {
-    if (fighterView.mixer === null) {
-      return;
-    }
-    const clip = assets.clips.get(pose.clip);
-    if (clip === undefined) {
-      const key = `${fighterView.modelKey}:${pose.clip}`;
-      if (!warnedMissingClips.has(key)) {
-        warnedMissingClips.add(key);
-        console.warn(`Hiányzó animációs klip: ${pose.clip} (${fighterView.modelKey})`);
-      }
-      return;
-    }
-    const action = actionFor(fighterView, pose.clip);
-    if (action === null) {
-      return;
-    }
-    const changed = fighterView.clipName !== pose.clip;
-    const fade =
-      changed && fighterView.mode === "loop" && pose.mode === "loop" && fighterView.action !== null;
-    if (changed) {
-      if (fade) {
-        const previousClip = fighterView.action.getClip();
-        const previousDuration = previousClip?.duration ?? 0;
-        const phase =
-          previousDuration > 0
-            ? (fighterView.action.time % previousDuration) / previousDuration
-            : 0;
-        action.reset();
-        action.time = phase * clip.duration;
-        action.setEffectiveTimeScale(1);
-        action.setEffectiveWeight(1);
-        action.enabled = true;
-        action.play();
-        action.crossFadeFrom(fighterView.action, CROSSFADE_MS / 1000, false);
-      } else {
-        fighterView.mixer.stopAllAction();
-        action.reset();
-        action.setEffectiveTimeScale(1);
-        action.setEffectiveWeight(1);
-        action.enabled = true;
-        action.play();
-      }
-      fighterView.action = action;
-      fighterView.clipName = pose.clip;
-    }
-    fighterView.mode = pose.mode;
-    if (pose.mode === "loop") {
-      action.setLoop(THREE.LoopRepeat, Infinity);
-      action.clampWhenFinished = false;
-      action.paused = false;
-      fighterView.mixer.update(delta);
-      return;
-    }
-    action.setLoop(THREE.LoopOnce, 1);
-    action.clampWhenFinished = true;
-    action.paused = true;
-    const time = pose.mode === "hold" ? clip.duration : pose.t * clip.duration;
-    action.time = Math.min(clip.duration, Math.max(0, time));
-    fighterView.mixer.update(0);
-  }
-
   function placeFighter(fighterView, fighterState, event, tween) {
     let world = null;
     let yaw = facingYaw(fighterState.facing);
@@ -1354,48 +1533,91 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     fighterView.group.rotation.y = yaw;
   }
 
-  function desiredWeapon(fighterState, event, fighterId) {
-    if (event.type === "potion_drink" && event.actor === fighterId) {
-      const model = PROP_FOR_EVENT.potion_drink;
-      return { model, hand: "l", key: `${model}:l` };
+  function detachWeapon(fighterView, hand) {
+    const slot = fighterView.weapons[hand];
+    if (slot.object !== null) {
+      slot.object.removeFromParent();
     }
-    const weaponId = fighterState.inHand;
-    if (weaponId === null || weaponId === undefined) {
-      return null;
-    }
-    const info = weaponModel(weaponId);
-    if (!info.known && !warnedUnknownWeapon) {
-      warnedUnknownWeapon = true;
-      console.warn(`Ismeretlen fegyver: ${String(weaponId)}`);
-    }
-    if (
-      event.type === "attack" &&
-      event.data.kind === "ranged" &&
-      event.actor === fighterId &&
-      info.grip === "thrown"
-    ) {
-      return null;
-    }
-    const hand = info.grip === "bow" ? "l" : "r";
-    return { model: info.model, hand, key: `${info.model}:${hand}` };
+    fighterView.weapons[hand] = { key: null, object: null };
   }
 
-  function detachWeapon(fighterView) {
-    if (fighterView.weapon.object !== null) {
-      fighterView.weapon.object.removeFromParent();
+  function detachShield(fighterView) {
+    const slot = fighterView.shield;
+    if (slot.object !== null) {
+      slot.object.removeFromParent();
+      if (slot.object.userData?.procedural === true) {
+        slot.object.traverse((node) => {
+          node.geometry?.dispose?.();
+          const material = node.material;
+          if (Array.isArray(material)) {
+            material.forEach((entry) => entry?.dispose?.());
+          } else {
+            material?.dispose?.();
+          }
+        });
+      }
     }
-    fighterView.weapon = { key: null, object: null };
+    fighterView.shield = { key: null, object: null };
   }
 
-  function attachWeapon(fighterView, desired) {
+  function shieldAssetKey(fighterView) {
+    const models = fighterView.rig.models;
+    if (!(models instanceof Map)) {
+      return null;
+    }
+    for (const key of models.keys()) {
+      if (String(key).toLowerCase().includes("shield")) {
+        return key;
+      }
+    }
+    return null;
+  }
+
+  function attachShield(fighterView, fighterState) {
+    const mainGrip =
+      fighterState.inHand === null || fighterState.inHand === undefined
+        ? "1h"
+        : weaponModel(fighterState.inHand).grip;
+    const usable =
+      typeof fighterState.shield === "string" &&
+      fighterState.shield !== "" &&
+      (fighterState.offHand === null || fighterState.offHand === undefined) &&
+      mainGrip !== "2h" &&
+      mainGrip !== "bow";
+    if (!usable) {
+      detachShield(fighterView);
+      return;
+    }
+    if (fighterView.shield.object !== null) {
+      return;
+    }
+    const bone = fighterView.bones.l;
+    if (bone === null) {
+      return;
+    }
+    const assetKey = shieldAssetKey(fighterView);
+    let object = null;
+    if (assetKey !== null) {
+      object = cloneModel(fighterView.rig.models.get(assetKey));
+    }
+    if (object === null) {
+      object = lightFigure(createRoundShield());
+    } else {
+      object.rotation.set(0, 0, Math.PI / 2);
+    }
+    bone.add(object);
+    fighterView.shield = { key: assetKey ?? "procedural", object };
+  }
+
+  function attachWeapon(fighterView, hand, desired) {
     if (desired === null) {
-      detachWeapon(fighterView);
+      detachWeapon(fighterView, hand);
       return;
     }
-    if (fighterView.weapon.key === desired.key) {
+    if (fighterView.weapons[hand].key === desired.key) {
       return;
     }
-    detachWeapon(fighterView);
+    detachWeapon(fighterView, hand);
     const bone = fighterView.bones[desired.hand];
     if (bone === null) {
       if (!warnedMissingBone) {
@@ -1404,14 +1626,15 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       }
       return;
     }
-    const object = cloneModel(assets.models.get(desired.model));
+    const object = cloneModel(fighterView.rig.models.get(desired.model));
     if (object === null) {
       return;
     }
+    object.scale.setScalar(desired.scale ?? 1);
     const [rx, ry, rz] = weaponAttachRotation(desired.model);
     object.rotation.set(rx, ry, rz);
     bone.add(object);
-    fighterView.weapon = { key: desired.key, object };
+    fighterView.weapons[hand] = { key: desired.key, object };
   }
 
   function syncFighter(fighterView, state, tween, delta) {
@@ -1419,39 +1642,50 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     const fighterState = state.fighters[fighterId];
     if (fighterState === undefined) {
       fighterView.group.visible = false;
-      detachWeapon(fighterView);
+      detachWeapon(fighterView, "r");
+      detachWeapon(fighterView, "l");
+      detachShield(fighterView);
       return;
     }
     fighterView.group.visible = true;
     const event = state.lastEvent ?? NO_EVENT;
     const grip = gripOf(fighterState);
     placeFighter(fighterView, fighterState, event, tween);
-    setPose(
-      fighterView,
-      poseFor({
-        fighterId,
-        fighter: fighterState,
-        event,
-        tween,
-        grip,
-        previousEvent: state.previousEvent ?? null,
-        nextEvent: state.nextEvent ?? null,
-      }),
-      delta,
-    );
-    attachWeapon(fighterView, desiredWeapon(fighterState, event, fighterId));
+    const pose = poseFor({
+      fighterId,
+      fighter: fighterState,
+      event,
+      tween,
+      grip,
+      attack: weaponAttack(fighterState.inHand),
+      previousEvent: state.previousEvent ?? null,
+      nextEvent: state.nextEvent ?? null,
+    });
+    fighterView.pose = pose;
+    fighterView.animator?.apply(pose, delta);
+    attachWeapon(fighterView, "r", desiredWeapon(fighterState, event, fighterId, "r"));
+    attachWeapon(fighterView, "l", desiredWeapon(fighterState, event, fighterId, "l"));
+    attachShield(fighterView, fighterState);
+    const clipInfo = fighterView.rig.clipInfo.get(pose?.clip);
+    applyBowDraw(fighterView.weapons.l.object, clipInfo?.draw, pose);
   }
 
-  const projectiles = createProjectiles(threeScene, assets);
+  const powerFx = createPowerFx({ scene: threeScene });
+  const projectiles = createProjectiles(threeScene, (event) => powerFx.strike(event, { fighterViews }));
+  let lastPowerFxEvent = null;
 
   function draw(state, tween = 1, showPopups = false, extras = null) {
     const now = performance.now();
-    const delta = Math.min(0.1, Math.max(0, (now - lastFrame) / 1000));
+    applySafeArea(now);
+    const elapsed = Math.max(0, (now - lastFrame) / 1000);
+    const delta = Math.min(0.1, elapsed);
     lastFrame = now;
     const progress = Math.max(0, Math.min(1, tween));
     const event = state.lastEvent ?? NO_EVENT;
     animateCamera(now);
     animateFocus(now);
+    animatePan(now);
+    applyPanDirection(elapsed);
     updateCamera();
     processDoorEvent(event);
     updateDoors(now);
@@ -1469,6 +1703,16 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     }
     threeScene.updateMatrixWorld(true);
     projectiles.update(state, event, progress, fighterViews, projectileKindOf);
+    if (powerFxReady(event, progress, lastPowerFxEvent, fighterViews)) {
+      lastPowerFxEvent = event;
+      powerFx.play(event, { fighterViews });
+    }
+    const hazards =
+      Array.isArray(extras?.hazards) && extras.hazards.length > 0
+        ? extras.hazards
+        : (Array.isArray(state.hazards) ? state.hazards : []);
+    const waiting = event.type === "power_use" && event !== lastPowerFxEvent;
+    powerFx.update(now, { state, hazards, event, waiting, fighterViews });
     updatePathMarkers(extras === null ? null : extras.path);
     updateSelectionMarker(state, extras, now);
     updateSpeakerMarker(state, extras, now);
@@ -1479,7 +1723,13 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     flickerLights(now);
     animateInteractableRings(now);
     renderer.render(threeScene, camera);
-    overlay.draw(state, showPopups, progress, extras);
+    const drawExtras =
+      extras === null || extras === undefined
+        ? { hazards }
+        : extras.hazards === hazards
+          ? extras
+          : { ...extras, hazards };
+    overlay.draw(state, showPopups, progress, drawExtras, now);
   }
 
   const raycaster = new THREE.Raycaster();
@@ -1502,7 +1752,11 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     return null;
   }
 
-  function cellAt(point) {
+  function sameCell(left, right) {
+    return left[0] === right[0] && left[1] === right[1];
+  }
+
+  function cellsAt(point) {
     const rect = canvas.getBoundingClientRect?.() ?? null;
     const rectWidth = rect?.width || canvas.clientWidth || 1;
     const rectHeight = rect?.height || canvas.clientHeight || 1;
@@ -1517,17 +1771,25 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
         pickGroups.push(fighterView.group);
       }
     }
-    const hits = raycaster.intersectObjects(pickGroups, true);
-    if (hits.length > 0) {
-      const fighterCell = fighterCellFromHit(hits[0]);
-      if (fighterCell !== null) {
-        return fighterCell;
+    const cells = [];
+    for (const testHit of raycaster.intersectObjects(pickGroups, true)) {
+      const fighterCell = fighterCellFromHit(testHit);
+      if (fighterCell !== null && !cells.some((cell) => sameCell(cell, fighterCell))) {
+        cells.push(fighterCell);
       }
     }
-    if (!raycaster.ray.intersectPlane(floorPlane, hit)) {
-      return null;
+    if (raycaster.ray.intersectPlane(floorPlane, hit)) {
+      const floorCell = worldToCell({ x: hit.x, z: hit.z }, width, height);
+      if (floorCell !== null && !cells.some((cell) => sameCell(cell, floorCell))) {
+        cells.push(floorCell);
+      }
     }
-    return worldToCell({ x: hit.x, z: hit.z }, width, height);
+    return cells;
+  }
+
+  function cellAt(point) {
+    const cells = cellsAt(point);
+    return cells.length > 0 ? cells[0] : null;
   }
 
   const screenScratch = new THREE.Vector3();
@@ -1547,6 +1809,19 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     };
   }
 
+  function clampPanState() {
+    const clamped = clampPan(
+      pan.x,
+      pan.z,
+      width,
+      height,
+      focus === null ? 0 : focus.x,
+      focus === null ? 0 : focus.z,
+    );
+    pan.x = clamped.x;
+    pan.z = clamped.z;
+  }
+
   function applyPanDelta(dx, dy) {
     const perPixel =
       (camera.top - camera.bottom) / camera.zoom / Math.max(1, canvas.clientHeight || 1);
@@ -1554,6 +1829,40 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     panForward.set(-Math.cos(currentAngle), 0, -Math.sin(currentAngle));
     pan.addScaledVector(panRight, -dx * perPixel);
     pan.addScaledVector(panForward, (dy * perPixel) / Math.sin(CAMERA_ELEVATION));
+    clampPanState();
+  }
+
+  function setPanDirection(x, y) {
+    const dirX = x > 0 ? 1 : x < 0 ? -1 : 0;
+    const dirY = y > 0 ? 1 : y < 0 ? -1 : 0;
+    if (dirX !== 0 || dirY !== 0) {
+      cancelFocus();
+    }
+    panDirection = { x: dirX, y: dirY };
+  }
+
+  function panBy(dxPx, dyPx) {
+    if (!Number.isFinite(dxPx) || !Number.isFinite(dyPx)) {
+      return;
+    }
+    if (dxPx === 0 && dyPx === 0) {
+      return;
+    }
+    cancelFocus();
+    applyPanDelta(-dxPx, -dyPx);
+    updateCamera();
+  }
+
+  function applyPanDirection(elapsed) {
+    if (panDirection.x === 0 && panDirection.y === 0) {
+      return;
+    }
+    if (!(elapsed > 0)) {
+      return;
+    }
+    cancelFocus();
+    const pixels = PAN_SPEED_PX * elapsed;
+    applyPanDelta(-panDirection.x * pixels, -panDirection.y * pixels);
   }
 
   function clearHoldTimer() {
@@ -1733,19 +2042,15 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       return;
     }
     disposed = true;
+    powerFx.dispose();
     clearHoldTimer();
     hideHoldRing();
     touchState.reset();
     clear();
     removeListeners();
     for (const fighterView of fighterViews.values()) {
-      fighterView.mixer?.stopAllAction();
-      if (fighterView.model !== null) {
-        fighterView.mixer?.uncacheRoot(fighterView.model);
-      }
-      for (const mesh of fighterView.skeletonMeshes) {
-        mesh.skeleton.dispose();
-      }
+      fighterView.animator?.dispose();
+      fighterView.figure?.dispose();
     }
     for (const resource of disposables) {
       resource.dispose();
@@ -1759,9 +2064,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       disposeRing(view.ring);
       disposeMaterials(view.materials);
     }
-    for (const geometry of flameGeometries) {
-      geometry.dispose();
-    }
+    torchFlames.dispose();
     propViews.clear();
     sun.shadow.map?.depthTexture?.dispose();
     sun.shadow.map?.dispose();
@@ -1776,6 +2079,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
   return {
     draw,
     cellAt,
+    cellsAt,
     screenPointOf,
     rotate,
     dispose,
@@ -1784,7 +2088,10 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     setCameraView,
     focusOnCell,
     focusOnCells,
+    centerOnCell,
     clearFocus,
+    setPanDirection,
+    panBy,
     setTimeScale,
     getTimeScale,
     clear,

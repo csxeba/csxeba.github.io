@@ -1,4 +1,5 @@
 import { clone } from "three/addons/utils/SkeletonUtils.js";
+import { lightFigure } from "./figure-light.js";
 
 export const GLOW_INTENSITY = 0.01;
 
@@ -13,7 +14,7 @@ export function cloneModel(source) {
       node.receiveShadow = true;
     }
   });
-  return object;
+  return lightFigure(object);
 }
 
 export function addCloned(board, source, position, scale, configureMesh) {

@@ -78,6 +78,13 @@ export function createSession(transport, providedSchemas) {
       );
       return;
     }
+    if (message.type === "server_error") {
+      const error = new Error(message.reason);
+      error.serverError = true;
+      emit("server_error", message);
+      emit("error", error);
+      return;
+    }
     if (message.type === "end") {
       try {
         checkFightResponse(schemas.fight, message.fight);
@@ -151,15 +158,86 @@ export function createSession(transport, providedSchemas) {
     abort() {
       transport.send({ protocolVersion: PROTOCOL_VERSION, type: "abort" });
     },
-    missionStart({ mission, party, scout, seed }) {
-      transport.send({
+    missionStart({ mission, party, scout, seed, loadout, customHeroes, preview }) {
+      const message = {
         protocolVersion: PROTOCOL_VERSION,
         type: "mission_start",
         mission,
         party,
         scout,
-        seed,
+      };
+      if (Number.isInteger(seed)) {
+        message.seed = seed;
+      }
+      if (loadout !== undefined && loadout !== null) {
+        message.loadout = loadout;
+      }
+      if (customHeroes !== undefined && customHeroes !== null) {
+        message.custom_heroes = customHeroes;
+      }
+      if (preview !== undefined && preview !== null) {
+        message.preview = preview;
+      }
+      transport.send(message);
+    },
+    campaignStart({ campaign, hero, draft, seed }) {
+      const message = {
+        protocolVersion: PROTOCOL_VERSION,
+        type: "campaign_start",
+        campaign,
+      };
+      if (Number.isInteger(seed)) {
+        message.seed = seed;
+      }
+      if (draft !== undefined && draft !== null) {
+        message.draft = draft;
+      } else {
+        message.hero = hero;
+      }
+      transport.send(message);
+    },
+    creationOpen(classId) {
+      transport.send({
+        protocolVersion: PROTOCOL_VERSION,
+        type: "creation_open",
+        class_id: classId,
       });
+    },
+    creationUpdate(draft, change) {
+      const message = {
+        protocolVersion: PROTOCOL_VERSION,
+        type: "creation_update",
+        draft,
+      };
+      if (change !== undefined && change !== null) {
+        message.change = change;
+      }
+      transport.send(message);
+    },
+    campaignContinue(campaign) {
+      transport.send({
+        protocolVersion: PROTOCOL_VERSION,
+        type: "campaign_continue",
+        campaign,
+      });
+    },
+    campaignTravel({ location, party, loadout, seed }) {
+      const message = {
+        protocolVersion: PROTOCOL_VERSION,
+        type: "campaign_travel",
+        location,
+        party,
+      };
+      if (Number.isInteger(seed)) {
+        message.seed = seed;
+      }
+      if (loadout !== undefined && loadout !== null) {
+        message.loadout = loadout;
+      }
+      transport.send(message);
+    },
+    campaignMap() {
+      transport.send({ protocolVersion: PROTOCOL_VERSION, type: "campaign_map" });
     },
     briefingAccept() {
       transport.send({ protocolVersion: PROTOCOL_VERSION, type: "briefing_accept" });
@@ -188,11 +266,67 @@ export function createSession(transport, providedSchemas) {
         tier,
       });
     },
+    castPreview({ actor, power, intensity, cell, target }) {
+      const message = {
+        protocolVersion: PROTOCOL_VERSION,
+        type: "cast_preview",
+        actor,
+        power,
+        intensity,
+      };
+      if (Array.isArray(cell) && cell.length === 2) {
+        message.cell = [cell[0], cell[1]];
+      }
+      if (typeof target === "string" && target !== "") {
+        message.target = target;
+      }
+      transport.send(message);
+    },
+    exploreHold(held) {
+      transport.send({
+        protocolVersion: PROTOCOL_VERSION,
+        type: "explore_hold",
+        held: Boolean(held),
+      });
+    },
+    explorePause(paused) {
+      transport.send({
+        protocolVersion: PROTOCOL_VERSION,
+        type: "explore_pause",
+        paused: Boolean(paused),
+      });
+    },
     dialogueChoose(choice) {
       transport.send({ protocolVersion: PROTOCOL_VERSION, type: "dialogue_choose", choice });
     },
     missionAbort() {
       transport.send({ protocolVersion: PROTOCOL_VERSION, type: "mission_abort" });
+    },
+    missionSave() {
+      transport.send({ protocolVersion: PROTOCOL_VERSION, type: "mission_save" });
+    },
+    missionLoad(snapshot) {
+      transport.send({
+        protocolVersion: PROTOCOL_VERSION,
+        type: "mission_load",
+        snapshot,
+      });
+    },
+    levelUpPreview(heroId, selection) {
+      transport.send({
+        protocolVersion: PROTOCOL_VERSION,
+        type: "level_up_preview",
+        hero_id: heroId,
+        selection,
+      });
+    },
+    levelUpCommit(heroId, selection) {
+      transport.send({
+        protocolVersion: PROTOCOL_VERSION,
+        type: "level_up_commit",
+        hero_id: heroId,
+        selection,
+      });
     },
     guideEvent(event) {
       transport.send({ protocolVersion: PROTOCOL_VERSION, type: "guide_event", event });

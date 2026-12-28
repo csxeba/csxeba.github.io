@@ -1,4 +1,7 @@
+import { clanName, heroTitle } from "./clan-model.js";
 import { formatWeaponStats, partyErrors, raceName, requiredHeroIds } from "./mission-model.js";
+
+export { createPowerPanel } from "./power-panel.js";
 
 const BARK_MS = 3200;
 
@@ -26,6 +29,262 @@ function appendText(parent, text, className) {
     return;
   }
   parent.append(element("p", className, text));
+}
+
+function heroClass(hero) {
+  if (hero?.class && typeof hero.class === "object") {
+    return {
+      id: typeof hero.class.id === "string" ? hero.class.id : "",
+      name: typeof hero.class.name === "string" ? hero.class.name : "",
+    };
+  }
+  return {
+    id: typeof hero?.class_id === "string" ? hero.class_id : "",
+    name: typeof hero?.class_name === "string" ? hero.class_name : "",
+  };
+}
+
+function heroClanLine(hero) {
+  const classDef = heroClass(hero);
+  if (typeof hero?.subclass === "string" && hero.subclass !== "") {
+    return heroTitle(classDef.id, classDef.name, hero?.clan, hero.subclass);
+  }
+  const clan = clanName(hero?.clan);
+  if (clan === null) {
+    return null;
+  }
+  return classDef.name !== "" ? `${classDef.name} · ${clan}` : clan;
+}
+
+export function createTargetActionMenu(
+  container,
+  { onSelect = () => {}, fallbackFocus = () => null } = {},
+) {
+  let actions = [];
+  let buttons = [];
+  let returnFocus = null;
+  let focused = null;
+
+  function isOpen() {
+    return (
+      container !== null &&
+      container !== undefined &&
+      container.hidden === false &&
+      actions.length > 0
+    );
+  }
+
+  function contains(node) {
+    if (
+      container === null ||
+      container === undefined ||
+      node === null ||
+      node === undefined
+    ) {
+      return false;
+    }
+    if (typeof container.contains === "function") {
+      return container.contains(node);
+    }
+    let current = node;
+    while (current !== null && current !== undefined) {
+      if (current === container) {
+        return true;
+      }
+      current = current.parent ?? current.parentNode ?? null;
+    }
+    return false;
+  }
+
+  function focusButton(button) {
+    focused = button;
+    if (typeof button?.focus === "function") {
+      button.focus();
+    }
+  }
+
+  function currentButton() {
+    const active = typeof document !== "undefined" ? document.activeElement : null;
+    if (buttons.includes(active)) {
+      return active;
+    }
+    if (buttons.includes(focused)) {
+      return focused;
+    }
+    return null;
+  }
+
+  function close({ restoreFocus = false } = {}) {
+    const previous = returnFocus;
+    actions = [];
+    buttons = [];
+    returnFocus = null;
+    focused = null;
+    if (container !== null && container !== undefined) {
+      container.replaceChildren();
+      container.hidden = true;
+    }
+    if (restoreFocus) {
+      const target = previous ?? fallbackFocus();
+      if (
+        target !== null &&
+        target !== undefined &&
+        typeof target.focus === "function"
+      ) {
+        target.focus();
+      }
+    }
+  }
+
+  function actionForNode(node) {
+    const index = buttons.indexOf(node);
+    if (index < 0) {
+      return null;
+    }
+    return actions[index] ?? null;
+  }
+
+  function activate(action) {
+    close({ restoreFocus: true });
+    onSelect(action);
+  }
+
+  function moveFocus(delta) {
+    const enabled = buttons.filter((button) => button.disabled !== true);
+    if (enabled.length === 0) {
+      return;
+    }
+    const current = currentButton();
+    const index = current === null ? -1 : enabled.indexOf(current);
+    let nextIndex;
+    if (index >= 0) {
+      nextIndex = (index + delta + enabled.length) % enabled.length;
+    } else {
+      nextIndex = delta > 0 ? 0 : enabled.length - 1;
+    }
+    focusButton(enabled[nextIndex]);
+  }
+
+  function handleKeydown(event) {
+    if (!isOpen()) {
+      return false;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault?.();
+      close({ restoreFocus: true });
+      return true;
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault?.();
+      moveFocus(event.key === "ArrowDown" ? 1 : -1);
+      return true;
+    }
+    if (event.key === "Enter" || event.key === " ") {
+      const active = currentButton();
+      const action =
+        actionForNode(event.target) ?? (active === null ? null : actionForNode(active));
+      if (action !== null && action.enabled === true) {
+        event.preventDefault?.();
+        activate(action);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function open(nextActions, { screenPos = null } = {}) {
+    if (container === null || container === undefined) {
+      return;
+    }
+    const list = Array.isArray(nextActions) ? nextActions : [];
+    if (list.length === 0) {
+      close();
+      return;
+    }
+    returnFocus =
+      (typeof document !== "undefined" ? document.activeElement : null) ??
+      fallbackFocus();
+    actions = list;
+    buttons = [];
+    focused = null;
+    container.replaceChildren();
+    for (const action of list) {
+      const button = element("button", "target-action-item");
+      button.type = "button";
+      button.setAttribute("role", "menuitem");
+      button.textContent = action.label;
+      button.disabled = action.enabled !== true;
+      if (action.enabled !== true) {
+        button.setAttribute("aria-disabled", "true");
+        const reason = typeof action.reason === "string" ? action.reason : "";
+        button.title = reason;
+        if (reason !== "") {
+          button.append(element("span", "target-action-reason", reason));
+        }
+      }
+      if (action.highlight === true) {
+        button.classList.add("is-guide-pulse");
+      }
+      button.addEventListener("click", () => {
+        if (action.enabled !== true) {
+          return;
+        }
+        activate(action);
+      });
+      container.append(button);
+      buttons.push(button);
+    }
+    container.hidden = false;
+    if (
+      screenPos !== null &&
+      typeof screenPos === "object" &&
+      Number.isFinite(screenPos.x) &&
+      Number.isFinite(screenPos.y)
+    ) {
+      const windowRef =
+        container.ownerDocument?.defaultView ??
+        (typeof window === "undefined" ? null : window);
+      const viewWidth = Number.isFinite(windowRef?.innerWidth) ? windowRef.innerWidth : 1024;
+      const viewHeight = Number.isFinite(windowRef?.innerHeight) ? windowRef.innerHeight : 768;
+      const menuWidth = Number.isFinite(container.offsetWidth) ? container.offsetWidth : 0;
+      const menuHeight = Number.isFinite(container.offsetHeight) ? container.offsetHeight : 0;
+      const drawerOpen =
+        windowRef?.document?.body?.classList?.contains?.("play-panel-open") === true;
+      const drawerWidth = drawerOpen ? Math.min(380, viewWidth) : 0;
+      const availableWidth = Math.max(0, viewWidth - drawerWidth);
+      const margin = 8;
+      const maxLeft = Math.max(margin, availableWidth - margin - menuWidth);
+      const maxTop = Math.max(margin, viewHeight - margin - menuHeight);
+      const clampedX = Math.min(screenPos.x, availableWidth - margin);
+      const left = Math.min(maxLeft, Math.max(margin, clampedX));
+      const top = Math.min(maxTop, Math.max(margin, screenPos.y));
+      container.style.left = `${Math.round(left)}px`;
+      container.style.top = `${Math.round(top)}px`;
+    } else {
+      container.style.left = "";
+      container.style.top = "";
+    }
+    const firstEnabled = buttons.find((button) => button.disabled !== true);
+    if (firstEnabled !== undefined) {
+      focusButton(firstEnabled);
+    } else if (typeof container.focus === "function") {
+      container.focus();
+    }
+  }
+
+  if (
+    container !== null &&
+    container !== undefined &&
+    typeof container.addEventListener === "function"
+  ) {
+    container.addEventListener("keydown", (event) => {
+      if (handleKeydown(event)) {
+        event.stopPropagation?.();
+      }
+    });
+  }
+
+  return { open, close, isOpen, contains, handleKeydown, moveFocus };
 }
 
 export function createBarkToast(container) {
@@ -126,8 +385,8 @@ export function createPartyPanel(rules, onStart) {
   for (const hero of roster) {
     const canvas = document.createElement("canvas");
     canvas.className = "hero-preview-canvas";
-    canvas.width = 136;
-    canvas.height = 160;
+    canvas.width = 236;
+    canvas.height = 416;
     previewCanvases.set(hero.id, canvas);
     const node = element("article", "mission-hero-card");
     node.setAttribute("role", "button");
@@ -153,7 +412,12 @@ export function createPartyPanel(rules, onStart) {
   const footer = element("div", "party-dock-footer");
   const hints = element("ul", "mission-errors");
   const engineError = element("p", "mission-error");
-  const start = element("button", "mission-start", "Indulás");
+  const hasLoadout = rules?.loadout !== null && rules?.loadout !== undefined;
+  const start = element(
+    "button",
+    "mission-start",
+    hasLoadout ? "Tovább a felszereléshez" : "Indulás",
+  );
   start.type = "button";
   start.addEventListener("click", () => {
     engineError.textContent = "";
@@ -191,8 +455,8 @@ export function createPartyPanel(rules, onStart) {
     render();
   }
 
-  function statPill(label, value) {
-    const pill = element("span", "hero-stat");
+  function statPill(label, value, modifier) {
+    const pill = element("span", modifier ? `hero-stat ${modifier}` : "hero-stat");
     pill.append(element("span", "hero-stat-label", label));
     pill.append(element("span", "hero-stat-value", String(value)));
     return pill;
@@ -200,6 +464,11 @@ export function createPartyPanel(rules, onStart) {
 
   function renderCard(hero) {
     const node = cards.get(hero.id);
+    const classDef = heroClass(hero);
+    const titleText = heroTitle(classDef.id, classDef.name, hero.clan, hero.subclass);
+    if (titleText !== null && titleText !== "") {
+      node.setAttribute("aria-label", `${hero.name ?? hero.id}, ${titleText}`);
+    }
     const selected = party.includes(hero.id);
     const isRequired = required.has(hero.id);
     const isFull = !selected && party.length >= maxSlots;
@@ -235,6 +504,11 @@ export function createPartyPanel(rules, onStart) {
     header.append(element("span", "hero-card-status", status));
     info.append(header);
 
+    const clanLine = heroClanLine(hero);
+    if (clanLine !== null) {
+      info.append(element("p", "hero-clan-line", clanLine));
+    }
+
     if (typeof hero.bio === "string" && hero.bio !== "") {
       info.append(element("p", "mission-hero-bio", hero.bio));
     }
@@ -242,10 +516,10 @@ export function createPartyPanel(rules, onStart) {
     if (hero.combat || hero.max_ep !== undefined) {
       const grid = element("div", "hero-stat-grid");
       if (hero.max_ep !== undefined) {
-        grid.append(statPill("Ép", hero.max_ep));
+        grid.append(statPill("Ép", hero.max_ep, "hero-stat-ep"));
       }
       if (hero.max_fp !== undefined) {
-        grid.append(statPill("Fp", hero.max_fp));
+        grid.append(statPill("Fp", hero.max_fp, "hero-stat-fp"));
       }
       if (hero.combat?.ke !== undefined) {
         grid.append(statPill("KÉ", hero.combat.ke));
@@ -272,6 +546,19 @@ export function createPartyPanel(rules, onStart) {
           `Páncél: ${hero.armor.name} (SFÉ ${hero.armor.sfe}, MGT ${hero.armor.mgt})`,
         ),
       );
+    }
+
+    if (Array.isArray(hero?.powers?.schools) && hero.powers.schools.length > 0) {
+      const schools = hero.powers.schools
+        .map((school) => `${school.name} ${school.degree}. fok`)
+        .join(" · ");
+      const pools = Array.isArray(hero.powers.pools)
+        ? hero.powers.pools
+            .map((pool) => `${pool.max} ${pool.label}`)
+            .join(" · ")
+        : "";
+      const line = pools === "" ? schools : `${schools} · ${pools}`;
+      info.append(element("p", "hero-powers-line", line));
     }
 
     if (Array.isArray(hero.weapons) && hero.weapons.length > 0) {
@@ -357,6 +644,10 @@ export function createPartyPanel(rules, onStart) {
       meta.append(element("span", "party-slot-name", displayName));
       if (hero?.race) {
         meta.append(element("span", "party-slot-race", raceName(hero.race)));
+      }
+      const slotClan = heroClanLine(hero);
+      if (slotClan !== null) {
+        meta.append(element("span", "party-slot-clan", slotClan));
       }
       identity.append(meta);
       slot.append(identity);
@@ -487,6 +778,14 @@ export function createDebriefPanel(view, onBack) {
   appendText(section, view.headline, "mission-debrief-headline");
   appendText(section, view.text, "mission-debrief-text");
   section.append(element("p", "mission-money-line", view.money));
+  if (view.fallen.length > 0) {
+    section.append(element("p", "mission-fallen", `Elesett: ${view.fallen.join(", ")}.`));
+  }
+  if (Array.isArray(view.wounded) && view.wounded.length > 0) {
+    section.append(
+      element("p", "mission-wounded", `Súlyosan megsebesült: ${view.wounded.join(", ")}.`),
+    );
+  }
   if (view.modifiers.length > 0) {
     const list = element("ul", "mission-modifiers");
     for (const modifier of view.modifiers) {
@@ -536,7 +835,15 @@ export function createInventoryPanel(view, onClose, onDrink = null) {
   }
 
   function renderPotions() {
-    const heroes = Array.isArray(current.potions) ? current.potions : [];
+    const source = Array.isArray(current.potions) ? current.potions : [];
+    const heroes = source
+      .map((hero) => ({
+        ...hero,
+        tiers: Array.isArray(hero.tiers)
+          ? hero.tiers.filter((option) => !Number.isInteger(option.count) || option.count > 0)
+          : [],
+      }))
+      .filter((hero) => hero.tiers.length > 0);
     if (heroes.length === 0) {
       return;
     }
@@ -546,6 +853,7 @@ export function createInventoryPanel(view, onClose, onDrink = null) {
       entry.append(element("span", "mission-inventory-hero-name", hero.name));
       const buttons = element("div", "mission-potion-buttons");
       for (const option of hero.tiers) {
+        const entry = element("div", "mission-potion-option");
         const button = element(
           "button",
           "mission-potion-button",
@@ -562,7 +870,10 @@ export function createInventoryPanel(view, onClose, onDrink = null) {
           }
           onDrink(hero.id, option.tier);
         });
-        buttons.append(button);
+        entry.append(button);
+        appendText(entry, option.description, "mission-potion-description");
+        appendText(entry, option.warning, "mission-potion-warning");
+        buttons.append(entry);
       }
       entry.append(buttons);
       section.append(entry);
@@ -623,3 +934,4 @@ export function createInventoryPanel(view, onClose, onDrink = null) {
   render();
   return { element: section, update };
 }
+

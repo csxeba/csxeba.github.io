@@ -2,6 +2,7 @@ export function createBrowserEngine(worker) {
   let nextId = 1;
   let nextSession = 1;
   const pending = new Map();
+  const progressHandlers = new Set();
   let active = null;
 
   function fail(message) {
@@ -42,6 +43,12 @@ export function createBrowserEngine(worker) {
       request.reject(new Error(data.message));
       return;
     }
+    if (data.op === "progress") {
+      for (const handler of progressHandlers) {
+        handler({ percent: data.percent, stage: data.stage });
+      }
+      return;
+    }
     if (data.op === "message") {
       if (active === null || data.session !== active.session) {
         return;
@@ -67,6 +74,31 @@ export function createBrowserEngine(worker) {
       pending.set(id, { resolve, reject });
       worker.postMessage({ op: "missions", id });
     });
+  }
+
+  function campaigns() {
+    return new Promise((resolve, reject) => {
+      const id = nextId;
+      nextId += 1;
+      pending.set(id, { resolve, reject });
+      worker.postMessage({ op: "campaigns", id });
+    });
+  }
+
+  function warmup() {
+    return new Promise((resolve, reject) => {
+      const id = nextId;
+      nextId += 1;
+      pending.set(id, { resolve, reject });
+      worker.postMessage({ op: "warmup", id });
+    });
+  }
+
+  function onProgress(handler) {
+    progressHandlers.add(handler);
+    return () => {
+      progressHandlers.delete(handler);
+    };
   }
 
   function transport() {
@@ -112,7 +144,7 @@ export function createBrowserEngine(worker) {
     };
   }
 
-  return { missions, transport };
+  return { missions, campaigns, warmup, onProgress, transport };
 }
 
 let sharedEngine = null;

@@ -1,3 +1,32 @@
+const SHARED_PREFIX_LENGTH = 8;
+const NAME_HEAD_LENGTH = 6;
+const NAME_TAIL_LENGTH = 6;
+
+function shortenSharedName(name) {
+  const tailLength = Math.min(NAME_TAIL_LENGTH, name.length - SHARED_PREFIX_LENGTH);
+  return `${name.slice(0, NAME_HEAD_LENGTH)}…${name.slice(-tailLength)}`;
+}
+
+export function initiativeDisplayNames(names) {
+  const list = Array.isArray(names)
+    ? names.map((name) => (typeof name === "string" ? name : ""))
+    : [];
+  const counts = new Map();
+  for (const name of list) {
+    if (name.length > SHARED_PREFIX_LENGTH) {
+      const prefix = name.slice(0, SHARED_PREFIX_LENGTH);
+      counts.set(prefix, (counts.get(prefix) ?? 0) + 1);
+    }
+  }
+  return list.map((name) => {
+    if (name.length <= SHARED_PREFIX_LENGTH) {
+      return name;
+    }
+    const prefix = name.slice(0, SHARED_PREFIX_LENGTH);
+    return (counts.get(prefix) ?? 0) > 1 ? shortenSharedName(name) : name;
+  });
+}
+
 export function initiativeEntries(snapshot, override = null) {
   const data = snapshot ?? {};
   const entries = [];
@@ -18,6 +47,7 @@ export function initiativeEntries(snapshot, override = null) {
         : null;
   const delayedSet = new Set(Array.isArray(data.delayed) ? data.delayed : []);
   const facts = data.fighters ?? {};
+  const totals = data.totals ?? {};
   const currentIndex = viewActor === null ? -1 : ids.indexOf(viewActor);
   for (const [index, id] of ids.entries()) {
     const fact = facts[id] ?? {};
@@ -34,7 +64,12 @@ export function initiativeEntries(snapshot, override = null) {
     ) {
       status = "done";
     }
-    entries.push({ id, delayed: delayedSet.has(id), status });
+    entries.push({
+      id,
+      delayed: delayedSet.has(id),
+      status,
+      total: Number.isFinite(totals[id]) ? totals[id] : null,
+    });
   }
   return entries;
 }
@@ -47,6 +82,7 @@ export function createInitiativeTracker() {
   let actedByPass = new Map();
   let passOneCosts = new Map();
   let currentActor = null;
+  let totals = {};
 
   function clearRound(nextRound) {
     round = Number.isInteger(nextRound) ? nextRound : round;
@@ -55,6 +91,7 @@ export function createInitiativeTracker() {
     actedByPass = new Map();
     passOneCosts = new Map();
     currentActor = null;
+    totals = {};
   }
 
   function reset() {
@@ -65,6 +102,7 @@ export function createInitiativeTracker() {
     actedByPass = new Map();
     passOneCosts = new Map();
     currentActor = null;
+    totals = {};
   }
 
   function apply(event) {
@@ -88,6 +126,18 @@ export function createInitiativeTracker() {
           if (typeof id === "string" && !order.includes(id)) {
             order.push(id);
           }
+        }
+      }
+      const rolls =
+        event.data !== null &&
+        event.data !== undefined &&
+        event.data.rolls !== null &&
+        typeof event.data.rolls === "object"
+          ? event.data.rolls
+          : {};
+      for (const [id, entry] of Object.entries(rolls)) {
+        if (entry !== null && typeof entry === "object" && Number.isFinite(entry.total)) {
+          totals[id] = entry.total;
         }
       }
       return;
@@ -156,6 +206,7 @@ export function createInitiativeTracker() {
       order: ids,
       delayed: delayedIds,
       fighters: fighterFacts,
+      totals: { ...totals },
     };
     data.entries = initiativeEntries(data, override);
     return data;

@@ -1,3 +1,4 @@
+import { CHARGE_PENDING_BADGE } from "./charge-model.js";
 import { HEAL_COLOR } from "./potion-model.js";
 
 const EP_COLOR = "#e04a3a";
@@ -20,27 +21,114 @@ function drawBar(ctx, x, y, width, height, ratio, color) {
   ctx.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
 }
 
+function overheadMetrics(tileSize) {
+  return {
+    fontSize: Math.max(10, Math.round(tileSize * 0.24)),
+    barHeight: Math.max(3, Math.round(tileSize * 0.09)),
+    gap: Math.max(1, Math.round(tileSize * 0.03)),
+  };
+}
+
+function overheadNameTop(anchor, tileSize, metrics, lift) {
+  return (
+    anchor.y - lift - tileSize * 0.25 - (metrics.fontSize + metrics.barHeight * 2 + metrics.gap * 3)
+  );
+}
+
+function overheadWidth(name, tileSize, measureWidth) {
+  return Math.max(tileSize * 1.4, 46, measureWidth(name) + 10);
+}
+
+function overheadBadges(fighter) {
+  return [
+    ...(Array.isArray(fighter.badges) ? fighter.badges : []),
+    ...(fighter.charging === true ? [CHARGE_PENDING_BADGE] : []),
+  ];
+}
+
+function overheadBox(anchor, fighter, tileSize, measureWidth, lift) {
+  const metrics = overheadMetrics(tileSize);
+  const width = overheadWidth(fighter.name, tileSize, measureWidth);
+  const nameTop = overheadNameTop(anchor, tileSize, metrics, lift);
+  const top = overheadBadges(fighter).length > 0 ? nameTop - metrics.gap - metrics.fontSize : nameTop;
+  const bottom = nameTop + metrics.fontSize + metrics.gap * 2 + metrics.barHeight * 2;
+  return {
+    left: anchor.x - width / 2,
+    right: anchor.x + width / 2,
+    top,
+    bottom,
+  };
+}
+
+function boxesOverlap(left, right) {
+  return (
+    left.left < right.right &&
+    left.right > right.left &&
+    left.top < right.bottom &&
+    left.bottom > right.top
+  );
+}
+
+export function overheadLineHeight(tileSize) {
+  const metrics = overheadMetrics(tileSize);
+  return metrics.fontSize + metrics.barHeight * 2 + metrics.gap * 3;
+}
+
+export function layoutOverheads(entries, tileSize, measureText) {
+  const list = Array.isArray(entries) ? entries : [];
+  const measureWidth = (name) =>
+    typeof measureText === "function" ? measureText(String(name ?? "")) : 0;
+  const line = overheadLineHeight(tileSize);
+  const order = list
+    .map((entry, index) => ({ entry, index }))
+    .filter(
+      ({ entry }) =>
+        entry !== null &&
+        entry !== undefined &&
+        entry.anchor !== null &&
+        entry.anchor !== undefined &&
+        entry.fighter !== null &&
+        entry.fighter !== undefined,
+    );
+  order.sort(
+    (first, second) =>
+      second.entry.anchor.y - first.entry.anchor.y || first.index - second.index,
+  );
+  const placed = [];
+  const lifts = new Array(list.length).fill(0);
+  for (const { entry, index } of order) {
+    let lift = 0;
+    let box = overheadBox(entry.anchor, entry.fighter, tileSize, measureWidth, lift);
+    while (placed.some((other) => boxesOverlap(box, other))) {
+      lift += line;
+      box = overheadBox(entry.anchor, entry.fighter, tileSize, measureWidth, lift);
+    }
+    lifts[index] = lift;
+    placed.push(box);
+  }
+  return lifts;
+}
+
 export function drawOverhead(ctx, anchor, fighter, tileSize) {
   if (anchor === null || fighter === null) {
     return;
   }
-  const fontSize = Math.max(10, Math.round(tileSize * 0.24));
-  const barHeight = Math.max(3, Math.round(tileSize * 0.09));
-  const gap = Math.max(1, Math.round(tileSize * 0.03));
+  const { fontSize, barHeight, gap } = overheadMetrics(tileSize);
   ctx.save();
   ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
-  const width = Math.max(tileSize * 1.4, 46, ctx.measureText(fighter.name).width + 10);
-  const nameTop = anchor.y - tileSize * 0.52 - (fontSize + barHeight * 2 + gap * 3);
+  const width = overheadWidth(fighter.name, tileSize, (name) => ctx.measureText(name).width);
+  const nameTop = overheadNameTop(anchor, tileSize, { fontSize, barHeight, gap }, 0);
   const nameX = anchor.x;
   ctx.lineWidth = Math.max(2, Math.round(tileSize * 0.06));
   ctx.strokeStyle = OUTLINE;
-  ctx.fillStyle = PAPER;
+  ctx.fillStyle = typeof fighter.color === "string" ? fighter.color : PAPER;
   ctx.strokeText(fighter.name, nameX, nameTop + fontSize);
   ctx.fillText(fighter.name, nameX, nameTop + fontSize);
-  if (Array.isArray(fighter.badges) && fighter.badges.length > 0) {
-    const badgeText = fighter.badges.join(" · ");
+  const badges = overheadBadges(fighter);
+  if (badges.length > 0) {
+    const badgeText = badges.join(" · ");
     ctx.fillStyle = "#ffcf6b";
     ctx.strokeText(badgeText, nameX, nameTop - gap);
     ctx.fillText(badgeText, nameX, nameTop - gap);

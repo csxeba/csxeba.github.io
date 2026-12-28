@@ -3,7 +3,7 @@ export function popupsFor(event) {
     return [];
   }
   const data = event.data ?? {};
-  if (event.type === "damage") {
+  if (event.type === "damage" || event.type === "magic_damage" || event.type === "hazard_damage") {
     const fighter = event.target ?? event.actor;
     const popups = [];
     if (data.ep_loss > 0) {

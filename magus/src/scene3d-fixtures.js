@@ -7,11 +7,7 @@ const PARCHMENT_COLOR = 0xebd9b4;
 const PARCHMENT_EDGE_COLOR = 0xd6bd8d;
 const INK_COLOR = 0x4a3525;
 const SEAL_COLOR = 0x9e1b24;
-const FLAME_COLOR = 0xffb347;
-const FLAME_EMISSIVE = 0xff7a1a;
 const TORCH_LIGHT_COLOR = 0xff9a3c;
-const TORCH_LIGHT_INTENSITY = 5;
-const TORCH_LIGHT_DISTANCE = 6;
 const LEVER_TILT = Math.PI / 5;
 export const INTERACTABLE_RING_COLOR = 0x38b6ff;
 export const INTERACTABLE_RING_ACCENT = 0x8be2ff;
@@ -67,21 +63,8 @@ export function createParchmentModel() {
   return group;
 }
 
-export function createFlame() {
-  const material = new THREE.MeshStandardMaterial({
-    color: FLAME_COLOR,
-    emissive: FLAME_EMISSIVE,
-    emissiveIntensity: 2.2,
-    transparent: true,
-    opacity: 0.9,
-  });
-  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 8), material);
-  flame.castShadow = false;
-  return flame;
-}
-
-export function createTorchLight() {
-  const light = new THREE.PointLight(TORCH_LIGHT_COLOR, TORCH_LIGHT_INTENSITY, TORCH_LIGHT_DISTANCE, 2);
+export function createTorchLight({ torchIntensity, torchDistance }) {
+  const light = new THREE.PointLight(TORCH_LIGHT_COLOR, torchIntensity, torchDistance, 2);
   light.castShadow = false;
   return light;
 }
@@ -135,4 +118,3 @@ export function animateInteractableRing(ring, now, phase = 0) {
   ring.materials[1].opacity = 0.68 + 0.32 * wave;
 }
 
-export const TORCH_BASE_INTENSITY = TORCH_LIGHT_INTENSITY;

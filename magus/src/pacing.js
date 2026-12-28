@@ -1,4 +1,9 @@
-import { DOWNING_STAGGER_MS, isDowningBeforeDeath, isMovementBridge } from "./anim-model.js";
+import {
+  DOWNING_STAGGER_MS,
+  isDowningBeforeDeath,
+  isDowningEvent,
+  isMovementBridge,
+} from "./anim-model.js";
 
 function isThenable(value) {
   return value !== null && value !== undefined && typeof value.then === "function";
@@ -34,6 +39,20 @@ export function createPacer({
       event.type !== "move" &&
       isMovementBridge(event, state.previousEvent, state.nextEvent)
     ) {
+      return 0;
+    }
+    const targetId =
+      event.type === "silent_kill"
+        ? event.target
+        : event.type === "state_change"
+          ? (event.actor ?? event.target)
+          : null;
+    const target = typeof targetId === "string" ? state.fighters?.[targetId] : undefined;
+    const downing =
+      event.type === "silent_kill" ||
+      (event.type === "state_change" &&
+        (event.data.state === "dead" || isDowningEvent(event)));
+    if (downing && target?.wasDown === true) {
       return 0;
     }
     if (isDowningBeforeDeath(event, state.nextEvent)) {

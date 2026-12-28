@@ -1,0 +1,1789 @@
+{
+  "id": "quaternius",
+  "label": "Quaternius-készlet, átdolgozva",
+  "figureScale": 0.6,
+  "defaultCharacter": "knight",
+  "characters": {
+    "knight": "characters/knight.glb",
+    "barbarian": "characters/barbarian.glb",
+    "ranger": "characters/ranger.glb",
+    "rogue": "characters/rogue.glb",
+    "scout": "characters/rogue.glb",
+    "brigand": "characters/brigand.glb",
+    "shieldmaiden": "characters/shieldmaiden.glb",
+    "sorceress": "characters/sorceress.glb",
+    "rogue_hooded": "characters/rogue_hooded.glb",
+    "princess": "characters/princess.glb",
+    "mortel": "characters/mortel.glb",
+    "skeleton_warrior": "characters/skeleton.glb",
+    "skeleton_rogue": "characters/skeleton.glb",
+    "skeleton_mage": "characters/skeleton.glb",
+    "skeleton_minion": "characters/skeleton.glb",
+    "mage": "characters/mage.glb"
+  },
+  "clips": {
+    "Idle_A": {
+      "file": "animations/clips.glb",
+      "clip": "Idle_A"
+    },
+    "Melee_2H_Idle": {
+      "file": "animations/clips.glb",
+      "clip": "Melee_2H_Idle"
+    },
+    "Walking_A": {
+      "file": "animations/clips.glb",
+      "clip": "Walking_A",
+      "stride": 1.295
+    },
+    "Running_A": {
+      "file": "animations/clips.glb",
+      "clip": "Running_A",
+      "stride": 3.427
+    },
+    "Crouching": {
+      "file": "animations/clips.glb",
+      "clip": "Crouching"
+    },
+    "Sneaking": {
+      "file": "animations/clips.glb",
+      "clip": "Sneaking",
+      "stride": 1.539
+    },
+    "Melee_Blocking": {
+      "file": "animations/clips.glb",
+      "clip": "Melee_Blocking"
+    },
+    "Melee_1H_Attack_Chop": {
+      "file": "animations/clips.glb",
+      "clip": "Melee_1H_Attack_Chop",
+      "impact": 0.444
+    },
+    "Melee_1H_Attack_Slice_Diagonal": {
+      "file": "animations/clips.glb",
+      "clip": "Melee_1H_Attack_Slice_Diagonal",
+      "impact": 0.417
+    },
+    "Melee_1H_Attack_Stab": {
+      "file": "animations/clips.glb",
+      "clip": "Melee_1H_Attack_Stab",
+      "impact": 0.417
+    },
+    "Melee_2H_Attack_Chop": {
+      "file": "animations/clips.glb",
+      "clip": "Melee_2H_Attack_Chop",
+      "impact": 0.462
+    },
+    "Melee_2H_Attack_Stab": {
+      "file": "animations/clips.glb",
+      "clip": "Melee_2H_Attack_Stab",
+      "impact": 0.436
+    },
+    "Melee_Dualwield_Attack_Chop": {
+      "file": "animations/clips.glb",
+      "clip": "Melee_Dualwield_Attack_Chop",
+      "impact": 0.444
+    },
+    "Melee_Dualwield_Attack_Slice": {
+      "file": "animations/clips.glb",
+      "clip": "Melee_Dualwield_Attack_Slice",
+      "impact": 0.444
+    },
+    "Melee_Block": {
+      "file": "animations/clips.glb",
+      "clip": "Melee_Block"
+    },
+    "Throw": {
+      "file": "animations/clips.glb",
+      "clip": "Throw",
+      "release": 0.444
+    },
+    "Hit_A": {
+      "file": "animations/clips.glb",
+      "clip": "Hit_A"
+    },
+    "Death_A": {
+      "file": "animations/clips.glb",
+      "clip": "Death_A"
+    },
+    "Lie_Down": {
+      "file": "animations/clips.glb",
+      "clip": "Lie_Down"
+    },
+    "Lie_Idle": {
+      "file": "animations/clips.glb",
+      "clip": "Lie_Idle"
+    },
+    "Lie_StandUp": {
+      "file": "animations/clips.glb",
+      "clip": "Lie_StandUp"
+    },
+    "Interact": {
+      "file": "animations/clips.glb",
+      "clip": "Interact"
+    },
+    "PickUp": {
+      "file": "animations/clips.glb",
+      "clip": "PickUp"
+    },
+    "Use_Item": {
+      "file": "animations/clips.glb",
+      "clip": "Use_Item"
+    },
+    "Ranged_Bow_Idle": {
+      "file": "animations/clips.glb",
+      "clip": "Ranged_Bow_Idle"
+    },
+    "Ranged_Bow_Draw": {
+      "file": "animations/clips.glb",
+      "clip": "Ranged_Bow_Draw",
+      "draw": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.5,
+          0.0
+        ],
+        [
+          0.533,
+          0.074
+        ],
+        [
+          0.567,
+          0.138
+        ],
+        [
+          0.6,
+          0.216
+        ],
+        [
+          0.633,
+          0.305
+        ],
+        [
+          0.667,
+          0.4
+        ],
+        [
+          0.7,
+          0.5
+        ],
+        [
+          0.733,
+          0.599
+        ],
+        [
+          0.767,
+          0.695
+        ],
+        [
+          0.8,
+          0.784
+        ],
+        [
+          0.833,
+          0.862
+        ],
+        [
+          0.867,
+          0.926
+        ],
+        [
+          0.9,
+          0.972
+        ],
+        [
+          0.933,
+          0.996
+        ],
+        [
+          0.967,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ]
+    },
+    "Ranged_Bow_Aiming_Idle": {
+      "file": "animations/clips.glb",
+      "clip": "Ranged_Bow_Aiming_Idle",
+      "draw": [
+        [
+          0.0,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ]
+    },
+    "Ranged_Bow_Release": {
+      "file": "animations/clips.glb",
+      "clip": "Ranged_Bow_Release",
+      "release": 0.548,
+      "draw": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.262,
+          0.0
+        ],
+        [
+          0.286,
+          0.065
+        ],
+        [
+          0.31,
+          0.166
+        ],
+        [
+          0.333,
+          0.299
+        ],
+        [
+          0.357,
+          0.449
+        ],
+        [
+          0.381,
+          0.603
+        ],
+        [
+          0.405,
+          0.749
+        ],
+        [
+          0.429,
+          0.872
+        ],
+        [
+          0.452,
+          0.96
+        ],
+        [
+          0.476,
+          0.999
+        ],
+        [
+          0.5,
+          1.0
+        ],
+        [
+          0.548,
+          1.0
+        ],
+        [
+          0.578,
+          0.0
+        ],
+        [
+          1.0,
+          0.0
+        ]
+      ]
+    },
+    "Running_HoldingBow": {
+      "file": "animations/clips.glb",
+      "clip": "Running_HoldingBow",
+      "stride": 3.427
+    },
+    "Cast_Charge": {
+      "file": "animations/clips.glb",
+      "clip": "Cast_Charge"
+    },
+    "Cast_Bolt": {
+      "file": "animations/clips.glb",
+      "clip": "Cast_Bolt",
+      "release": 0.513
+    },
+    "Cast_Area": {
+      "file": "animations/clips.glb",
+      "clip": "Cast_Area",
+      "release": 0.6
+    },
+    "Cast_Self": {
+      "file": "animations/clips.glb",
+      "clip": "Cast_Self",
+      "release": 0.6
+    },
+    "Cast_Touch": {
+      "file": "animations/clips.glb",
+      "clip": "Cast_Touch",
+      "release": 0.462
+    },
+    "Sit_Chair_Idle": {
+      "file": "animations/clips.glb",
+      "clip": "Sit_Chair_Idle"
+    },
+    "Meditate": {
+      "file": "animations/clips.glb",
+      "clip": "Meditate"
+    },
+    "Pray": {
+      "file": "animations/clips.glb",
+      "clip": "Pray"
+    }
+  },
+  "models": {
+    "sword": "models/sword.glb",
+    "dagger": "models/dagger.glb",
+    "rapier": "models/rapier.glb",
+    "axe": "models/axe.glb",
+    "mace": "models/mace.glb",
+    "warhammer": "models/warhammer.glb",
+    "club": "models/club.glb",
+    "staff": "models/staff.glb",
+    "bow": "models/bow.glb",
+    "arrow": "models/arrow.glb",
+    "mug": "models/mug.glb"
+  },
+  "looks": {
+    "knight": {
+      "colors": [
+        "skin",
+        "hair",
+        "cloth_a",
+        "cloth_b",
+        "leather",
+        "metal"
+      ],
+      "defaults": {
+        "skin": "#e3b799",
+        "hair": "#7a563c",
+        "cloth_a": "#97534a",
+        "cloth_b": "#b3a585",
+        "leather": "#8c6a50",
+        "metal": "#b9bdc0"
+      },
+      "parts": {
+        "hair": {
+          "default": "short",
+          "options": {
+            "none": [],
+            "buzz": [
+              "hair_buzz"
+            ],
+            "short": [
+              "hair_short"
+            ],
+            "long": [
+              "hair_long"
+            ]
+          }
+        },
+        "beard": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "full": [
+              "beard_full"
+            ],
+            "short": [
+              "beard_short"
+            ],
+            "moustache": [
+              "beard_moustache"
+            ]
+          }
+        },
+        "headwear": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "hood": [
+              "head_hood"
+            ],
+            "coif": [
+              "head_coif"
+            ],
+            "helm": [
+              "head_helm"
+            ],
+            "kettle": [
+              "head_coif",
+              "head_kettle"
+            ],
+            "cap": [
+              "head_cap"
+            ]
+          },
+          "hides": {
+            "coif": [
+              "hair"
+            ],
+            "kettle": [
+              "hair"
+            ]
+          }
+        },
+        "armor": {
+          "default": "mail",
+          "options": {
+            "cloth": [
+              "armor_cloth",
+              "hips"
+            ],
+            "leather": [
+              "armor_leather",
+              "hips"
+            ],
+            "mail": [
+              "armor_mail",
+              "surcoat"
+            ]
+          }
+        },
+        "cloak": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "short": [
+              "cloak_short"
+            ]
+          }
+        }
+      }
+    },
+    "barbarian": {
+      "colors": [
+        "skin",
+        "hair",
+        "cloth_a",
+        "cloth_b",
+        "leather",
+        "metal"
+      ],
+      "defaults": {
+        "skin": "#dcab8a",
+        "hair": "#9c6a40",
+        "cloth_a": "#7f7d5a",
+        "cloth_b": "#948369",
+        "leather": "#7f5c43",
+        "metal": "#a3a7a9"
+      },
+      "parts": {
+        "hair": {
+          "default": "buzz",
+          "options": {
+            "none": [],
+            "buzz": [
+              "hair_buzz"
+            ],
+            "short": [
+              "hair_short"
+            ],
+            "long": [
+              "hair_long"
+            ]
+          }
+        },
+        "beard": {
+          "default": "full",
+          "options": {
+            "none": [],
+            "full": [
+              "beard_full"
+            ],
+            "short": [
+              "beard_short"
+            ],
+            "moustache": [
+              "beard_moustache"
+            ]
+          }
+        },
+        "headwear": {
+          "default": "helm",
+          "options": {
+            "none": [],
+            "hood": [
+              "head_hood"
+            ],
+            "coif": [
+              "head_coif"
+            ],
+            "helm": [
+              "head_helm"
+            ],
+            "kettle": [
+              "head_coif",
+              "head_kettle"
+            ],
+            "cap": [
+              "head_cap"
+            ]
+          },
+          "hides": {
+            "coif": [
+              "hair"
+            ],
+            "kettle": [
+              "hair"
+            ]
+          }
+        },
+        "armor": {
+          "default": "mail",
+          "options": {
+            "cloth": [
+              "armor_cloth",
+              "hips"
+            ],
+            "leather": [
+              "armor_leather",
+              "hips"
+            ],
+            "mail": [
+              "armor_mail",
+              "kilt",
+              "girdle"
+            ]
+          }
+        },
+        "cloak": {
+          "default": "fur",
+          "options": {
+            "none": [],
+            "fur": [
+              "fur"
+            ],
+            "short": [
+              "cloak_short"
+            ]
+          }
+        }
+      }
+    },
+    "ranger": {
+      "colors": [
+        "skin",
+        "hair",
+        "cloth_a",
+        "cloth_b",
+        "leather",
+        "metal"
+      ],
+      "defaults": {
+        "skin": "#d8ad8f",
+        "hair": "#4a3d35",
+        "cloth_a": "#5a6342",
+        "cloth_b": "#4d4236",
+        "leather": "#825438",
+        "metal": "#aeb1b0"
+      },
+      "parts": {
+        "hair": {
+          "default": "buzz",
+          "options": {
+            "none": [],
+            "buzz": [
+              "hair_buzz"
+            ],
+            "short": [
+              "hair_short"
+            ],
+            "long": [
+              "hair_long"
+            ]
+          }
+        },
+        "beard": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "full": [
+              "beard_full"
+            ],
+            "short": [
+              "beard_short"
+            ],
+            "moustache": [
+              "beard_moustache"
+            ]
+          }
+        },
+        "headwear": {
+          "default": "hood",
+          "options": {
+            "none": [],
+            "hood": [
+              "head_hood"
+            ],
+            "coif": [
+              "head_coif"
+            ],
+            "helm": [
+              "head_helm"
+            ],
+            "kettle": [
+              "head_coif",
+              "head_kettle"
+            ],
+            "cap": [
+              "head_cap"
+            ]
+          },
+          "hides": {
+            "coif": [
+              "hair"
+            ],
+            "kettle": [
+              "hair"
+            ]
+          }
+        },
+        "armor": {
+          "default": "leather",
+          "options": {
+            "cloth": [
+              "armor_cloth",
+              "hips"
+            ],
+            "leather": [
+              "armor_leather",
+              "hips",
+              "Ranger_Body_Belts",
+              "Ranger_Acc_Pauldron"
+            ],
+            "mail": [
+              "armor_mail"
+            ]
+          }
+        },
+        "cloak": {
+          "default": "short",
+          "options": {
+            "none": [],
+            "short": [
+              "cloak_short"
+            ]
+          }
+        }
+      }
+    },
+    "rogue": {
+      "colors": [
+        "skin",
+        "hair",
+        "cloth_a",
+        "cloth_b",
+        "leather",
+        "metal"
+      ],
+      "defaults": {
+        "skin": "#edc9ae",
+        "hair": "#a8693f",
+        "cloth_a": "#7c8062",
+        "cloth_b": "#b8a684",
+        "leather": "#96694a",
+        "metal": "#b5b8b7"
+      },
+      "parts": {
+        "hair": {
+          "default": "long",
+          "options": {
+            "none": [],
+            "buzz": [
+              "hair_buzz"
+            ],
+            "buns": [
+              "hair_buns"
+            ],
+            "long": [
+              "hair_long"
+            ]
+          }
+        },
+        "headwear": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "hood": [
+              "head_hood"
+            ],
+            "coif": [
+              "head_coif"
+            ],
+            "helm": [
+              "head_helm"
+            ],
+            "kettle": [
+              "head_coif",
+              "head_kettle"
+            ],
+            "cap": [
+              "head_cap"
+            ]
+          },
+          "hides": {
+            "coif": [
+              "hair"
+            ],
+            "kettle": [
+              "hair"
+            ]
+          }
+        },
+        "armor": {
+          "default": "leather",
+          "options": {
+            "cloth": [
+              "armor_cloth",
+              "hips"
+            ],
+            "leather": [
+              "armor_leather",
+              "hips",
+              "Ranger_Body_Belts",
+              "Ranger_Acc_Pauldrons"
+            ],
+            "mail": [
+              "armor_mail"
+            ]
+          }
+        },
+        "cloak": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "short": [
+              "cloak_short"
+            ]
+          }
+        },
+        "ears": {
+          "default": "elf",
+          "options": {
+            "round": [],
+            "elf": [
+              "ears"
+            ]
+          }
+        },
+        "quiver": {
+          "default": "worn",
+          "options": {
+            "none": [],
+            "worn": [
+              "quiver"
+            ]
+          }
+        }
+      }
+    },
+    "scout": {
+      "colors": [
+        "skin",
+        "hair",
+        "cloth_a",
+        "cloth_b",
+        "leather",
+        "metal"
+      ],
+      "defaults": {
+        "skin": "#edc9ae",
+        "hair": "#a8693f",
+        "cloth_a": "#7c8062",
+        "cloth_b": "#b8a684",
+        "leather": "#96694a",
+        "metal": "#b5b8b7"
+      },
+      "parts": {
+        "hair": {
+          "default": "long",
+          "options": {
+            "none": [],
+            "buzz": [
+              "hair_buzz"
+            ],
+            "buns": [
+              "hair_buns"
+            ],
+            "long": [
+              "hair_long"
+            ]
+          }
+        },
+        "headwear": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "hood": [
+              "head_hood"
+            ],
+            "coif": [
+              "head_coif"
+            ],
+            "helm": [
+              "head_helm"
+            ],
+            "kettle": [
+              "head_coif",
+              "head_kettle"
+            ],
+            "cap": [
+              "head_cap"
+            ]
+          },
+          "hides": {
+            "coif": [
+              "hair"
+            ],
+            "kettle": [
+              "hair"
+            ]
+          }
+        },
+        "armor": {
+          "default": "leather",
+          "options": {
+            "cloth": [
+              "armor_cloth",
+              "hips"
+            ],
+            "leather": [
+              "armor_leather",
+              "hips",
+              "Ranger_Body_Belts",
+              "Ranger_Acc_Pauldrons"
+            ],
+            "mail": [
+              "armor_mail"
+            ]
+          }
+        },
+        "cloak": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "short": [
+              "cloak_short"
+            ]
+          }
+        },
+        "ears": {
+          "default": "round",
+          "options": {
+            "round": [],
+            "elf": [
+              "ears"
+            ]
+          }
+        },
+        "quiver": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "worn": [
+              "quiver"
+            ]
+          }
+        }
+      }
+    },
+    "brigand": {
+      "colors": [
+        "skin",
+        "hair",
+        "cloth_a",
+        "cloth_b",
+        "leather",
+        "metal"
+      ],
+      "defaults": {
+        "skin": "#dcb092",
+        "hair": "#5b4331",
+        "cloth_a": "#8c7b5f",
+        "cloth_b": "#5b5a55",
+        "leather": "#74523a",
+        "metal": "#a8a9a8"
+      },
+      "parts": {
+        "hair": {
+          "default": "short",
+          "options": {
+            "none": [],
+            "buzz": [
+              "hair_buzz"
+            ],
+            "short": [
+              "hair_short"
+            ],
+            "long": [
+              "hair_long"
+            ]
+          }
+        },
+        "beard": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "full": [
+              "beard_full"
+            ],
+            "short": [
+              "beard_short"
+            ],
+            "moustache": [
+              "beard_moustache"
+            ]
+          }
+        },
+        "headwear": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "hood": [
+              "head_hood"
+            ],
+            "coif": [
+              "head_coif"
+            ],
+            "helm": [
+              "head_helm"
+            ],
+            "kettle": [
+              "head_coif",
+              "head_kettle"
+            ],
+            "cap": [
+              "head_cap"
+            ]
+          },
+          "hides": {
+            "coif": [
+              "hair"
+            ],
+            "kettle": [
+              "hair"
+            ]
+          }
+        },
+        "armor": {
+          "default": "leather",
+          "options": {
+            "cloth": [
+              "armor_cloth",
+              "hips",
+              "girdle"
+            ],
+            "leather": [
+              "undershirt",
+              "hips",
+              "jerkin",
+              "jerkin_belt"
+            ],
+            "mail": [
+              "armor_mail",
+              "girdle"
+            ]
+          }
+        },
+        "cloak": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "short": [
+              "cloak_short"
+            ]
+          }
+        }
+      }
+    },
+    "shieldmaiden": {
+      "colors": [
+        "skin",
+        "hair",
+        "cloth_a",
+        "cloth_b",
+        "leather",
+        "metal"
+      ],
+      "defaults": {
+        "skin": "#e6bd9f",
+        "hair": "#6b4630",
+        "cloth_a": "#7a6647",
+        "cloth_b": "#8d8778",
+        "leather": "#6f4f3a",
+        "metal": "#b2b6b9"
+      },
+      "parts": {
+        "hair": {
+          "default": "buns",
+          "options": {
+            "none": [],
+            "buzz": [
+              "hair_buzz"
+            ],
+            "buns": [
+              "hair_buns"
+            ],
+            "long": [
+              "hair_long"
+            ]
+          }
+        },
+        "headwear": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "hood": [
+              "head_hood"
+            ],
+            "coif": [
+              "head_coif"
+            ],
+            "helm": [
+              "head_helm"
+            ],
+            "kettle": [
+              "head_coif",
+              "head_kettle"
+            ],
+            "cap": [
+              "head_cap"
+            ]
+          },
+          "hides": {
+            "coif": [
+              "hair"
+            ],
+            "kettle": [
+              "hair"
+            ]
+          }
+        },
+        "armor": {
+          "default": "mail",
+          "options": {
+            "cloth": [
+              "armor_cloth",
+              "hips"
+            ],
+            "leather": [
+              "armor_leather",
+              "hips"
+            ],
+            "mail": [
+              "armor_mail",
+              "surcoat"
+            ]
+          }
+        },
+        "cloak": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "short": [
+              "cloak_short"
+            ]
+          }
+        }
+      }
+    },
+    "sorceress": {
+      "colors": [
+        "skin",
+        "hair",
+        "cloth_a",
+        "cloth_b",
+        "leather",
+        "metal"
+      ],
+      "defaults": {
+        "skin": "#e8c4aa",
+        "hair": "#3a2f2a",
+        "cloth_a": "#46585c",
+        "cloth_b": "#a3967c",
+        "leather": "#5d4536",
+        "metal": "#a9a08c"
+      },
+      "parts": {
+        "hair": {
+          "default": "long",
+          "options": {
+            "none": [],
+            "buzz": [
+              "hair_buzz"
+            ],
+            "buns": [
+              "hair_buns"
+            ],
+            "long": [
+              "hair_long"
+            ]
+          }
+        },
+        "headwear": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "hood": [
+              "head_hood"
+            ],
+            "coif": [
+              "head_coif"
+            ],
+            "helm": [
+              "head_helm"
+            ],
+            "kettle": [
+              "head_coif",
+              "head_kettle"
+            ],
+            "cap": [
+              "head_cap"
+            ]
+          },
+          "hides": {
+            "coif": [
+              "hair"
+            ],
+            "kettle": [
+              "hair"
+            ]
+          }
+        },
+        "armor": {
+          "default": "cloth",
+          "options": {
+            "cloth": [
+              "armor_quilt",
+              "coat_belt"
+            ],
+            "leather": [
+              "armor_leather",
+              "girdle",
+              "hips"
+            ],
+            "mail": [
+              "armor_mail",
+              "girdle"
+            ],
+            "scale": [
+              "armor_scale",
+              "girdle"
+            ]
+          }
+        },
+        "cloak": {
+          "default": "robe",
+          "options": {
+            "none": [],
+            "robe": [
+              "robe"
+            ],
+            "short": [
+              "cloak_short"
+            ]
+          }
+        }
+      }
+    },
+    "rogue_hooded": {
+      "colors": [
+        "skin",
+        "hair",
+        "cloth_a",
+        "cloth_b",
+        "leather",
+        "metal"
+      ],
+      "defaults": {
+        "skin": "#e0b496",
+        "hair": "#6f533c",
+        "cloth_a": "#66727f",
+        "cloth_b": "#a99b7c",
+        "leather": "#826347",
+        "metal": "#b0b4b8"
+      },
+      "parts": {
+        "hair": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "buzz": [
+              "hair_buzz"
+            ],
+            "short": [
+              "hair_short"
+            ],
+            "long": [
+              "hair_long"
+            ]
+          }
+        },
+        "beard": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "full": [
+              "beard_full"
+            ],
+            "short": [
+              "beard_short"
+            ],
+            "moustache": [
+              "beard_moustache"
+            ]
+          }
+        },
+        "headwear": {
+          "default": "kettle",
+          "options": {
+            "none": [],
+            "hood": [
+              "head_hood"
+            ],
+            "coif": [
+              "head_coif"
+            ],
+            "helm": [
+              "head_helm"
+            ],
+            "kettle": [
+              "head_coif",
+              "head_kettle"
+            ],
+            "cap": [
+              "head_cap"
+            ]
+          },
+          "hides": {
+            "coif": [
+              "hair"
+            ],
+            "kettle": [
+              "hair"
+            ]
+          }
+        },
+        "armor": {
+          "default": "leather",
+          "options": {
+            "cloth": [
+              "armor_cloth",
+              "hips"
+            ],
+            "leather": [
+              "armor_leather",
+              "hips",
+              "tabard"
+            ],
+            "mail": [
+              "armor_mail"
+            ]
+          }
+        },
+        "cloak": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "short": [
+              "cloak_short"
+            ]
+          }
+        }
+      }
+    },
+    "princess": {
+      "colors": [
+        "skin",
+        "hair",
+        "cloth_a",
+        "cloth_b",
+        "leather",
+        "metal"
+      ],
+      "defaults": {
+        "skin": "#efcdb4",
+        "hair": "#ab8b61",
+        "cloth_a": "#5b7596",
+        "cloth_b": "#c9bfa8",
+        "leather": "#6b5140",
+        "metal": "#b79a63"
+      },
+      "parts": {
+        "armor": {
+          "default": "gown",
+          "options": {
+            "gown": [
+              "gown"
+            ]
+          }
+        },
+        "hair": {
+          "default": "long",
+          "options": {
+            "none": [],
+            "buzz": [
+              "hair_buzz"
+            ],
+            "buns": [
+              "hair_buns"
+            ],
+            "long": [
+              "hair_long",
+              "hair_mane"
+            ]
+          }
+        },
+        "headwear": {
+          "default": "circlet",
+          "options": {
+            "none": [],
+            "circlet": [
+              "head_circlet"
+            ],
+            "hood": [
+              "head_hood"
+            ]
+          }
+        },
+        "cloak": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "short": [
+              "cloak_short"
+            ]
+          }
+        }
+      }
+    },
+    "mortel": {
+      "colors": [
+        "skin",
+        "hair",
+        "cloth_a",
+        "cloth_b",
+        "leather",
+        "metal"
+      ],
+      "defaults": {
+        "skin": "#cf9f7f",
+        "hair": "#2e2824",
+        "cloth_a": "#3b3f48",
+        "cloth_b": "#77736b",
+        "leather": "#583a2c",
+        "metal": "#9ba0a4"
+      },
+      "parts": {
+        "hair": {
+          "default": "short",
+          "options": {
+            "none": [],
+            "buzz": [
+              "hair_buzz"
+            ],
+            "short": [
+              "hair_short"
+            ]
+          }
+        },
+        "mask": {
+          "default": "cloth",
+          "options": {
+            "none": [],
+            "cloth": [
+              "mask"
+            ]
+          }
+        },
+        "headwear": {
+          "default": "wrap",
+          "options": {
+            "none": [],
+            "wrap": [
+              "head_wrap"
+            ],
+            "hood": [
+              "head_hood"
+            ]
+          },
+          "hides": {
+            "wrap": [
+              "hair"
+            ]
+          }
+        },
+        "armor": {
+          "default": "leather",
+          "options": {
+            "cloth": [
+              "armor_cloth"
+            ],
+            "leather": [
+              "armor_leather"
+            ]
+          }
+        },
+        "sash": {
+          "default": "clan",
+          "options": {
+            "none": [],
+            "clan": [
+              "sash",
+              "neckcloth"
+            ]
+          }
+        },
+        "cloak": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "short": [
+              "cloak_short"
+            ]
+          }
+        }
+      }
+    },
+    "skeleton_warrior": {
+      "colors": [
+        "skin",
+        "cloth_a",
+        "cloth_b",
+        "leather",
+        "metal"
+      ],
+      "defaults": {
+        "skin": "#b9aa86",
+        "cloth_a": "#4c4152",
+        "cloth_b": "#6a614e",
+        "leather": "#6b4a35",
+        "metal": "#95897c"
+      },
+      "parts": {
+        "headwear": {
+          "default": "helm",
+          "options": {
+            "none": [],
+            "helm": [
+              "head_helm"
+            ],
+            "hood": [
+              "head_hood"
+            ],
+            "wrap": [
+              "head_wrap"
+            ]
+          }
+        },
+        "armor": {
+          "default": "mail",
+          "options": {
+            "none": [],
+            "rags": [
+              "rags"
+            ],
+            "leather": [
+              "armor_leather",
+              "Ranger_Acc_Pauldron"
+            ],
+            "mail": [
+              "armor_mail"
+            ]
+          }
+        },
+        "cloak": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "robe": [
+              "robe"
+            ]
+          }
+        }
+      }
+    },
+    "skeleton_rogue": {
+      "colors": [
+        "skin",
+        "cloth_a",
+        "cloth_b",
+        "leather",
+        "metal"
+      ],
+      "defaults": {
+        "skin": "#b9aa86",
+        "cloth_a": "#4c4152",
+        "cloth_b": "#6a614e",
+        "leather": "#6b4a35",
+        "metal": "#95897c"
+      },
+      "parts": {
+        "headwear": {
+          "default": "wrap",
+          "options": {
+            "none": [],
+            "helm": [
+              "head_helm"
+            ],
+            "hood": [
+              "head_hood"
+            ],
+            "wrap": [
+              "head_wrap"
+            ]
+          }
+        },
+        "armor": {
+          "default": "leather",
+          "options": {
+            "none": [],
+            "rags": [
+              "rags"
+            ],
+            "leather": [
+              "armor_leather",
+              "Ranger_Acc_Pauldron"
+            ],
+            "mail": [
+              "armor_mail"
+            ]
+          }
+        },
+        "cloak": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "robe": [
+              "robe"
+            ]
+          }
+        }
+      }
+    },
+    "skeleton_mage": {
+      "colors": [
+        "skin",
+        "cloth_a",
+        "cloth_b",
+        "leather",
+        "metal"
+      ],
+      "defaults": {
+        "skin": "#b9aa86",
+        "cloth_a": "#4c4152",
+        "cloth_b": "#6a614e",
+        "leather": "#6b4a35",
+        "metal": "#95897c"
+      },
+      "parts": {
+        "headwear": {
+          "default": "hood",
+          "options": {
+            "none": [],
+            "helm": [
+              "head_helm"
+            ],
+            "hood": [
+              "head_hood"
+            ],
+            "wrap": [
+              "head_wrap"
+            ]
+          }
+        },
+        "armor": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "rags": [
+              "rags"
+            ],
+            "leather": [
+              "armor_leather",
+              "Ranger_Acc_Pauldron"
+            ],
+            "mail": [
+              "armor_mail"
+            ]
+          }
+        },
+        "cloak": {
+          "default": "robe",
+          "options": {
+            "none": [],
+            "robe": [
+              "robe"
+            ]
+          }
+        }
+      }
+    },
+    "skeleton_minion": {
+      "colors": [
+        "skin",
+        "cloth_a",
+        "cloth_b",
+        "leather",
+        "metal"
+      ],
+      "defaults": {
+        "skin": "#b9aa86",
+        "cloth_a": "#4c4152",
+        "cloth_b": "#6a614e",
+        "leather": "#6b4a35",
+        "metal": "#95897c"
+      },
+      "parts": {
+        "headwear": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "helm": [
+              "head_helm"
+            ],
+            "hood": [
+              "head_hood"
+            ],
+            "wrap": [
+              "head_wrap"
+            ]
+          }
+        },
+        "armor": {
+          "default": "rags",
+          "options": {
+            "none": [],
+            "rags": [
+              "rags"
+            ],
+            "leather": [
+              "armor_leather",
+              "Ranger_Acc_Pauldron"
+            ],
+            "mail": [
+              "armor_mail"
+            ]
+          }
+        },
+        "cloak": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "robe": [
+              "robe"
+            ]
+          }
+        }
+      }
+    },
+    "mage": {
+      "colors": [
+        "skin",
+        "hair",
+        "cloth_a",
+        "cloth_b",
+        "leather",
+        "metal"
+      ],
+      "defaults": {
+        "skin": "#dfb698",
+        "hair": "#bdb6ae",
+        "cloth_a": "#8a463a",
+        "cloth_b": "#5a5053",
+        "leather": "#6b4c3a",
+        "metal": "#c29a63"
+      },
+      "parts": {
+        "hair": {
+          "default": "long",
+          "options": {
+            "none": [],
+            "buzz": [
+              "hair_buzz"
+            ],
+            "short": [
+              "hair_short"
+            ],
+            "long": [
+              "hair_long"
+            ]
+          }
+        },
+        "beard": {
+          "default": "full",
+          "options": {
+            "none": [],
+            "full": [
+              "beard_full"
+            ],
+            "short": [
+              "beard_short"
+            ],
+            "moustache": [
+              "beard_moustache"
+            ]
+          }
+        },
+        "headwear": {
+          "default": "none",
+          "options": {
+            "none": [],
+            "hood": [
+              "head_hood"
+            ],
+            "coif": [
+              "head_coif"
+            ],
+            "helm": [
+              "head_helm"
+            ],
+            "kettle": [
+              "head_coif",
+              "head_kettle"
+            ],
+            "cap": [
+              "head_cap"
+            ]
+          },
+          "hides": {
+            "coif": [
+              "hair"
+            ],
+            "kettle": [
+              "hair"
+            ]
+          }
+        },
+        "armor": {
+          "default": "scale",
+          "options": {
+            "cloth": [
+              "armor_cloth",
+              "hips"
+            ],
+            "leather": [
+              "armor_leather",
+              "hips"
+            ],
+            "mail": [
+              "armor_mail"
+            ],
+            "scale": [
+              "armor_scale"
+            ]
+          }
+        },
+        "cloak": {
+          "default": "robe",
+          "options": {
+            "none": [],
+            "robe": [
+              "robe"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

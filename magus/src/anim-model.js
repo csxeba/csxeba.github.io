@@ -1,7 +1,15 @@
-const MOVE_STEP_MS = {
+export const MOVE_STEP_MS = {
   walk: 450,
   sprint: 300,
 };
+
+export function moveStepMs(mode) {
+  return Object.hasOwn(MOVE_STEP_MS, mode) ? MOVE_STEP_MS[mode] : MOVE_STEP_MS.walk;
+}
+
+export function isCast(event) {
+  return event?.type === "power_use" && event.data?.phase === "cast";
+}
 
 export const PROP_FOR_EVENT = {
   potion_drink: "mug",
@@ -72,6 +80,8 @@ function loop(clip) {
   return { clip, mode: "loop", t: 0 };
 }
 
+const CHARGE_READY_T = 0.2;
+
 function scrub(clip, tween) {
   return { clip, mode: "scrub", t: clamped(tween) };
 }
@@ -99,11 +109,15 @@ function killedBy(event, fighterId) {
   return stateChangeOf(event, fighterId, "dead");
 }
 
-export function movementPose(grip, mode) {
-  if (grip === "bow") {
-    return loop("Running_HoldingBow");
+export function movementPose(grip, mode, crouched = false) {
+  const stepMs = moveStepMs(mode);
+  if (crouched) {
+    return { clip: "Sneaking", mode: "loop", t: 0, stepMs };
   }
-  return loop(mode === "walk" ? "Walking_A" : "Running_A");
+  if (grip === "bow") {
+    return { clip: "Running_HoldingBow", mode: "loop", t: 0, stepMs };
+  }
+  return { clip: mode === "walk" ? "Walking_A" : "Running_A", mode: "loop", t: 0, stepMs };
 }
 
 export function interactClip(event) {
@@ -136,21 +150,71 @@ export function isMovementBridge(event, previousEvent, nextEvent) {
   return MOVEMENT_BRIDGE_TYPES.has(event.type);
 }
 
-function actorPose(event, grip, tween) {
+function meleeClip(grip, attack) {
+  if (grip === "2h") {
+    return attack === "stab" ? "Melee_2H_Attack_Stab" : "Melee_2H_Attack_Chop";
+  }
+  if (attack === "stab") {
+    return "Melee_1H_Attack_Stab";
+  }
+  if (attack === "slice") {
+    return "Melee_1H_Attack_Slice_Diagonal";
+  }
+  return "Melee_1H_Attack_Chop";
+}
+
+function castClipFor(shape) {
+  if (shape === "bolt" || shape === "chain") {
+    return "Cast_Bolt";
+  }
+  if (shape === "touch") {
+    return "Cast_Touch";
+  }
+  if (shape === "burst" || shape === "line" || shape === "zone") {
+    return "Cast_Area";
+  }
+  return "Cast_Self";
+}
+
+function actorPose(event, grip, attack, tween) {
   if (event.type === "move") {
     return movementPose(grip, event.data.mode);
+  }
+  if (event.type === "charge_start") {
+    return scrub(grip === "bow" ? "Ranged_Bow_Draw" : meleeClip(grip, attack), CHARGE_READY_T);
   }
   if (event.type === "interact" || event.type === "door_open" || event.type === "door") {
     return scrub(interactClip(event), tween);
   }
+  if (event.type === "lockpick" || event.type === "pickpocket") {
+    return scrub("Interact", tween);
+  }
+  if (event.type === "force_open") {
+    return scrub(meleeClip(grip, attack), tween);
+  }
   if (event.type === "attack") {
     if (event.data.kind === "melee") {
-      return scrub(grip === "2h" ? "Melee_2H_Attack_Chop" : "Melee_1H_Attack_Chop", tween);
+      if (event.data.hand === "off") {
+        return scrub("Melee_Dualwield_Attack_Slice", tween);
+      }
+      if (event.data.hand === "main") {
+        return scrub("Melee_Dualwield_Attack_Chop", tween);
+      }
+      if (grip === "dual") {
+        return scrub("Melee_Dualwield_Attack_Slice", tween);
+      }
+      return scrub(meleeClip(grip, attack), tween);
     }
     return scrub(grip === "bow" ? "Ranged_Bow_Release" : "Throw", tween);
   }
   if (event.type === "defend") {
     return loop(grip === "bow" ? "Ranged_Bow_Idle" : "Melee_Blocking");
+  }
+  if (event.type === "aim") {
+    if (event.data.rounds === 0) {
+      return null;
+    }
+    return loop(grip === "bow" ? "Ranged_Bow_Aiming_Idle" : "Melee_Blocking");
   }
   if (event.type === "silent_kill") {
     return scrub(grip === "2h" ? "Melee_2H_Attack_Stab" : "Melee_1H_Attack_Stab", tween);
@@ -161,13 +225,25 @@ function actorPose(event, grip, tween) {
   if (event.type === "weapon_draw") {
     return scrub("Interact", tween);
   }
+  if (event.type === "cast_start" || event.type === "gather_fire") {
+    return loop("Cast_Charge");
+  }
+  if (isCast(event)) {
+    return scrub(castClipFor(event.data?.shape), tween);
+  }
+  if (event.type === "meditate") {
+    return loop("Meditate");
+  }
+  if (event.type === "pray") {
+    return loop("Pray");
+  }
   return null;
 }
 
 export function eventDuration(event) {
   switch (event.type) {
     case "move": {
-      const step = MOVE_STEP_MS[event.data.mode] ?? MOVE_STEP_MS.walk;
+      const step = moveStepMs(event.data.mode);
       return Math.max(300, (event.data.path.length - 1) * step);
     }
     case "turn":
@@ -191,8 +267,37 @@ export function eventDuration(event) {
       return INTERACT_MS;
     case "defend":
       return 600;
+    case "aim":
+      return 600;
     case "silent_kill":
       return 1100;
+    case "lockpick":
+      return 400;
+    case "force_open":
+      return 500;
+    case "pickpocket":
+      return 400;
+    case "power_use":
+      return isCast(event) ? 1200 : 0;
+    case "meditate":
+    case "pray":
+      return 1200;
+    case "gather_fire":
+      return 900;
+    case "cast_start":
+    case "cast_broken":
+      return 600;
+    case "charge_start":
+      return 700;
+    case "magic_damage":
+    case "hazard_damage":
+      return 450;
+    case "hazard_start":
+    case "hazard_end":
+      return 600;
+    case "guard_alert":
+    case "skill_check":
+      return 0;
     case "action":
       return 0;
     case "combat_end":
@@ -208,10 +313,14 @@ export function poseFor({
   event,
   tween,
   grip,
+  attack = "chop",
   previousEvent = null,
   nextEvent = null,
 }) {
   if (!fighter.alive) {
+    if (fighter.wasDown) {
+      return loop("Lie_Idle");
+    }
     if (killedBy(event, fighterId)) {
       return scrub("Death_A", tween);
     }
@@ -219,9 +328,12 @@ export function poseFor({
   }
   if (!fighter.conscious) {
     if (downedBy(event, fighterId) && isDowningBeforeDeath(event, nextEvent)) {
+      if (fighter.wasDown) {
+        return loop("Lie_Idle");
+      }
       return loop(grip === "bow" ? "Ranged_Bow_Idle" : "Idle_A");
     }
-    if (downedBy(event, fighterId)) {
+    if (downedBy(event, fighterId) && !fighter.wasDown) {
       return scrub("Lie_Down", tween);
     }
     return loop("Lie_Idle");
@@ -233,10 +345,10 @@ export function poseFor({
     return loop("Sit_Chair_Idle");
   }
   if (typeof fighter.moving === "string" && fighter.moving.length > 0) {
-    return movementPose(grip, fighter.moving);
+    return movementPose(grip, fighter.moving, fighter.crouchWalk === true && fighter.moving === "walk");
   }
   if (event?.actor === fighterId) {
-    const pose = actorPose(event, grip, tween);
+    const pose = actorPose(event, grip, attack, tween);
     if (pose !== null) {
       return pose;
     }
@@ -247,7 +359,12 @@ export function poseFor({
   ) {
     return movementPose(grip, previousEvent.data.mode);
   }
-  if (event.type === "damage" && (event.target ?? event.actor) === fighterId) {
+  if (
+    (event.type === "damage" ||
+      event.type === "magic_damage" ||
+      event.type === "hazard_damage") &&
+    (event.target ?? event.actor) === fighterId
+  ) {
     return scrub("Hit_A", tween);
   }
   if (
@@ -264,6 +381,12 @@ export function poseFor({
     grip !== "bow"
   ) {
     return loop("Melee_Blocking");
+  }
+  if (fighter.powerPending !== null && fighter.powerPending !== undefined) {
+    return loop("Cast_Charge");
+  }
+  if (grip === "2h") {
+    return loop("Melee_2H_Idle");
   }
   return loop(grip === "bow" ? "Ranged_Bow_Idle" : "Idle_A");
 }

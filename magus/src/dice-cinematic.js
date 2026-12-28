@@ -1,3 +1,5 @@
+import { isAttackViewKind, runAttackCinematicView } from "./attack-cinematic-view.js";
+
 const OVERLAY_CLASS = "dice-cinematic-overlay";
 const CARD_CLASS = "dice-cinematic-card";
 const FOCUS_MS = 420;
@@ -7,6 +9,7 @@ const FADE_MS = 360;
 const ROLL_MS = 900;
 const SETTLE_MS = 460;
 const INTRO_MS = 140;
+const STATE_ENTRY_MS = 1000;
 const DIE_SIZE = 108;
 export const D10_APEX_HEIGHT = 1.08;
 export const D10_RING_HEIGHT = D10_APEX_HEIGHT * Math.tan(Math.PI / 10) ** 2;
@@ -17,7 +20,7 @@ const MIN_BOUNCE = 1.4;
 const TENS_LABELS = ["00", "10", "20", "30", "40", "50", "60", "70", "80", "90"];
 const ONES_LABELS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 const D6_LABELS = ["1", "2", "3", "4", "5", "6"];
-const D10_LABELS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
+const D10_ONE_TO_TEN_LABELS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
 
 const SWORD_SVG = `<svg class="dice-sword" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
 <path class="dice-sword-slash" d="M8 104 C 34 92, 74 54, 112 16"/>
@@ -52,6 +55,9 @@ export function projectedY(centerY, upDistance, factor, lift) {
 
 export function hasDiceRoll(cinematic) {
   if (cinematic === null || cinematic === undefined) {
+    return false;
+  }
+  if (cinematic.diceMode === "none") {
     return false;
   }
   if (Array.isArray(cinematic.dice) && cinematic.dice.length > 0) {
@@ -342,7 +348,33 @@ function createRandom(seed) {
   };
 }
 
-function createDie(canvas, labels, view, shape = "d10") {
+export function createDie(canvas, labels, view, shapeOrOptions = "d10", extraOptions = {}) {
+  const optionSource =
+    shapeOrOptions !== null && typeof shapeOrOptions === "object"
+      ? shapeOrOptions
+      : extraOptions;
+  const shape =
+    typeof shapeOrOptions === "string"
+      ? shapeOrOptions
+      : typeof optionSource.shape === "string"
+        ? optionSource.shape
+        : "d10";
+  const size =
+    Number.isFinite(optionSource.size) && optionSource.size > 0
+      ? optionSource.size
+      : DIE_SIZE;
+  const hue = Number.isFinite(optionSource.hue) ? optionSource.hue : 43;
+  const saturation = Number.isFinite(optionSource.saturation)
+    ? optionSource.saturation
+    : 62;
+  const glowColor =
+    typeof optionSource.glow === "string"
+      ? optionSource.glow
+      : "rgba(255, 222, 132, 0.95)";
+  if (Number.isFinite(optionSource.size) && canvas.style !== undefined) {
+    canvas.style.width = `${size}px`;
+    canvas.style.height = `${size}px`;
+  }
   const context = typeof canvas.getContext === "function" ? canvas.getContext("2d") : null;
   const faces = shape === "d6" ? buildD6Faces(labels) : buildD10Faces(labels);
   let quaternion = quatFromMatrix([1, 0, 0, 0, 1, 0, 0, 0, 1]);
@@ -360,12 +392,12 @@ function createDie(canvas, labels, view, shape = "d10") {
   function resize() {
     pixelRatio =
       typeof view.devicePixelRatio === "number" ? Math.min(view.devicePixelRatio, 2) : 1;
-    canvas.width = Math.round(DIE_SIZE * pixelRatio);
-    canvas.height = Math.round(DIE_SIZE * pixelRatio);
+    canvas.width = Math.round(size * pixelRatio);
+    canvas.height = Math.round(size * pixelRatio);
   }
 
   function projectFactory(eye, forward, right, up, centerX, centerY, lift) {
-    const focal = DIE_SIZE * 1.35;
+    const focal = size * 1.35;
     return (point) => {
       const relative = subtract(point, eye);
       const depth = dot(relative, forward);
@@ -383,16 +415,16 @@ function createDie(canvas, labels, view, shape = "d10") {
       return;
     }
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-    context.clearRect(0, 0, DIE_SIZE, DIE_SIZE);
+    context.clearRect(0, 0, size, size);
     const matrix = quatToMatrix(quaternion);
     const eye = [0, 1.62, 4.4];
     const look = [0, 0.05, 0];
     const forward = normalize(subtract(look, eye));
     const right = normalize(cross(forward, [0, 1, 0]));
     const up = cross(right, forward);
-    const centerX = DIE_SIZE / 2;
-    const centerY = DIE_SIZE * 0.55;
-    const lift = clampNumber(height, 0, 2) * DIE_SIZE * 0.14;
+    const centerX = size / 2;
+    const centerY = size * 0.55;
+    const lift = clampNumber(height, 0, 2) * size * 0.14;
     const project = projectFactory(eye, forward, right, up, centerX, centerY, lift);
     const light = normalize([-0.45, 0.8, 0.6]);
     const shadowScale = 1 - clampNumber(height, 0, 2) * 0.12;
@@ -403,9 +435,9 @@ function createDie(canvas, labels, view, shape = "d10") {
     context.beginPath();
     context.ellipse(
       centerX,
-      centerY + DIE_SIZE * 0.34,
-      DIE_SIZE * 0.3 * shadowScale,
-      DIE_SIZE * 0.1 * shadowScale,
+      centerY + size * 0.34,
+      size * 0.3 * shadowScale,
+      size * 0.1 * shadowScale,
       0,
       0,
       TAU,
@@ -438,10 +470,10 @@ function createDie(canvas, labels, view, shape = "d10") {
         context.lineTo(entry.points[index].x, entry.points[index].y);
       }
       context.closePath();
-      context.fillStyle = `hsl(43, 62%, ${lightness.toFixed(1)}%)`;
+      context.fillStyle = `hsl(${hue}, ${saturation}%, ${lightness.toFixed(1)}%)`;
       if (phase === "rest" && face.index === targetFace) {
         context.save();
-        context.shadowColor = "rgba(255, 222, 132, 0.95)";
+        context.shadowColor = glowColor;
         context.shadowBlur = 20;
         context.fill();
         context.restore();
@@ -585,13 +617,17 @@ function cameraZoom(cinematic) {
   return clampNumber(Math.min(preferred, fitted), 0.8, 2.4);
 }
 
-export function createDiceCinematic(container) {
+export function createDiceCinematic(container, options = {}) {
   const host =
     container ?? (typeof document !== "undefined" ? document.body : null);
   const view = typeof window !== "undefined" ? window : globalThis;
+  const portraitIcon =
+    typeof options?.portraitIcon === "function" ? options.portraitIcon : null;
   let overlay = null;
   let card = null;
   let headerNode = null;
+  let badgesNode = null;
+  let formulaNode = null;
   let iconNode = null;
   let titleNode = null;
   let subtitleNode = null;
@@ -603,6 +639,8 @@ export function createDiceCinematic(container) {
   let runId = 0;
   let activeResolve = null;
   let activeScene = null;
+  let focusedCells = null;
+  let cameraScene = null;
   let disposed = false;
   const timers = new Map();
 
@@ -614,12 +652,23 @@ export function createDiceCinematic(container) {
     overlay.setAttribute("aria-hidden", "true");
     card = element("div", CARD_CLASS);
     headerNode = element("div", "dice-header");
+    badgesNode = element("div", "dice-badges");
+    formulaNode = element("div", "dice-formula");
     iconNode = element("div", "dice-icon");
     titleNode = element("div", "dice-title");
     subtitleNode = element("div", "dice-subtitle");
     rowNode = element("div", "dice-row");
     footerNode = element("div", "dice-footer");
-    card.append(headerNode, iconNode, titleNode, rowNode, subtitleNode, footerNode);
+    card.append(
+      headerNode,
+      badgesNode,
+      formulaNode,
+      iconNode,
+      titleNode,
+      rowNode,
+      subtitleNode,
+      footerNode,
+    );
     overlay.append(card);
     host.append(overlay);
   }
@@ -633,6 +682,13 @@ export function createDiceCinematic(container) {
     if (cinematic.icon === "sword") {
       iconNode.classList.add("is-sword");
       iconNode.innerHTML = SWORD_SVG;
+    } else if (
+      cinematic.icon === "power" ||
+      cinematic.kind === "power" ||
+      cinematic.kind === "power_resist"
+    ) {
+      iconNode.classList.add("is-power");
+      iconNode.textContent = "✧";
     }
   }
 
@@ -698,12 +754,34 @@ export function createDiceCinematic(container) {
   function startRolling(cinematic) {
     resetDice();
     activeDice = [];
+    card?.classList.remove("is-action-card");
+    card?.replaceChildren(
+      headerNode,
+      badgesNode,
+      formulaNode,
+      iconNode,
+      titleNode,
+      rowNode,
+      subtitleNode,
+      footerNode,
+    );
     rowNode?.replaceChildren();
-    titleNode.textContent = cinematic.title;
-    subtitleNode.textContent = cinematic.subtitle;
+    titleNode.textContent = typeof cinematic.title === "string" ? cinematic.title : "";
+    subtitleNode.textContent =
+      typeof cinematic.subtitle === "string" ? cinematic.subtitle : "";
     const headerText = typeof cinematic.header === "string" ? cinematic.header : "";
     headerNode.textContent = headerText;
     headerNode.hidden = headerText === "";
+    const badges = Array.isArray(cinematic.badges)
+      ? cinematic.badges.filter((badge) => typeof badge === "string" && badge.length > 0)
+      : [];
+    badgesNode.replaceChildren(
+      ...badges.map((badge) => element("span", "dice-badge", badge)),
+    );
+    badgesNode.hidden = badges.length === 0;
+    const formula = typeof cinematic.formula === "string" ? cinematic.formula : "";
+    formulaNode.textContent = formula;
+    formulaNode.hidden = formula === "";
     const footerLines = Array.isArray(cinematic.footer)
       ? cinematic.footer.filter((line) => typeof line === "string" && line.length > 0)
       : [];
@@ -728,18 +806,20 @@ export function createDiceCinematic(container) {
     if (hasDamageDice) {
       cinematic.dice.forEach((entry, index) => {
         const isD6 = entry.sides === 6;
+        const labels = isD6 ? D6_LABELS : D10_ONE_TO_TEN_LABELS;
+        const value = String(entry.label ?? entry.value ?? labels[0]);
         mountDieSlot(
           entry.tag,
-          isD6 ? D6_LABELS : D10_LABELS,
-          entry.label,
+          labels,
+          value,
           index,
           cinematic,
           isD6 ? "d6" : "d10",
         );
       });
     } else {
-      mountDieSlot("SZÁZAS", TENS_LABELS, cinematic.tens, 0, cinematic, "d10");
-      mountDieSlot("TÍZES", ONES_LABELS, cinematic.ones, 1, cinematic, "d10");
+      mountDieSlot("TÍZES", TENS_LABELS, cinematic.tens, 0, cinematic, "d10");
+      mountDieSlot("EGYES", ONES_LABELS, cinematic.ones, 1, cinematic, "d10");
     }
     startDiceLoop();
   }
@@ -758,6 +838,54 @@ export function createDiceCinematic(container) {
     }
     resetDice();
   }
+
+  function showStateEntry(entry) {
+    if (headerNode !== null) {
+      const headerText = typeof entry?.header === "string" ? entry.header : "";
+      headerNode.textContent = headerText;
+      headerNode.hidden = headerText === "";
+    }
+    if (subtitleNode !== null) {
+      subtitleNode.textContent =
+        typeof entry?.subtitle === "string" ? entry.subtitle : "";
+    }
+  }
+
+  function entryFigureKey(entry) {
+    const actorId = entry?.actorId ?? null;
+    if (actorId !== null && actorId !== "") {
+      return `id:${actorId}`;
+    }
+    const cell = Array.isArray(entry?.cell) ? entry.cell : null;
+    return cell === null ? null : `cell:${cell[0]},${cell[1]}`;
+  }
+
+  function revealOverlay() {
+    if (overlay === null) {
+      return;
+    }
+    overlay.classList.add("is-visible");
+    overlay.setAttribute("aria-hidden", "false");
+  }
+
+  const diceController = {
+    create({ labels, shape = "d10", options: dieOptions = {}, className = "dice-canvas" }) {
+      const canvasNode = element("canvas", className);
+      canvasNode.setAttribute("aria-hidden", "true");
+      const die = createDie(canvasNode, labels, view, shape, dieOptions);
+      activeDice.push(die);
+      return { canvas: canvasNode, die, labels };
+    },
+    roll(target, value, seed) {
+      target.die.roll(labelIndex(target.labels, String(value)), seed);
+    },
+    landAll() {
+      landDice();
+    },
+    startLoop() {
+      startDiceLoop();
+    },
+  };
 
   function wait(id, durationMs) {
     return new Promise((resolve) => {
@@ -785,6 +913,113 @@ export function createDiceCinematic(container) {
     }
   }
 
+  function cellSignature(cells) {
+    return cells
+      .map((cell) => `${cell[0]},${cell[1]}`)
+      .sort()
+      .join("|");
+  }
+
+  function releaseCamera(scene3d = null) {
+    const scene = scene3d ?? cameraScene;
+    if (
+      (focusedCells !== null || cameraScene !== null) &&
+      scene !== null &&
+      scene !== undefined &&
+      typeof scene.clearFocus === "function"
+    ) {
+      scene.clearFocus({ durationMs: FOCUS_MS });
+    }
+    focusedCells = null;
+    cameraScene = null;
+  }
+
+  function focusCamera(scene3d, cinematic, holdCamera) {
+    if (scene3d === null || scene3d === undefined) {
+      return false;
+    }
+    const attackerCell = cinematic.attackerCell ?? null;
+    const defenderCell = cinematic.defenderCell ?? null;
+    const focus = Array.isArray(cinematic.focus) ? cinematic.focus : null;
+    const focusCells = Array.isArray(cinematic.focusCells) ? cinematic.focusCells : null;
+    const held = holdCamera === true && focusedCells !== null && cameraScene === scene3d;
+    if (
+      focusCells !== null &&
+      focusCells.length > 0 &&
+      typeof scene3d.focusOnCells === "function"
+    ) {
+      const signature = cellSignature(focusCells);
+      if (!held && (focusedCells !== signature || cameraScene !== scene3d)) {
+        scene3d.focusOnCells(focusCells, {
+          isRanged: cinematic.isRanged === true,
+          fraction: FRAMING_FRACTION,
+          paddingCells: FRAMING_PADDING_CELLS,
+          durationMs: FOCUS_MS,
+        });
+        focusedCells = signature;
+        cameraScene = scene3d;
+      }
+      return true;
+    }
+    if (
+      attackerCell !== null &&
+      defenderCell !== null &&
+      typeof scene3d.focusOnCells === "function"
+    ) {
+      const cells = [attackerCell, defenderCell];
+      const signature = cellSignature(cells);
+      if (!held && (focusedCells !== signature || cameraScene !== scene3d)) {
+        scene3d.focusOnCells(cells, {
+          isRanged: cinematic.isRanged === true,
+          fraction: FRAMING_FRACTION,
+          paddingCells: FRAMING_PADDING_CELLS,
+          durationMs: FOCUS_MS,
+        });
+        focusedCells = signature;
+        cameraScene = scene3d;
+      }
+      return true;
+    }
+    if (focus !== null && typeof scene3d.focusOnCell === "function") {
+      const signature = cellSignature([[focus[0], focus[1]]]);
+      if (!held && (focusedCells !== signature || cameraScene !== scene3d)) {
+        scene3d.focusOnCell(focus[0], focus[1], {
+          zoom: cameraZoom(cinematic),
+          durationMs: FOCUS_MS,
+        });
+        focusedCells = signature;
+        cameraScene = scene3d;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function focusStateEntry(scene3d, entry, cinematic, holdCamera) {
+    if (
+      scene3d === null ||
+      scene3d === undefined ||
+      typeof scene3d.focusOnCell !== "function"
+    ) {
+      return false;
+    }
+    const cell = Array.isArray(entry?.cell) ? entry.cell : null;
+    if (cell === null) {
+      return false;
+    }
+    const signature = cellSignature([[cell[0], cell[1]]]);
+    const held = holdCamera === true && focusedCells !== null && cameraScene === scene3d;
+    if (!held && (focusedCells !== signature || cameraScene !== scene3d)) {
+      scene3d.focusOnCell(cell[0], cell[1], {
+        zoom: cameraZoom(cinematic),
+        durationMs: FOCUS_MS,
+      });
+      focusedCells = signature;
+      cameraScene = scene3d;
+    }
+    return true;
+  }
+
   function cancelActive({ restoreCamera }) {
     runId += 1;
     stopDiceLoop();
@@ -799,9 +1034,9 @@ export function createDiceCinematic(container) {
       if (typeof scene.setTimeScale === "function") {
         scene.setTimeScale(1);
       }
-      if (restoreCamera && typeof scene.clearFocus === "function") {
-        scene.clearFocus({ durationMs: FOCUS_MS });
-      }
+    }
+    if (restoreCamera) {
+      releaseCamera(scene ?? cameraScene);
     }
     const resolve = activeResolve;
     activeResolve = null;
@@ -820,55 +1055,80 @@ export function createDiceCinematic(container) {
       if (typeof scene3d.setTimeScale === "function") {
         scene3d.setTimeScale(1);
       }
-      if (typeof scene3d.clearFocus === "function") {
-        scene3d.clearFocus({ durationMs: FOCUS_MS });
-      }
     }
+    releaseCamera(scene3d ?? cameraScene);
     hideCard();
     settle(id, null);
   }
 
-  async function run(id, cinematic, scene3d) {
-    const focus = Array.isArray(cinematic.focus) ? cinematic.focus : null;
-    const attackerCell = cinematic.attackerCell ?? null;
-    const defenderCell = cinematic.defenderCell ?? null;
-    if (
-      attackerCell !== null &&
-      defenderCell !== null &&
-      scene3d !== null &&
-      typeof scene3d.focusOnCells === "function"
-    ) {
-      scene3d.focusOnCells([attackerCell, defenderCell], {
-        isRanged: cinematic.isRanged === true,
-        fraction: FRAMING_FRACTION,
-        paddingCells: FRAMING_PADDING_CELLS,
-        durationMs: FOCUS_MS,
-      });
-    } else if (focus !== null && scene3d !== null && typeof scene3d.focusOnCell === "function") {
-      scene3d.focusOnCell(focus[0], focus[1], {
-        zoom: cameraZoom(cinematic),
-        durationMs: FOCUS_MS,
-      });
-    }
+  async function run(id, cinematic, scene3d, holdCamera, hidden, iconResolver) {
+    const entries =
+      Array.isArray(cinematic.entries) && cinematic.entries.length > 0
+        ? cinematic.entries
+        : null;
+    const didFocus =
+      entries === null
+        ? focusCamera(scene3d, cinematic, holdCamera)
+        : focusStateEntry(scene3d, entries[0] ?? null, cinematic, holdCamera);
     if (!(await wait(id, INTRO_MS)) || !isAlive(id)) {
       return;
     }
-    startRolling(cinematic);
-    if (!(await wait(id, ROLL_MS)) || !isAlive(id)) {
-      return;
+    if (isAttackViewKind(cinematic.kind)) {
+      resetDice();
+      activeDice = [];
+      card?.classList.add("is-action-card");
+      card?.replaceChildren();
+      revealOverlay();
+      const completed = await runAttackCinematicView({
+        card,
+        descriptor: cinematic,
+        dice: diceController,
+        waitMs: (ms) => wait(id, ms),
+        isAlive: () => isAlive(id),
+        reduced: prefersReducedMotion(view),
+        portraitIcon: iconResolver,
+        hidden,
+      });
+      if (!completed || !isAlive(id)) {
+        return;
+      }
+      hideCard();
+    } else if (entries !== null) {
+      startRolling(cinematic);
+      let previousKey = entryFigureKey(entries[0] ?? null);
+      for (let index = 0; index < entries.length; index += 1) {
+        const entry = entries[index];
+        showStateEntry(entry);
+        if (index > 0) {
+          const key = entryFigureKey(entry);
+          if (key !== previousKey) {
+            focusStateEntry(scene3d, entry, cinematic);
+          }
+          previousKey = key;
+        }
+        if (!(await wait(id, STATE_ENTRY_MS)) || !isAlive(id)) {
+          return;
+        }
+      }
+      hideCard();
+    } else {
+      startRolling(cinematic);
+      if (!(await wait(id, ROLL_MS)) || !isAlive(id)) {
+        return;
+      }
+      landDice();
+      const holdMs = Math.max(900, cinematic.durationMs - (FOCUS_MS + ROLL_MS + FADE_MS));
+      if (!(await wait(id, holdMs)) || !isAlive(id)) {
+        return;
+      }
+      hideCard();
     }
-    landDice();
-    const holdMs = Math.max(900, cinematic.durationMs - (FOCUS_MS + ROLL_MS + FADE_MS));
-    if (!(await wait(id, holdMs)) || !isAlive(id)) {
-      return;
-    }
-    hideCard();
-    if (scene3d !== null) {
+    if (scene3d !== null && scene3d !== undefined) {
       if (typeof scene3d.setTimeScale === "function") {
         scene3d.setTimeScale(1);
       }
-      if (focus !== null && typeof scene3d.clearFocus === "function") {
-        scene3d.clearFocus({ durationMs: FOCUS_MS });
+      if (!holdCamera && didFocus) {
+        releaseCamera(scene3d);
       }
     }
     if (!(await wait(id, FADE_MS)) || !isAlive(id)) {
@@ -877,7 +1137,10 @@ export function createDiceCinematic(container) {
     settle(id, cinematic);
   }
 
-  function play(cinematic, { scene3d = null } = {}) {
+  function play(
+    cinematic,
+    { scene3d = null, holdCamera = false, hidden = null, portraitIcon: playPortraitIcon = null } = {},
+  ) {
     if (
       cinematic === null ||
       cinematic === undefined ||
@@ -897,7 +1160,11 @@ export function createDiceCinematic(container) {
     const promise = new Promise((resolve) => {
       activeResolve = resolve;
     });
-    run(id, cinematic, scene3d).catch(() => failRun(id, scene3d));
+    const iconResolver =
+      typeof playPortraitIcon === "function" ? playPortraitIcon : portraitIcon;
+    run(id, cinematic, scene3d, holdCamera === true, hidden, iconResolver).catch(() =>
+      failRun(id, scene3d),
+    );
     return promise;
   }
 
@@ -918,6 +1185,8 @@ export function createDiceCinematic(container) {
     overlay = null;
     card = null;
     headerNode = null;
+    badgesNode = null;
+    formulaNode = null;
     iconNode = null;
     titleNode = null;
     subtitleNode = null;
@@ -926,5 +1195,5 @@ export function createDiceCinematic(container) {
     activeDice = [];
   }
 
-  return { play, clear, dispose };
+  return { play, clear, dispose, releaseCamera };
 }

@@ -1,0 +1,18 @@
+Figure set "quaternius"
+
+The figures are made from these packs by Quaternius (https://quaternius.com,
+https://quaternius.itch.io), licensed CC0 1.0 Universal
+(https://creativecommons.org/publicdomain/zero/1.0/):
+
+- Modular Character Outfits - Fantasy (Standard)
+  https://quaternius.itch.io/modular-character-outfits-fantasy
+- Universal Base Characters (Standard)
+  https://quaternius.itch.io/universal-base-characters
+- Universal Animation Library (Standard)
+  https://quaternius.itch.io/universal-animation-library
+- Universal Animation Library 2 (Standard)
+  https://quaternius.itch.io/universal-animation-library-2
+
+Mail, scale armour, surcoats, robe, gown, cloaks, helmets, masks, wraps, long hair, ears, quiver,
+scabbards, the skeleton with its remains, weapons and the
+bow, cast, prayer, meditation, stab and two-handed clips were added for this project.

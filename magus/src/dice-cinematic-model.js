@@ -1,43 +1,85 @@
-import { accusative, sublative } from "./hungarian-model.js";
-import { attackModifierNotes } from "./attack-notes-model.js";
-
-const OVERHIT_RESULTS = new Set(["overhit", "overstrike"]);
-const HIT_RESULTS = new Set(["hit", "overhit", "overstrike"]);
-const ARCHERY_COMBO_KIND = /^archery_x(\d+)$/;
-const ARCHERY_TRIGGER = 6;
-export const MAX_ANIMATED_DICE = 5;
+const SKILL_REASON_LABELS = {
+  stealth: "lopakodás",
+  lockpick: "zárnyitás",
+  pickpocket: "zsebmetszés",
+  lockpick_noise: "zajpróba",
+};
 
 const KIND_META = {
-  attack_roll: {
-    title: "Támadódobás",
+  armor_wear: {
+    title: "Páncélkopás",
     subtitle: "",
     durationMs: 1800,
     icon: null,
   },
-  overhit: {
-    title: "Túlütés!",
-    subtitle: "A csapás ereje megduplázódik.",
-    durationMs: 3000,
-    icon: "sword",
-  },
-  roll_00: {
-    title: "100!",
-    subtitle: "Dupla nulla — a találat automatikus.",
-    durationMs: 3000,
-    icon: null,
-  },
-  damage_roll: {
-    title: "Sebzés",
+  endurance_check: {
+    title: "Állóképesség-próba",
     subtitle: "",
-    durationMs: 2400,
+    durationMs: 2200,
     icon: null,
   },
-  archery: {
-    title: "Íjászszabály!",
+  skill_check: {
+    title: "Képzettségpróba",
     subtitle: "",
-    durationMs: 2600,
+    durationMs: 2200,
     icon: null,
   },
+  state_change: {
+    title: "Következmény",
+    subtitle: "",
+    durationMs: 1000,
+    icon: null,
+  },
+  power: {
+    title: "Mágia",
+    subtitle: "",
+    durationMs: 1400,
+    icon: null,
+  },
+  power_resist: {
+    title: "Mágiaellenállás",
+    subtitle: "",
+    durationMs: 2200,
+    icon: null,
+  },
+};
+
+const POOL_LABELS = {
+  psi: "Ψp",
+  grace: "Kegy",
+  mana: "Mp",
+};
+
+const POWER_TITLES = {
+  grace: "Fohász",
+  psi: "Diszciplína",
+  mana: "Varázslat",
+};
+
+const RESIST_KIND_LABELS = {
+  astral: "asztrál",
+  mental: "mentális",
+  both: "asztrál és mentális",
+  willpower_check: "akaraterő",
+};
+
+function poolLabelOf(pool) {
+  return typeof pool === "string" && Object.hasOwn(POOL_LABELS, pool) ? POOL_LABELS[pool] : "";
+}
+
+function powerTitleOf(pool) {
+  return typeof pool === "string" && Object.hasOwn(POWER_TITLES, pool)
+    ? POWER_TITLES[pool]
+    : "Mágia";
+}
+
+export const PART_NAMES = {
+  head: "Fej",
+  torso: "Törzs",
+  weapon_arm: "Fegyverforgató kar",
+  off_arm: "Másik kar",
+  right_leg: "Jobb láb",
+  left_leg: "Bal láb",
 };
 
 function eventData(event) {
@@ -76,14 +118,73 @@ function fighterById(fighters, id) {
   return null;
 }
 
-function eventFocus(event) {
+function positionFocus(event) {
   if (event === null || event === undefined || typeof event !== "object") {
     return null;
   }
   const data = eventData(event);
-  return toCell(
-    event.pos ?? event.position ?? event.cell ?? data.pos ?? data.position ?? data.cell,
-  );
+  return toCell(event.pos ?? event.position ?? data.pos ?? data.position);
+}
+
+function eventFocus(event) {
+  const position = positionFocus(event);
+  if (position !== null) {
+    return position;
+  }
+  if (event === null || event === undefined || typeof event !== "object") {
+    return null;
+  }
+  const data = eventData(event);
+  return toCell(event.cell ?? data.cell);
+}
+
+function cellList(raw) {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const cells = [];
+  for (const value of raw) {
+    const cell = toCell(value);
+    if (cell !== null) {
+      cells.push(cell);
+    }
+  }
+  return cells;
+}
+
+function sameCell(left, right) {
+  return left[0] === right[0] && left[1] === right[1];
+}
+
+function extremeCells(cells) {
+  if (cells.length === 0) {
+    return [];
+  }
+  let minX = cells[0];
+  let maxX = cells[0];
+  let minY = cells[0];
+  let maxY = cells[0];
+  for (const cell of cells) {
+    if (cell[0] < minX[0]) {
+      minX = cell;
+    }
+    if (cell[0] > maxX[0]) {
+      maxX = cell;
+    }
+    if (cell[1] < minY[1]) {
+      minY = cell;
+    }
+    if (cell[1] > maxY[1]) {
+      maxY = cell;
+    }
+  }
+  const result = [];
+  for (const cell of [minX, maxX, minY, maxY]) {
+    if (!result.some((existing) => sameCell(existing, cell))) {
+      result.push(cell);
+    }
+  }
+  return result;
 }
 
 function resolveCell(fighters, id, fallback) {
@@ -100,68 +201,21 @@ function focusOf(attackerCell, defenderCell) {
   return defenderCell ?? attackerCell;
 }
 
-function attackRoll(event) {
+function eventValue(event, key) {
   const data = eventData(event);
-  if (Number.isFinite(data.roll)) {
-    return data.roll;
+  if (data[key] !== undefined && data[key] !== null) {
+    return data[key];
   }
-  if (Number.isFinite(event.roll)) {
-    return event.roll;
+  return event !== null && event !== undefined ? (event[key] ?? null) : null;
+}
+
+function finiteNumber(...values) {
+  for (const value of values) {
+    if (Number.isFinite(value)) {
+      return value;
+    }
   }
   return null;
-}
-
-function attackResult(event) {
-  const data = eventData(event);
-  return data.result ?? event.result ?? null;
-}
-
-function attackAuto(event) {
-  const data = eventData(event);
-  return data.auto ?? event.auto ?? null;
-}
-
-function attackKind(event) {
-  const data = eventData(event);
-  return data.kind ?? event.kind ?? null;
-}
-
-function attackIsOverhit(event) {
-  return OVERHIT_RESULTS.has(attackResult(event));
-}
-
-function attackIsDoubleZero(event) {
-  const roll = attackRoll(event);
-  return roll === 100 || roll === 0 || attackAuto(event) === "00";
-}
-
-function attackIsRanged(event) {
-  return attackKind(event) === "ranged";
-}
-
-export function parseDamageDice(damageEvent) {
-  if (damageEvent === null || damageEvent === undefined) {
-    return null;
-  }
-  const data = eventData(damageEvent);
-  const diceText = typeof data.dice === "string" ? data.dice : "";
-  const sidesMatch = /[kKdD](\d+)/.exec(diceText);
-  const sides = sidesMatch === null ? null : Number(sidesMatch[1]);
-  const rolls = Array.isArray(data.rolls)
-    ? data.rolls
-        .filter((value) => Number.isFinite(value))
-        .map((value) => Math.round(value))
-        .filter((value) => value >= 1 && value <= sides)
-    : [];
-  if ((sides !== 6 && sides !== 10) || rolls.length === 0) {
-    return null;
-  }
-  return rolls.map((value) => ({
-    sides,
-    value,
-    label: String(value),
-    tag: `K${sides}`,
-  }));
 }
 
 export function splitPercentileRoll(roll) {
@@ -184,166 +238,9 @@ export function splitPercentileRoll(roll) {
   };
 }
 
-function damageDiceCount(damage) {
-  const data = eventData(damage);
-  if (typeof data.dice !== "string") {
-    return null;
-  }
-  const countMatch = /(\d*)[kKdD]/.exec(data.dice);
-  if (countMatch === null) {
-    return null;
-  }
-  return countMatch[1] === "" ? 1 : Number(countMatch[1]);
-}
-
-export function damageExploded(damage) {
-  const count = damageDiceCount(damage);
-  if (count === null) {
-    return false;
-  }
-  const rolls = eventData(damage).rolls;
-  return Array.isArray(rolls) && rolls.length > count;
-}
-
-function countSixes(dice) {
-  return dice.filter((die) => die.value === ARCHERY_TRIGGER).length;
-}
-
-function diceSum(dice) {
-  return dice.reduce((total, die) => total + die.value, 0);
-}
-
-function archeryTitle(combo) {
-  return combo >= 2 ? `Íjászszabály combo x${combo}!` : "Íjászszabály!";
-}
-
-function archeryKind(combo) {
-  return combo >= 2 ? `archery_x${combo}` : "archery";
-}
-
-export function damageDiceRounds(damage) {
-  const dice = parseDamageDice(damage);
-  const count = damageDiceCount(damage);
-  if (dice === null || count === null || count <= 0) {
-    return [];
-  }
-  const baseDice = dice.slice(0, count);
-  if (baseDice.length === 0) {
-    return [];
-  }
-  const remaining = dice.slice(count);
-  let sixes = countSixes(baseDice);
-  let combo = sixes >= 2 ? sixes : 1;
-  const rounds = [
-    {
-      kind: "damage_roll",
-      combo: null,
-      title: KIND_META.damage_roll.title,
-      dice: baseDice,
-      sum: diceSum(baseDice),
-    },
-  ];
-  while (remaining.length > 0 && sixes > 0) {
-    const roundDice = remaining.splice(0, Math.min(sixes, remaining.length));
-    rounds.push({
-      kind: archeryKind(combo),
-      combo,
-      title: archeryTitle(combo),
-      dice: roundDice,
-      sum: diceSum(roundDice),
-    });
-    sixes = countSixes(roundDice);
-    combo += 1;
-  }
-  return rounds;
-}
-
-export function strikeCinematicKinds(attack) {
-  const kinds = [];
-  if (attackIsDoubleZero(attack)) {
-    kinds.push("roll_00");
-  }
-  if (attackIsOverhit(attack)) {
-    kinds.push("overhit");
-  }
-  if (kinds.length === 0) {
-    kinds.push("attack_roll");
-  }
-  return kinds;
-}
-
-export function damageCinematicKinds(attack, damage) {
-  if (!HIT_RESULTS.has(attackResult(attack))) {
-    return [];
-  }
-  return damageDiceRounds(damage).map((round) => round.kind);
-}
-
-function kindMeta(kind) {
-  if (KIND_META[kind] !== undefined) {
-    return KIND_META[kind];
-  }
-  return ARCHERY_COMBO_KIND.test(kind) ? KIND_META.archery : KIND_META.attack_roll;
-}
-
-function isArcheryKind(kind) {
-  return kind === "archery" || ARCHERY_COMBO_KIND.test(kind);
-}
-
-function isDamageKind(kind) {
-  return kind === "damage_roll" || isArcheryKind(kind);
-}
-
-function roundForKind(kind, damage) {
-  const rounds = damageDiceRounds(damage);
-  if (kind === "damage_roll") {
-    return rounds[0] ?? null;
-  }
-  const combo = archeryComboForKind(kind);
-  if (combo === null) {
-    return null;
-  }
-  return rounds.find((round) => round.combo === combo) ?? null;
-}
-
-function attackRollSubtitle(attack) {
-  return HIT_RESULTS.has(attackResult(attack)) ? "Talált!" : "Mellé!";
-}
-
-function damageSubtitle(isArchery, sum) {
-  return isArchery ? `+${sum} sebzés.` : `Összesen ${sum} sebzés.`;
-}
-
 function fighterName(fighters, id) {
   const fighter = fighterById(fighters, id);
   return fighter?.name ?? id;
-}
-
-function attackWeapon(attack, fighters) {
-  const weaponId = eventData(attack).weapon;
-  if (weaponId === null || weaponId === undefined) {
-    return null;
-  }
-  const attacker = fighterById(fighters, attack?.actor);
-  const weapons = Array.isArray(attacker?.weapons) ? attacker.weapons : [];
-  return weapons.find((weapon) => weapon !== null && weapon?.id === weaponId) ?? null;
-}
-
-function attackHeader(attack, fighters) {
-  const attacker = fighterName(fighters, attack?.actor);
-  const target = fighterName(fighters, attack?.target);
-  const data = eventData(attack);
-  const weapon = attackWeapon(attack, fighters);
-  if (data.charge === true) {
-    return `${attacker} rohamozza ${accusative(target)}`;
-  }
-  if (data.kind === "ranged") {
-    if (weapon?.kind === "thrown") {
-      return `${attacker} céloz ${sublative(target)}`;
-    }
-    return `${attacker} lő ${sublative(target)}`;
-  }
-  return `${attacker} támadja ${accusative(target)}`;
 }
 
 function capitalise(text) {
@@ -352,36 +249,8 @@ function capitalise(text) {
     : text;
 }
 
-function attackFooter(attack) {
-  const data = eventData(attack);
-  const ranged = attackIsRanged(attack);
-  const first = ranged ? `CÉ ${data.ce} · VÉ ${data.ve}` : `TÉ ${data.te} · VÉ ${data.ve}`;
-  return [first, ...attackModifierNotes(data).map(capitalise)];
-}
-
-function damageFooter(attack, damage, fighters) {
-  const data = eventData(damage);
-  const weapon = attackWeapon(attack, fighters);
-  const weaponName = capitalise(weapon?.name ?? "");
-  const dice = typeof data.dice === "string" ? data.dice : "";
-  const lines = [];
-  if (weaponName !== "" || dice !== "") {
-    lines.push(weaponName !== "" ? `${weaponName} ${dice}`.trim() : dice);
-  }
-  const multiplier = data.multiplier ?? 1;
-  if (multiplier !== 1) {
-    lines[0] = lines.length > 0 ? `${lines[0]} × ${multiplier}` : `× ${multiplier}`;
-  }
-  if (data.sfe_ignored) {
-    lines.push("A páncél nem számít");
-  } else if ((data.sfe ?? 0) > 0) {
-    lines.push(`Páncél: SFÉ −${data.sfe}`);
-  }
-  return lines;
-}
-
 function baseDescriptor(kind, fields) {
-  const meta = kindMeta(kind);
+  const meta = KIND_META[kind];
   const attackerCell = fields.attackerCell ?? null;
   const defenderCell = fields.defenderCell ?? null;
   return {
@@ -389,10 +258,10 @@ function baseDescriptor(kind, fields) {
     title: meta.title,
     subtitle: meta.subtitle,
     icon: meta.icon,
-    header: attackHeader(fields.attack, fields.fighters),
-    footer: isDamageKind(kind)
-      ? damageFooter(fields.attack, fields.damage, fields.fighters)
-      : attackFooter(fields.attack),
+    header: "",
+    footer: [],
+    formula: "",
+    badges: [],
     roll: null,
     k100Value: null,
     tens: null,
@@ -403,69 +272,376 @@ function baseDescriptor(kind, fields) {
     attackerCell,
     defenderCell,
     focus: focusOf(attackerCell, defenderCell),
-    isRanged: fields.isRanged === true,
+    isRanged: false,
     actorId: fields.actorId ?? null,
     targetId: fields.targetId ?? null,
     durationMs: meta.durationMs,
   };
 }
 
-function archeryComboForKind(kind) {
-  if (kind === "archery") {
-    return 1;
+function armorWearDescriptor({ wear, fighters }) {
+  const actorId = eventValue(wear, "actor");
+  const sfeBefore = eventValue(wear, "sfe_before");
+  const sfeAfter = eventValue(wear, "sfe_after");
+  const stpLoss = eventValue(wear, "stp_loss");
+  const stpAfter = eventValue(wear, "stp_after");
+  const destroyed = eventValue(wear, "destroyed") === true;
+  const descriptor = baseDescriptor("armor_wear", {
+    attackerCell: resolveCell(fighters, actorId, eventFocus(wear)),
+    defenderCell: null,
+    actorId,
+    targetId: null,
+  });
+  if (actorId !== null && actorId !== undefined) {
+    descriptor.header = fighterName(fighters, actorId);
   }
-  const match = ARCHERY_COMBO_KIND.exec(kind);
-  return match === null ? null : Number(match[1]);
-}
-
-function rollDescriptor(kind, fields) {
-  const descriptor = baseDescriptor(kind, fields);
-  const split = splitPercentileRoll(fields.roll);
-  descriptor.subtitle =
-    kind === "attack_roll" ? attackRollSubtitle(fields.attack) : descriptor.subtitle;
-  descriptor.roll = split.total === null ? null : fields.roll;
-  descriptor.k100Value = split.total;
-  descriptor.tens = split.tens;
-  descriptor.ones = split.ones;
-  descriptor.isDoubleZero = split.isDoubleZero;
-  descriptor.diceMode = "percentile";
-  descriptor.dice = null;
+  descriptor.formula =
+    Number.isFinite(sfeBefore) && Number.isFinite(sfeAfter)
+      ? `SFÉ ${sfeBefore} → ${sfeAfter}`
+      : "";
+  descriptor.subtitle = destroyed
+    ? "megsemmisült"
+    : `kopik: STP −${Number.isFinite(stpLoss) ? stpLoss : 0} → ${
+        Number.isFinite(stpAfter) ? stpAfter : 0
+      }`;
   return descriptor;
 }
 
-function damageDescriptor(kind, fields) {
-  const descriptor = baseDescriptor(kind, fields);
-  const archery = isArcheryKind(kind);
-  const round = roundForKind(kind, fields.damage);
-  if (round === null) {
-    if (archery) {
-      descriptor.title = archeryTitle(archeryComboForKind(kind) ?? 1);
+function enduranceCheckDescriptor({ check, fighters }) {
+  const roll = finiteNumber(eventValue(check, "roll"));
+  const limit = eventValue(check, "limit");
+  const success = eventValue(check, "success") === true;
+  const retry = eventValue(check, "retry") === true;
+  const attribute = eventValue(check, "attribute");
+  const reason = eventValue(check, "reason");
+  const actorId = eventValue(check, "actor");
+  const descriptor = baseDescriptor("endurance_check", {
+    attackerCell: resolveCell(fighters, actorId, eventFocus(check)),
+    defenderCell: null,
+    actorId,
+    targetId: null,
+  });
+  if (reason === "force_open") {
+    descriptor.title = "Erőpróba";
+  } else if (attribute !== null && attribute !== undefined && attribute !== "endurance") {
+    descriptor.title = `${capitalise(String(attribute))}-próba`;
+  }
+  descriptor.roll = roll;
+  descriptor.diceMode = roll === null ? "none" : "damage";
+  descriptor.dice =
+    roll === null ? null : [{ sides: 10, value: roll, label: String(roll), tag: "K10" }];
+  descriptor.formula =
+    roll === null || limit === null || limit === undefined
+      ? ""
+      : `k10=${roll} ${success ? "≤" : ">"} ${limit}`;
+  descriptor.subtitle = `${success ? "sikerül" : "nem sikerül"}${
+    retry ? " · újradobás" : ""
+  }`;
+  descriptor.badges = retry ? ["újradobás"] : [];
+  if (actorId !== null && actorId !== undefined) {
+    descriptor.header = fighterName(fighters, actorId);
+  }
+  return descriptor;
+}
+
+function signedModifier(value) {
+  return value > 0 ? `+${value}` : `−${Math.abs(value)}`;
+}
+
+function skillBreakdownText(breakdown) {
+  if (!Array.isArray(breakdown)) {
+    return "";
+  }
+  const parts = [];
+  for (const item of breakdown) {
+    if (item === null || typeof item !== "object") {
+      continue;
     }
+    if (!Number.isFinite(item.value) || item.value === 0) {
+      continue;
+    }
+    const label = item.label === null || item.label === undefined ? "" : String(item.label);
+    parts.push(`${label} ${signedModifier(item.value)}`.trim());
+  }
+  return parts.length > 0 ? ` (${parts.join(", ")})` : "";
+}
+
+function skillCheckFormula(check) {
+  const skillName = eventValue(check, "skill_name") ?? "";
+  const skillPercent = eventValue(check, "skill_percent");
+  if (eventValue(check, "automatic") === true) {
+    return `${skillName} ${skillPercent}% = 100% (automatikus)`;
+  }
+  const modText = skillBreakdownText(eventValue(check, "breakdown"));
+  return `${skillName} ${skillPercent}%${modText} = ${eventValue(check, "chance")}%`;
+}
+
+function skillCheckDescriptor({ check, fighters }) {
+  const actorId = eventValue(check, "actor");
+  const targetId = eventValue(check, "target");
+  const descriptor = baseDescriptor("skill_check", {
+    attackerCell: resolveCell(fighters, actorId, eventFocus(check)),
+    defenderCell: resolveCell(fighters, targetId, null),
+    actorId,
+    targetId,
+  });
+  if (actorId !== null && actorId !== undefined) {
+    descriptor.header = fighterName(fighters, actorId);
+  }
+  const automatic = eventValue(check, "automatic") === true;
+  const roll = eventValue(check, "roll");
+  if (!automatic && Number.isInteger(roll)) {
+    const split = splitPercentileRoll(roll);
+    descriptor.roll = roll;
+    descriptor.k100Value = split.total;
+    descriptor.tens = split.tens;
+    descriptor.ones = split.ones;
+    descriptor.isDoubleZero = split.isDoubleZero;
+    descriptor.diceMode = "percentile";
+    descriptor.dice = null;
+  } else {
+    descriptor.diceMode = "none";
+  }
+  const success = eventValue(check, "success") === true;
+  const retry = eventValue(check, "retry_allowed") === true;
+  descriptor.formula = skillCheckFormula(check);
+  descriptor.subtitle = success ? "siker" : retry ? "bukás; újrapróba lehetséges" : "bukás";
+  const badges = [];
+  const reasonLabel = SKILL_REASON_LABELS[eventValue(check, "reason")];
+  if (reasonLabel !== undefined) {
+    badges.push(reasonLabel);
+  }
+  if (retry) {
+    badges.push("újrapróba");
+  }
+  if (automatic) {
+    badges.push("automatikus");
+  }
+  descriptor.badges = badges;
+  return descriptor;
+}
+
+function partNameOf(part) {
+  if (part === null || part === undefined) {
+    return "";
+  }
+  return PART_NAMES[part] ?? String(part);
+}
+
+function stateChangeSubtitle(state, part) {
+  const partName = partNameOf(part);
+  if (state === "severed") {
+    return partName === "" ? "levágva" : `${partName}: levágva`;
+  }
+  if (state === "paralysed") {
+    return partName === "" ? "megbénult" : `${partName}: megbénult`;
+  }
+  if (state === "unconscious") {
+    return "eszméletlenül összeesik";
+  }
+  if (state === "conscious") {
+    return "magához tér";
+  }
+  if (state === "dead") {
+    return "meghal";
+  }
+  return typeof state === "string" ? state : "";
+}
+
+function stateChangeEntry(change, fighters) {
+  const actorId = eventValue(change, "actor") ?? eventValue(change, "target");
+  const state = eventValue(change, "state");
+  const part = eventValue(change, "part");
+  return {
+    header:
+      actorId !== null && actorId !== undefined ? fighterName(fighters, actorId) : "",
+    subtitle: stateChangeSubtitle(state, part),
+    actorId,
+    cell: resolveCell(fighters, actorId, eventFocus(change)),
+  };
+}
+
+function stateChangeDescriptor({ changes, fighters }) {
+  const entries = (Array.isArray(changes) ? changes : [])
+    .filter((change) => change !== null && change !== undefined && typeof change === "object")
+    .map((change) => stateChangeEntry(change, fighters));
+  const first = entries[0] ?? null;
+  const descriptor = baseDescriptor("state_change", {
+    attackerCell: first?.cell ?? null,
+    defenderCell: null,
+    actorId: first?.actorId ?? null,
+    targetId: null,
+  });
+  descriptor.entries = entries;
+  if (first !== null) {
+    descriptor.header = first.header;
+    descriptor.subtitle = first.subtitle;
+  }
+  descriptor.durationMs = entries.length * 1000;
+  return descriptor;
+}
+
+export function powerCinematic(event, fighters = null) {
+  const data = eventData(event);
+  const hidden = data.hidden === true;
+  const actorId = eventValue(event, "actor");
+  const targetValue = eventValue(event, "target");
+  const targetId = typeof targetValue === "string" ? targetValue : null;
+  const actorCell = resolveCell(fighters, actorId, positionFocus(event));
+  const targetCell =
+    targetId === null || targetId === actorId
+      ? null
+      : resolveCell(fighters, targetId, null);
+  const descriptor = baseDescriptor("power", {
+    attackerCell: actorCell,
+    defenderCell: targetCell,
+    actorId,
+    targetId,
+  });
+  const rawCells = Array.isArray(data.cells)
+    ? data.cells
+    : Array.isArray(event?.cells)
+      ? event.cells
+      : [];
+  const areaCells = cellList(rawCells);
+  const singularCell = toCell(data.cell ?? event?.cell ?? null);
+  if (areaCells.length > 0 || singularCell !== null) {
+    if (singularCell !== null) {
+      areaCells.push(singularCell);
+    }
+    const focusCells = [];
+    const addCell = (cell) => {
+      if (cell !== null && !focusCells.some((existing) => sameCell(existing, cell))) {
+        focusCells.push(cell);
+      }
+    };
+    addCell(actorCell);
+    addCell(targetCell);
+    for (const cell of extremeCells(areaCells)) {
+      addCell(cell);
+    }
+    descriptor.focusCells = focusCells;
+  }
+  if (actorId !== null && actorId !== undefined) {
+    descriptor.header = fighterName(fighters, actorId);
+  }
+  if (hidden) {
     return descriptor;
   }
-  const shown = round.dice.slice(0, MAX_ANIMATED_DICE);
-  descriptor.title = round.title;
-  descriptor.subtitle = damageSubtitle(archery, round.sum);
-  descriptor.diceMode = shown.length > 0 ? "damage" : "none";
-  descriptor.dice = shown.length > 0 ? shown : null;
+  const poolName = eventValue(event, "pool");
+  const pool = poolLabelOf(poolName);
+  descriptor.title = powerTitleOf(poolName);
+  if (event?.type === "meditate" || event?.type === "pray") {
+    descriptor.title = event.type === "pray" ? "Ima" : "Meditáció";
+    const formula = [];
+    if (Number.isInteger(data.points_before) && Number.isInteger(data.points_after)) {
+      formula.push(
+        pool === ""
+          ? `${data.points_before} → ${data.points_after}`
+          : `${pool} ${data.points_before} → ${data.points_after}`,
+      );
+    }
+    descriptor.formula = formula.join(" · ");
+    return descriptor;
+  }
+  const name =
+    typeof data.name === "string" && data.name.length > 0
+      ? data.name
+      : typeof data.power === "string"
+        ? data.power
+        : "";
+  descriptor.subtitle = name;
+  const formula = [];
+  if (Number.isInteger(data.cost) && data.cost > 0) {
+    formula.push(pool === "" ? `−${data.cost}` : `${pool} −${data.cost}`);
+  }
+  if (Number.isInteger(data.points_before) && Number.isInteger(data.points_after)) {
+    formula.push(
+      pool === ""
+        ? `${data.points_before} → ${data.points_after}`
+        : `${pool} ${data.points_before} → ${data.points_after}`,
+    );
+  }
+  descriptor.formula = formula.join(" · ");
+  if (Number.isInteger(data.rounds_left) && data.rounds_left > 0) {
+    descriptor.footer.push(`${data.rounds_left} kör`);
+  }
+  if (Number.isInteger(data.attribute_points) && data.attribute_points > 0) {
+    descriptor.footer.push(
+      typeof data.attribute === "string" && data.attribute.length > 0
+        ? `${data.attribute} +${data.attribute_points}`
+        : `+${data.attribute_points}`,
+    );
+  }
+  if (Number.isInteger(data.te_bonus) && data.te_bonus > 0) {
+    descriptor.footer.push(`+${data.te_bonus} TÉ`);
+  }
   return descriptor;
 }
 
-export function cinematicFor(kind, { attack, damage = null, fighters = null }) {
-  const fields = {
-    attack,
-    damage,
-    roll: attackRoll(attack),
-    attackerCell: resolveCell(fighters, attack.actor, eventFocus(attack)),
-    defenderCell: resolveCell(fighters, attack.target ?? damage?.target, null),
-    isRanged: attackIsRanged(attack),
-    actorId: attack.actor ?? null,
-    targetId: attack.target ?? damage?.target ?? null,
-    fighters: fighters ?? null,
-  };
-  if (isDamageKind(kind)) {
-    return damageDescriptor(kind, fields);
+export function powerResistCinematic(event, fighters = null) {
+  const data = eventData(event);
+  const actorId = eventValue(event, "actor");
+  const targetValue = eventValue(event, "target");
+  const targetId = typeof targetValue === "string" ? targetValue : null;
+  const descriptor = baseDescriptor("power_resist", {
+    attackerCell: resolveCell(fighters, actorId, eventFocus(event)),
+    defenderCell: targetId === null ? null : resolveCell(fighters, targetId, null),
+    actorId,
+    targetId,
+  });
+  if (actorId !== null && actorId !== undefined) {
+    descriptor.header = fighterName(fighters, actorId);
   }
-  return rollDescriptor(kind, fields);
+  const roll = finiteNumber(eventValue(event, "roll"), data.roll);
+  const total = finiteNumber(eventValue(event, "total"), data.total);
+  const resistance = finiteNumber(eventValue(event, "resistance"), data.resistance);
+  const success = eventValue(event, "success") === true;
+  descriptor.roll = roll;
+  if (roll !== null) {
+    descriptor.diceMode = "damage";
+    descriptor.dice = [{ sides: 10, value: roll, label: String(roll), tag: "K10" }];
+  }
+  descriptor.subtitle = success ? "sikerül" : "nem sikerül";
+  const formula = [];
+  if (roll !== null) {
+    formula.push(`k10=${roll}`);
+  }
+  if (total !== null) {
+    formula.push(`→ ${total}`);
+  }
+  if (resistance !== null) {
+    formula.push(`${success ? ">" : "≤"} ${resistance}`);
+  }
+  descriptor.formula = formula.join(" ");
+  const kind = eventValue(event, "kind");
+  if (typeof kind === "string" && Object.hasOwn(RESIST_KIND_LABELS, kind)) {
+    descriptor.badges = [RESIST_KIND_LABELS[kind]];
+  }
+  return descriptor;
 }
 
+export function cinematicFor(
+  kind,
+  { fighters = null, wear = null, check = null, changes = null, power = null, resist = null } = {},
+) {
+  if (kind === "armor_wear") {
+    return armorWearDescriptor({ wear, fighters });
+  }
+  if (kind === "endurance_check") {
+    return enduranceCheckDescriptor({ check, fighters });
+  }
+  if (kind === "skill_check") {
+    return skillCheckDescriptor({ check, fighters });
+  }
+  if (kind === "state_change") {
+    return stateChangeDescriptor({ changes, fighters });
+  }
+  if (kind === "power") {
+    return powerCinematic(power, fighters);
+  }
+  if (kind === "power_resist") {
+    return powerResistCinematic(resist, fighters);
+  }
+  return null;
+}

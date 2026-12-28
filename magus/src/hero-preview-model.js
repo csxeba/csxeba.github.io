@@ -6,6 +6,15 @@ export function primaryWeaponOf(hero) {
   return hero?.weapons?.[0] ?? null;
 }
 
+export function offWeaponOf(hero) {
+  for (const candidate of [hero?.off_weapon, hero?.offWeapon]) {
+    if (typeof candidate === "string" && candidate.length > 0) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
 export function previewSequenceFor(grip) {
   const sequence = [
     phase("idle", "Idle_A", 2.0, true, false, null),

@@ -4,61 +4,46 @@ import { projectilePoint } from "./scene3d-model.js";
 
 const HAND_HEIGHT = 1.1;
 const CHEST_HEIGHT = 1.15;
-const LIGHTNING_CORE_COLOR = 0xcfeaff;
-const LIGHTNING_EMISSIVE = 0x3f8dff;
-const LIGHTNING_GLOW_COLOR = 0x3388ff;
-const LIGHTNING_CORE_GEOMETRY = new THREE.CylinderGeometry(0.045, 0.045, 1, 6);
-const LIGHTNING_GLOW_GEOMETRY = new THREE.CylinderGeometry(0.14, 0.14, 1, 6);
-const LIGHTNING_CORE_MATERIAL = new THREE.MeshStandardMaterial({
-  color: LIGHTNING_CORE_COLOR,
-  emissive: LIGHTNING_EMISSIVE,
-  emissiveIntensity: 3,
-  roughness: 0.25,
-  metalness: 0,
-});
-const LIGHTNING_GLOW_MATERIAL = new THREE.MeshBasicMaterial({
-  color: LIGHTNING_GLOW_COLOR,
-  transparent: true,
-  opacity: 0.35,
-  blending: THREE.AdditiveBlending,
-  depthWrite: false,
-});
 
-function lightningBolt() {
-  const group = new THREE.Group();
-  const core = new THREE.Mesh(LIGHTNING_CORE_GEOMETRY, LIGHTNING_CORE_MATERIAL);
-  core.rotation.x = Math.PI / 2;
-  const glow = new THREE.Mesh(LIGHTNING_GLOW_GEOMETRY, LIGHTNING_GLOW_MATERIAL);
-  glow.rotation.x = Math.PI / 2;
-  group.add(core, glow);
-  group.visible = false;
-  return group;
-}
-
-export function createProjectiles(board, assets) {
-  const views = { bow: null, thrown: null, lightning: null };
-  const arrow = cloneModel(assets.models.get("arrow"));
-  if (arrow !== null) {
-    const group = new THREE.Group();
-    group.add(arrow);
-    group.visible = false;
-    board.add(group);
-    views.bow = group;
-  }
-  const dagger = cloneModel(assets.models.get("dagger"));
-  if (dagger !== null) {
-    dagger.rotation.x = Math.PI / 2;
-    const group = new THREE.Group();
-    group.add(dagger);
-    group.visible = false;
-    board.add(group);
-    views.thrown = group;
-  }
-  const lightning = lightningBolt();
-  board.add(lightning);
-  views.lightning = lightning;
-
+export function createProjectiles(board, onLightning) {
+  const rigViews = new Map();
+  const groups = new Set();
+  let struck = null;
   const scratchWorld = new THREE.Vector3();
+
+  function addGroup(model, rotationX) {
+    const object = cloneModel(model);
+    if (object === null) {
+      return null;
+    }
+    if (rotationX !== 0) {
+      object.rotation.x = rotationX;
+    }
+    const group = new THREE.Group();
+    group.add(object);
+    group.visible = false;
+    board.add(group);
+    groups.add(group);
+    return group;
+  }
+
+  function viewsFor(rig) {
+    let entry = rigViews.get(rig.id);
+    if (entry === undefined) {
+      const scale = rig.scale * 1.5;
+      const arrow = addGroup(rig.models?.get("arrow"), 0);
+      if (arrow !== null) {
+        arrow.scale.setScalar(scale);
+      }
+      const dagger = addGroup(rig.models?.get("dagger"), Math.PI / 2);
+      if (dagger !== null) {
+        dagger.scale.setScalar(scale);
+      }
+      entry = { bow: arrow, thrown: dagger };
+      rigViews.set(rig.id, entry);
+    }
+    return entry;
+  }
 
   function boneWorld(bone) {
     if (bone === null) {
@@ -74,10 +59,8 @@ export function createProjectiles(board, assets) {
   }
 
   function hide() {
-    for (const group of Object.values(views)) {
-      if (group !== null) {
-        group.visible = false;
-      }
+    for (const group of groups) {
+      group.visible = false;
     }
   }
 
@@ -94,18 +77,36 @@ export function createProjectiles(board, assets) {
       return;
     }
     const kind = kindOf(shooterState);
-    const group = Object.hasOwn(views, kind) ? views[kind] : null;
-    if (group === null) {
+    const release = shooterView.rig?.clipInfo?.get(shooterView.pose?.clip)?.release ?? 0;
+    if (kind === "lightning") {
+      hide();
+      if (tween >= release && event !== struck) {
+        struck = event;
+        onLightning(event);
+      }
+      return;
+    }
+    let group = null;
+    if (shooterView.rig !== null && shooterView.rig !== undefined) {
+      const entry = viewsFor(shooterView.rig);
+      group = Object.hasOwn(entry, kind) ? entry[kind] : null;
+    }
+    if (group === null || group === undefined) {
       hide();
       return;
     }
+    if (tween < release) {
+      hide();
+      return;
+    }
+    const fly = release >= 1 ? 1 : (tween - release) / (1 - release);
     const hand = kind === "bow" ? "l" : "r";
     const start =
       boneWorld(shooterView.bones[hand]) ?? fallbackPoint(shooterView, HAND_HEIGHT);
     const end = boneWorld(targetView.chest) ?? fallbackPoint(targetView, CHEST_HEIGHT);
     hide();
     group.visible = true;
-    const point = projectilePoint(start, end, tween);
+    const point = projectilePoint(start, end, fly);
     group.position.set(point.x, point.y, point.z);
     group.rotation.y = Math.atan2(end.x - start.x, end.z - start.z);
   }

@@ -20,6 +20,7 @@ export const SOUND_CUES = Object.freeze([
   "defeat",
   "draw_end",
   "ui_click",
+  "power",
 ]);
 
 export function soundForEvent(event) {
@@ -69,6 +70,41 @@ export function soundForEvent(event) {
       return "interact";
     case "surprise":
       return "alert";
+    case "armor_wear":
+      return "armor_block";
+    case "attribute_check":
+      return "dice";
+    case "skill_check":
+      return "dice";
+      return null;
+    case "lockpick":
+      return "lever";
+    case "force_open":
+      return "heavy_hit";
+    case "pickpocket":
+      return "coins";
+    case "guard_alert":
+      return "alert";
+    case "rage":
+      return "alert";
+    case "power_use":
+      if (data.phase === "upkeep") {
+        return null;
+      }
+      return "power";
+    case "cast_start":
+    case "cast_broken":
+    case "meditate":
+    case "pray":
+      return "power";
+    case "power_resist":
+      return "dice";
+    case "magic_damage":
+    case "hazard_damage":
+      if ((data.ep_loss ?? 0) > 0) {
+        return "heavy_hit";
+      }
+      return "hit";
     case "state_change":
       if (data.state === "dead" || data.state === "unconscious") {
         return "down";

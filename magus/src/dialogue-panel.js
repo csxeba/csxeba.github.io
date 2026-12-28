@@ -19,8 +19,14 @@ function clamp(value, min, max) {
 
 export function dialogueView(dialogue, context = {}) {
   const isHeroSpeaker = context.isHeroSpeaker === true;
+  const speakerName =
+    typeof dialogue?.speaker_name === "string" && dialogue.speaker_name !== ""
+      ? dialogue.speaker_name
+      : typeof dialogue?.speaker === "string"
+        ? dialogue.speaker
+        : "";
   return {
-    speakerName: typeof dialogue?.speaker === "string" ? dialogue.speaker : "",
+    speakerName,
     heroName: typeof context.heroName === "string" ? context.heroName : "",
     text: typeof dialogue?.text === "string" ? dialogue.text : "",
     isHeroSpeaker,
@@ -52,11 +58,38 @@ export function createDialoguePanel(dialogue, context, onChoose) {
   if (view.showTextInBar) {
     bar.append(element("p", "dialogue-hero-line", view.text));
   }
+  const now =
+    typeof context?.now === "function"
+      ? context.now
+      : () =>
+          typeof performance !== "undefined" && typeof performance.now === "function"
+            ? performance.now()
+            : Date.now();
+  const guardMs = Number.isFinite(context?.guardMs) ? context.guardMs : 400;
+  const createdAt = now();
   const choices = element("div", "dialogue-choices");
+  let armingTimer = null;
+  if (guardMs > 0) {
+    choices.classList.add("is-arming");
+    if (typeof setTimeout === "function") {
+      armingTimer = setTimeout(() => {
+        armingTimer = null;
+        choices.classList.remove("is-arming");
+      }, guardMs);
+    }
+  }
   for (const choice of view.choices) {
     const button = element("button", "dialogue-choice", choice.label);
     button.type = "button";
-    button.addEventListener("click", () => onChoose(choice.id));
+    button.addEventListener("click", (event) => {
+      if ((event?.detail ?? 0) > 1) {
+        return;
+      }
+      if (guardMs > 0 && now() - createdAt < guardMs) {
+        return;
+      }
+      onChoose(choice.id);
+    });
     choices.append(button);
   }
   bar.append(choices);
@@ -117,5 +150,12 @@ export function createDialoguePanel(dialogue, context, onChoose) {
     }
   }
 
-  return { element: layer, bubble, bar, setAnchor };
+  function dispose() {
+    if (armingTimer !== null) {
+      clearTimeout(armingTimer);
+      armingTimer = null;
+    }
+  }
+
+  return { element: layer, bubble, bar, setAnchor, dispose };
 }

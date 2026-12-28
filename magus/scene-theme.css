@@ -1,0 +1,814 @@
+.scene-shell,
+.mission-card,
+.powers-panel,
+.save-panel,
+.end-card,
+.rotate-card,
+body.inspector-page {
+  font-family: var(--font-body);
+}
+
+.round-label,
+.mission-guide-title,
+.mission-card-title,
+.mission-debrief-headline,
+.powers-group-title,
+.powers-row-name,
+.powers-tooltip-title,
+.save-panel-title,
+.end-banner,
+.rotate-heading,
+.portrait-name {
+  font-family: var(--font-display);
+}
+
+.scene-topbar {
+  background: var(--codex-topbar);
+  border-bottom: 1px solid var(--brass);
+}
+
+.round-label {
+  color: var(--accent-deep);
+}
+
+.scene-status,
+.cinematic-mode-field {
+  color: var(--ink-soft);
+}
+
+.scene-status.is-error {
+  color: var(--accent-deep);
+}
+
+.cinematic-mode-field select {
+  font-family: var(--font-body);
+  background: var(--codex-card-solid);
+  border-color: var(--brass);
+}
+
+.mission-inventory-toggle,
+.mission-save-button,
+.mission-abort,
+.view-return,
+.sound-toggle,
+.menu-toggle,
+.camera-button {
+  color: var(--accent-deep);
+  background: var(--codex-topbar);
+  border-color: var(--brass);
+  box-shadow: var(--codex-card-shadow);
+}
+
+.mission-inventory-toggle:hover:not(:disabled),
+.mission-save-button:hover:not(:disabled),
+.mission-abort:hover:not(:disabled),
+.view-return:hover:not(:disabled),
+.sound-toggle:hover:not(:disabled),
+.menu-toggle:hover:not(:disabled),
+.camera-button:hover:not(:disabled) {
+  background: var(--codex-card-hover);
+}
+
+.zoom-gauge {
+  background: var(--codex-topbar);
+  border-color: var(--brass);
+  box-shadow: var(--codex-card-shadow);
+}
+
+.zoom-gauge-track {
+  background: rgba(156, 125, 72, 0.3);
+}
+
+.zoom-gauge-fill {
+  background: linear-gradient(180deg, var(--brass-glow), var(--accent));
+}
+
+.zoom-gauge-value {
+  font-family: var(--font-display);
+  color: var(--accent-deep);
+}
+
+.portrait {
+  background: var(--codex-bg);
+  border-color: var(--brass);
+  box-shadow: var(--codex-card-shadow), var(--shadow);
+}
+
+.portrait-name {
+  color: var(--ink);
+}
+
+.portrait.is-dead {
+  filter: grayscale(1);
+}
+
+.portrait.is-dead .portrait-name {
+  color: var(--accent-deep);
+}
+
+.portrait-sheet-button {
+  color: var(--accent-deep);
+  background: var(--codex-card-solid);
+  border-color: var(--brass);
+}
+
+.portrait-sheet-button:hover:not(:disabled) {
+  background: var(--codex-card-hover);
+}
+
+.portrait-badge,
+.portrait-level-badge {
+  background: var(--codex-active-wash);
+  border-color: var(--brass);
+}
+
+.portrait-bar-track {
+  background: #ead9b4;
+  border-color: var(--brass);
+}
+
+.portrait-bar-ep .portrait-bar-fill {
+  background: linear-gradient(90deg, #8e1f19, var(--ep-color));
+}
+
+.portrait-bar-fp .portrait-bar-fill {
+  background: linear-gradient(90deg, #a97410, var(--fp-color));
+}
+
+.portrait-bar-pool-psi .portrait-bar-fill {
+  background: linear-gradient(90deg, #174d2b, var(--psi-color));
+}
+
+.portrait-bar-pool-mana .portrait-bar-fill {
+  background: linear-gradient(90deg, #0c596a, var(--mana-color));
+}
+
+.mission-guide {
+  background: var(--codex-bg);
+  border-color: var(--brass);
+  box-shadow: var(--codex-shadow);
+}
+
+.mission-guide-step {
+  font-family: var(--font-display);
+  color: var(--ink);
+  background: var(--codex-active-wash);
+  border-color: var(--brass);
+}
+
+.mission-guide-title {
+  color: var(--accent-deep);
+}
+
+.mission-guide-ack,
+.mission-accept,
+.mission-hint-accept {
+  font-family: var(--font-display);
+  border-color: var(--brass-glow);
+}
+
+.mission-card,
+.mission-card.mission-overlay,
+.powers-panel,
+.save-panel,
+.end-card,
+.rotate-card {
+  color: var(--ink);
+  background: var(--codex-bg);
+  border: var(--codex-border);
+  box-shadow: var(--codex-shadow);
+}
+
+.mission-card-title,
+.mission-debrief-headline,
+.end-banner,
+.rotate-heading {
+  color: var(--accent-deep);
+}
+
+.mission-hint-text {
+  font-family: var(--font-body);
+}
+
+.mission-briefing-cover {
+  border: var(--codex-border);
+  box-shadow: 0 0 0 2px var(--brass-light), 0 6px 18px rgba(24, 18, 12, 0.35);
+}
+
+.mission-back,
+.mission-potion-button,
+.confirm-dialog-stay,
+.exit-confirm-stay {
+  color: var(--accent-deep);
+  background: var(--codex-topbar);
+  border-color: var(--brass);
+}
+
+.mission-back:hover:not(:disabled),
+.mission-potion-button:hover:not(:disabled),
+.confirm-dialog-stay:hover:not(:disabled),
+.exit-confirm-stay:hover:not(:disabled) {
+  background: var(--codex-card-hover);
+}
+
+.mission-potion-option {
+  background: var(--codex-card);
+  border-color: var(--brass-light);
+}
+
+.mission-letter-text {
+  font-family: var(--font-body);
+  background: var(--codex-card-solid);
+  border-color: var(--brass);
+}
+
+.end-actions button {
+  font-family: var(--font-display);
+  border-color: var(--brass);
+}
+
+.rotate-subtext {
+  color: var(--ink-soft);
+}
+
+.powers-school,
+.powers-fav-button {
+  background: var(--codex-active-wash);
+  border-color: var(--brass);
+}
+
+.powers-close,
+.powers-pool,
+.powers-row,
+.powers-intensity-minus,
+.powers-intensity-plus {
+  background: var(--codex-card-solid);
+  border-color: var(--brass-light);
+}
+
+.powers-row {
+  box-shadow: var(--codex-card-shadow);
+}
+
+.powers-row-icon-trigger {
+  background: var(--codex-active-wash);
+  border-color: var(--brass);
+}
+
+.powers-row-icon-trigger:hover,
+.powers-row-icon-trigger:focus-visible {
+  box-shadow: 0 0 0 2px var(--brass-glow);
+}
+
+.powers-row-cost {
+  color: var(--accent-deep);
+  background: var(--codex-active-wash);
+  border-color: var(--brass-light);
+}
+
+.powers-row-tooltip {
+  color: var(--ink);
+  background: var(--codex-bg);
+  border: var(--codex-border);
+  box-shadow: var(--codex-shadow);
+}
+
+.powers-row-name,
+.powers-tooltip-title,
+.powers-group-title {
+  color: var(--accent-deep);
+}
+
+.powers-pool-fill {
+  background: linear-gradient(90deg, var(--psi-color), var(--mana-color));
+}
+
+.powers-active-chip {
+  color: var(--ink);
+  background: var(--codex-active-wash);
+  border-color: var(--brass-glow);
+}
+
+.powers-use-button,
+.powers-meditate-button,
+.powers-pray-button {
+  font-family: var(--font-display);
+  background: linear-gradient(180deg, #16809a, #0c596a);
+  border-color: var(--brass);
+}
+
+.powers-favorite-button {
+  background: var(--codex-active-wash);
+  border-color: var(--brass);
+}
+
+.save-panel-close,
+.save-panel-upload-label,
+.save-panel-actions button {
+  color: var(--accent-deep);
+  background: var(--codex-topbar);
+  border-color: var(--brass);
+}
+
+.save-panel-close:hover:not(:disabled),
+.save-panel-upload-label:hover,
+.save-panel-actions button:hover:not(:disabled) {
+  background: var(--codex-card-hover);
+}
+
+.save-panel-title {
+  color: var(--accent-deep);
+}
+
+.save-panel-row {
+  background: var(--codex-card-solid);
+  border-color: var(--brass-light);
+  box-shadow: var(--codex-card-shadow);
+}
+
+.replay-controls {
+  background: var(--codex-topbar);
+  border-color: var(--brass);
+  box-shadow: var(--codex-card-shadow), var(--shadow);
+}
+
+.replay-controls select {
+  background: var(--codex-card-solid);
+  border-color: var(--brass);
+}
+
+.scene-bottom {
+  background: linear-gradient(180deg, rgba(20, 15, 11, 0), rgba(20, 15, 11, 0.9) 58%);
+}
+
+.initiative-track,
+.ability-bar,
+.weapon-picker {
+  background: var(--leather-bg);
+  border-color: var(--brass);
+}
+
+.initiative-card {
+  background: var(--leather-card);
+}
+
+.initiative-name {
+  font-family: var(--font-display);
+  color: var(--leather-ink);
+}
+
+.initiative-fallback {
+  font-family: var(--font-display);
+}
+
+.ability-button {
+  font-family: var(--font-body);
+  color: var(--leather-ink);
+  background: var(--leather-card);
+  border-color: var(--brass);
+}
+
+.ability-button:hover:not(:disabled):not(.is-active) {
+  color: var(--leather-gold);
+  background: #4a3724;
+  border-color: var(--brass-glow);
+}
+
+.ability-button.is-active {
+  color: #fff8ea;
+  background: linear-gradient(180deg, #a8442f, var(--accent) 60%, var(--accent-deep));
+  border-color: var(--brass-glow);
+  box-shadow: 0 0 10px rgba(226, 182, 89, 0.55);
+}
+
+.ability-button:disabled,
+.ability-button[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ability-sep {
+  background: rgba(203, 182, 137, 0.35);
+}
+
+.ability-flyout button {
+  font-family: var(--font-body);
+  color: var(--leather-ink);
+  background: var(--leather-card);
+  border-color: var(--brass);
+}
+
+.ability-flyout button.is-active {
+  color: #fff8ea;
+  background: linear-gradient(180deg, #a8442f, var(--accent-deep));
+  border-color: var(--brass-glow);
+}
+
+.ability-flyout .weapon-option-stats {
+  color: var(--leather-ink-soft);
+}
+
+.powers-favorites .powers-favorite-button,
+.cast-cancel-button,
+.cast-attribute-button {
+  color: var(--leather-ink);
+  background: var(--leather-card);
+  border-color: var(--brass);
+}
+
+.powers-favorites .powers-favorite-button:hover:not(:disabled),
+.cast-cancel-button:hover:not(:disabled),
+.cast-attribute-button:hover:not(:disabled) {
+  color: var(--leather-gold);
+  border-color: var(--brass-glow);
+}
+
+.powers-favorites .powers-favorite-button:disabled,
+.cast-attribute-button:disabled {
+  color: var(--leather-ink-soft);
+  background: var(--leather-card);
+  border-color: var(--brass);
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cast-prompt {
+  color: var(--leather-ink);
+  background: var(--leather-bg);
+  border-color: var(--brass-glow);
+}
+
+.hud-details-toggle {
+  color: var(--leather-gold);
+  background: var(--leather-card);
+  border-color: var(--brass);
+}
+
+.weapon-hud {
+  color: var(--leather-ink);
+}
+
+.weapon-card {
+  color: var(--leather-ink);
+  background: var(--leather-bg);
+  border-color: var(--brass);
+}
+
+.weapon-card[aria-expanded="true"] {
+  border-color: var(--brass-glow);
+  box-shadow: 0 0 0 1px var(--brass-glow), var(--shadow);
+}
+
+.weapon-name {
+  font-family: var(--font-display);
+}
+
+.weapon-hand-label,
+.weapon-state {
+  color: var(--leather-gold);
+}
+
+.weapon-stats,
+.weapon-effective {
+  color: var(--leather-ink-soft);
+}
+
+.weapon-picker-option {
+  font-family: var(--font-body);
+  color: var(--leather-ink);
+}
+
+.weapon-picker-option:disabled {
+  color: var(--leather-ink-soft);
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.stance-defence-button,
+.stance-button,
+.rage-button {
+  font-family: var(--font-body);
+  color: var(--leather-ink);
+  background: var(--leather-card);
+  border-color: var(--brass);
+}
+
+.stance-defence-button[aria-pressed="true"],
+.stance-button.is-active,
+.rage-button.is-active {
+  color: #2b2116;
+  background: linear-gradient(180deg, var(--leather-gold), var(--brass-glow));
+  border-color: #7a530a;
+}
+
+.stance-button:disabled,
+.stance-defence-button:disabled,
+.rage-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.action-banner {
+  font-family: var(--font-display);
+  color: #ffe9c2;
+  background: linear-gradient(180deg, rgba(122, 40, 26, 0.96), rgba(62, 18, 12, 0.97));
+  border-color: var(--brass-glow);
+}
+
+#target-action-menu.target-action-menu {
+  background: var(--leather-bg);
+  border-color: var(--brass);
+}
+
+.target-action-item {
+  font-family: var(--font-body);
+  color: var(--leather-ink);
+  background: var(--leather-card);
+  border-color: var(--brass);
+}
+
+.target-action-item:hover:not(:disabled),
+.target-action-item:focus-visible:not(:disabled) {
+  color: var(--leather-gold);
+  background: #4a3724;
+  border-color: var(--brass-glow);
+}
+
+.target-action-item:focus-visible:not(:disabled) {
+  outline: 2px solid var(--leather-gold);
+  outline-offset: 1px;
+}
+
+.target-action-item:disabled {
+  color: var(--leather-ink-soft);
+  background: transparent;
+  border-color: rgba(203, 182, 137, 0.45);
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dialogue-bubble,
+.dialogue-choice-bar {
+  font-family: var(--font-body);
+  color: var(--leather-ink);
+  background: var(--leather-bg);
+  border-color: var(--brass-glow);
+}
+
+.dialogue-bubble::after {
+  background: rgb(22, 16, 12);
+  border-right-color: var(--brass-glow);
+  border-bottom-color: var(--brass-glow);
+}
+
+.dialogue-bubble-speaker,
+.dialogue-hero {
+  font-family: var(--font-display);
+  color: var(--leather-gold);
+}
+
+.dialogue-bubble-text,
+.dialogue-hero-line {
+  font-family: var(--font-body);
+}
+
+.dialogue-choice {
+  font-family: var(--font-body);
+  color: var(--leather-ink);
+  background: linear-gradient(180deg, rgba(156, 125, 72, 0.28), rgba(156, 125, 72, 0.14));
+  border-color: var(--brass);
+}
+
+.dialogue-choice:hover,
+.dialogue-choice:focus-visible {
+  color: #fff6e0;
+  background: rgba(226, 182, 89, 0.34);
+  border-color: var(--brass-glow);
+}
+
+.scene-shell .dialogue-choice:focus-visible,
+.scene-shell .ability-button:focus-visible,
+.scene-shell .ability-flyout button:focus-visible,
+.scene-shell .stance-button:focus-visible,
+.scene-shell .stance-defence-button:focus-visible,
+.scene-shell .rage-button:focus-visible,
+.scene-shell .weapon-card:focus-visible,
+.scene-shell .weapon-picker-option:focus-visible,
+.scene-shell .hud-details-toggle:focus-visible,
+.scene-shell .log-toggle:focus-visible {
+  outline: 2px solid var(--leather-gold);
+  outline-offset: 2px;
+}
+
+.roll-card {
+  font-family: var(--font-body);
+  color: var(--leather-ink);
+  background: var(--leather-bg);
+}
+
+.roll-title {
+  font-family: var(--font-display);
+}
+
+.roll-formula,
+.roll-ke-list {
+  font-family: var(--font-mono);
+  color: var(--leather-ink-soft);
+}
+
+.roll-die {
+  border-color: var(--brass);
+}
+
+.dice-cinematic-card {
+  font-family: var(--font-display);
+  color: var(--leather-ink);
+  background: var(--leather-bg);
+  border-color: var(--brass-glow);
+}
+
+.dice-title,
+.dice-verdict,
+.dice-feint-bonus,
+.dice-initiative-fallback,
+.dice-score-total,
+.dice-score-defense,
+.dice-damage-number {
+  font-family: var(--font-display);
+}
+
+.dice-header,
+.dice-subtitle,
+.dice-die-label,
+.dice-names,
+.dice-badge,
+.dice-modifier-line,
+.dice-defense-flurry,
+.dice-location,
+.dice-initiative-ke,
+.dice-initiative-name {
+  font-family: var(--font-body);
+}
+
+.dice-footer,
+.dice-formula {
+  font-family: var(--font-mono);
+}
+
+.dice-title {
+  color: var(--leather-gold);
+}
+
+.log-card {
+  color: var(--leather-ink);
+  background: var(--leather-bg);
+  border-color: var(--brass);
+}
+
+.log-toggle {
+  font-family: var(--font-display);
+  color: var(--leather-gold);
+  letter-spacing: 0.03em;
+  padding-inline: 0.7rem;
+}
+
+.log-toggle:hover {
+  background: rgba(226, 182, 89, 0.18);
+}
+
+.log-card.is-open .log-toggle {
+  border-bottom-color: var(--brass);
+}
+
+.log-line {
+  font-family: var(--font-body);
+  color: var(--leather-ink);
+  border-bottom-color: rgba(203, 182, 137, 0.3);
+}
+
+.log-line:last-child {
+  background: rgba(226, 182, 89, 0.16);
+}
+
+.mission-bark,
+.scene-toast {
+  font-family: var(--font-body);
+  color: #fff8ea;
+  border-color: var(--brass-glow);
+}
+
+.scene-toast {
+  background: linear-gradient(180deg, rgba(112, 34, 22, 0.96), rgba(62, 18, 12, 0.97));
+}
+
+.mission-bark {
+  background: var(--leather-bg);
+}
+
+.preview-badge {
+  font-family: var(--font-body);
+  color: var(--leather-gold);
+  border-color: var(--brass);
+}
+
+.save-error-banner {
+  font-family: var(--font-body);
+  border: 2px solid var(--brass-glow);
+}
+
+body.inspector-page {
+  background: var(--codex-bg) fixed;
+}
+
+.inspector-page h1,
+.inspector-page h2,
+.inspector-page h3,
+.inspector-page .round-title,
+.inspector-page .fighter-name {
+  font-family: var(--font-display);
+}
+
+.inspector-page .topbar {
+  background: var(--codex-topbar);
+  border-bottom: var(--codex-border);
+}
+
+.inspector-page .topbar h1 {
+  color: var(--accent-deep);
+}
+
+.inspector-page .tagline,
+.inspector-page .narration-text {
+  font-family: var(--font-body);
+}
+
+.inspector-page .load-panel,
+.inspector-page .fighter-card,
+.inspector-page .controls,
+.inspector-page .round-block {
+  background: var(--codex-card);
+  border: var(--codex-border);
+  box-shadow: var(--codex-card-shadow);
+}
+
+.inspector-page .fighter-card {
+  border-color: var(--accent);
+}
+
+.inspector-page .fighter-card:nth-child(2n) {
+  border-color: var(--blue);
+}
+
+.inspector-page input[type="number"],
+.inspector-page select {
+  background: var(--codex-card-solid);
+  border-color: var(--brass);
+}
+
+.inspector-page button {
+  font-family: var(--font-display);
+  border-color: var(--brass);
+}
+
+.inspector-page button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.inspector-page .round-head {
+  color: var(--ink);
+  background: var(--codex-topbar);
+  border-color: transparent;
+  border-bottom-color: var(--brass-light);
+}
+
+.inspector-page .round-head:hover {
+  filter: none;
+  background: var(--codex-card-hover);
+}
+
+.inspector-page .round-title {
+  color: var(--accent-deep);
+}
+
+.inspector-page .event-table th {
+  font-family: var(--font-display);
+  color: var(--accent-deep);
+  background: linear-gradient(180deg, #f3e4bd, #e6d0a0);
+  border-bottom: 2px solid var(--brass);
+}
+
+.inspector-page .event-table td {
+  border-top-color: var(--brass-light);
+}
+
+.inspector-page .narration-row td {
+  background: var(--codex-card-hover);
+  border-top-color: var(--brass);
+}
+
+@media (max-height: 450px) and (orientation: landscape) {
+  .ability-bar {
+    flex: 0 1 auto;
+  }
+}

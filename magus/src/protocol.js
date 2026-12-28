@@ -88,6 +88,11 @@ const KEYWORDS = {
       errors.push(`${path}: az érték túl rövid`);
     }
   },
+  pattern(root, schema, value, path, errors) {
+    if (typeof value === "string" && !new RegExp(schema.pattern, "u").test(value)) {
+      errors.push(`${path}: az érték alakja nem megfelelő`);
+    }
+  },
   required(root, schema, value, path, errors) {
     if (!isObject(value)) {
       return;
@@ -202,7 +207,7 @@ const KEYWORDS = {
 
 function check(root, schema, value, path, errors, registry) {
   for (const keyword of Object.keys(schema)) {
-    if (!ANNOTATIONS.has(keyword) && !Object.hasOwn(KEYWORDS, keyword)) {
+    if (!supportsKeyword(keyword)) {
       throw new Error(`Nem támogatott sémakulcsszó: ${keyword}`);
     }
   }
@@ -218,6 +223,10 @@ function check(root, schema, value, path, errors, registry) {
       KEYWORDS[keyword](root, schema, value, path, errors, registry);
     }
   }
+}
+
+export function supportsKeyword(keyword) {
+  return ANNOTATIONS.has(keyword) || Object.hasOwn(KEYWORDS, keyword);
 }
 
 export function validate(schema, value, registry = {}) {

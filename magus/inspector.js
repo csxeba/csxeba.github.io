@@ -18,6 +18,7 @@ export const EVENT_LABELS = {
   state_change: "Állapotváltozás",
   attribute_check: "Tulajdonságpróba",
   potion_drink: "Gyógyital ivása",
+  perception_check: "Érzékelés-próba",
   combat_end: "Harc vége",
 };
 

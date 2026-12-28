@@ -1,17 +1,15 @@
 import * as THREE from "three";
 import { cloneModel } from "./scene3d-objects.js";
-import { characterKey, FIGURE_SCALE } from "./scene3d-model.js";
+import { characterKey } from "./scene3d-model.js";
+import { figureSlots } from "./figure-look.js";
+import { createFigure } from "./figure-merge.js";
+import { applyBowDraw } from "./figure-animator.js";
+import { bodyFrame, measureFigure } from "./figure-frame.js";
 import { weaponAttachRotation, weaponModel } from "./weapon-models.js";
-import { previewPhaseAt, primaryWeaponOf } from "./hero-preview-model.js";
-import {
-  buildClipMap,
-  createPortraitIcons,
-  findAsset,
-  handSlots,
-} from "./portrait-icons.js";
+import { offWeaponOf, previewPhaseAt, primaryWeaponOf } from "./hero-preview-model.js";
+import { buildClipMap, createPortraitIcons, findAsset } from "./portrait-icons.js";
 
-const PREVIEW_WIDTH = 136;
-const PREVIEW_HEIGHT = 160;
+const PREVIEW_FOV = 32;
 const FRAME_INTERVAL_MS = 33;
 const CROSSFADE_SECONDS = 0.12;
 const STATIC_ELAPSED_SEC = 0.3;
@@ -61,21 +59,113 @@ export function createHeroPreviewStage(assets, roster, options = {}) {
   });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.setSize(PREVIEW_WIDTH, PREVIEW_HEIGHT, false);
 
-  const previewCamera = new THREE.PerspectiveCamera(
-    32,
-    PREVIEW_WIDTH / PREVIEW_HEIGHT,
-    0.1,
-    30,
-  );
-  previewCamera.position.set(0.45, 1.35, 3.65);
-  previewCamera.lookAt(0, 0.82, 0);
+  const previewCamera = new THREE.PerspectiveCamera(PREVIEW_FOV, 1, 0.1, 30);
+  const renderSize = new THREE.Vector2();
 
-  const clipMap = buildClipMap(assets?.clips);
   const portraitIcons = createPortraitIcons(assets, { renderer });
   const canvases = new Map();
   const entries = [];
+  const clipMap = buildClipMap(assets.rig.clips);
+
+  function disposeFigure(entry) {
+    if (entry.mixer) {
+      entry.mixer.stopAllAction();
+      if (entry.model) {
+        entry.mixer.uncacheRoot(entry.model);
+      }
+      entry.mixer = null;
+    }
+    entry.actions = new Map();
+    if (entry.weaponObject) {
+      entry.weaponObject.removeFromParent();
+      entry.weaponObject = null;
+    }
+    if (entry.offWeaponObject) {
+      entry.offWeaponObject.removeFromParent();
+      entry.offWeaponObject = null;
+    }
+    if (entry.figure) {
+      entry.figure.model?.removeFromParent();
+      entry.figure.dispose();
+      entry.figure = null;
+    }
+    entry.model = null;
+    entry.currentClip = null;
+    entry.currentAction = null;
+    entry.lastElapsed = null;
+  }
+
+  function attachFigure(entry) {
+    disposeFigure(entry);
+    const hero = entry.hero;
+    const primaryWeapon = primaryWeaponOf(hero);
+    const weaponInfo = primaryWeapon
+      ? weaponModel(primaryWeapon.id)
+      : { model: null, grip: "1h", known: false };
+    const grip = weaponInfo.grip;
+    const offWeapon = offWeaponOf(hero);
+    entry.grip = grip;
+    entry.offWeapon = offWeapon;
+
+    const characterKeyName = characterKey(hero.appearance, assets.figures);
+    const rig = assets.rig;
+    const figure = createFigure(
+      findAsset(assets, characterKeyName),
+      assets.looks?.get(characterKeyName) ?? null,
+      hero.appearance?.look ?? null,
+    );
+    entry.figure = figure;
+    const model = figure?.model ?? null;
+    entry.model = model;
+    let measured = { baseY: 0, height: 1, headY: 0.86 };
+    if (model) {
+      model.scale.setScalar(rig.scale);
+      model.rotation.y = 0.25;
+      entry.scene.add(model);
+      const slots = figureSlots(model);
+      measured = measureFigure(model);
+      if (primaryWeapon && weaponInfo.model) {
+        const weaponSource = rig.models.get(weaponInfo.model);
+        const weaponObject = cloneModel(weaponSource);
+        if (weaponObject) {
+          weaponObject.scale.setScalar(weaponInfo.scale);
+          const [rx, ry, rz] = weaponAttachRotation(weaponInfo.model);
+          weaponObject.rotation.set(rx, ry, rz);
+          const hand = grip === "bow" ? slots.l : slots.r;
+          if (hand) {
+            hand.add(weaponObject);
+          } else {
+            model.add(weaponObject);
+          }
+          weaponObject.visible = true;
+          applyBowDraw(weaponObject, null, null);
+          entry.weaponObject = weaponObject;
+        }
+      }
+      if (offWeapon && grip !== "bow") {
+        const offInfo = weaponModel(offWeapon);
+        const offSource = rig.models.get(offInfo.model);
+        const offWeaponObject = cloneModel(offSource);
+        if (offWeaponObject) {
+          offWeaponObject.scale.setScalar(offInfo.scale);
+          const [rx, ry, rz] = weaponAttachRotation(offInfo.model);
+          offWeaponObject.rotation.set(rx, ry, rz);
+          if (slots.l) {
+            slots.l.add(offWeaponObject);
+          } else {
+            model.add(offWeaponObject);
+          }
+          offWeaponObject.visible = true;
+          applyBowDraw(offWeaponObject, null, null);
+          entry.offWeaponObject = offWeaponObject;
+        }
+      }
+    }
+    entry.measured = measured;
+    entry.pedestal.position.y = measured.baseY - 0.02;
+    entry.mixer = model ? new THREE.AnimationMixer(model) : null;
+  }
 
   function buildEntry(hero, index) {
     const scene = new THREE.Scene();
@@ -87,84 +177,31 @@ export function createHeroPreviewStage(assets, roster, options = {}) {
     scene.add(rimLight);
     const hemisphere = new THREE.HemisphereLight(0xfff0d8, 0x2a2018, 1.2);
     scene.add(hemisphere);
-
-    const primaryWeapon = primaryWeaponOf(hero);
-    const weaponInfo = primaryWeapon
-      ? weaponModel(primaryWeapon.id)
-      : { model: null, grip: "1h", known: false };
-    const grip = weaponInfo.grip;
-
-    const characterKeyName = characterKey(hero.appearance, assets.manifest);
-    const model = cloneModel(findAsset(assets, characterKeyName));
-    let weaponObject = null;
-    if (model) {
-      model.scale.setScalar(FIGURE_SCALE);
-      model.rotation.y = 0.25;
-      scene.add(model);
-      if (primaryWeapon && weaponInfo.model) {
-        const weaponSource =
-          findAsset(assets, weaponInfo.model) ?? findAsset(assets, primaryWeapon.id);
-        weaponObject = cloneModel(weaponSource);
-        if (weaponObject) {
-          const [rx, ry, rz] = weaponAttachRotation(weaponInfo.model);
-          weaponObject.rotation.set(rx, ry, rz);
-          const slots = handSlots(model);
-          const hand = grip === "bow" ? slots.l : slots.r;
-          if (hand) {
-            hand.add(weaponObject);
-          } else {
-            model.add(weaponObject);
-          }
-          weaponObject.visible = true;
-        }
-      }
-    }
-
-    let baseY = 0;
-    let height = 1;
-    if (model) {
-      model.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(model);
-      height = Math.max(0.4, box.max.y - box.min.y);
-      baseY = Number.isFinite(box.min.y) ? box.min.y : 0;
-    }
-
     const pedestal = new THREE.Mesh(
       new THREE.CylinderGeometry(0.32, 0.36, 0.04, 28),
       new THREE.MeshStandardMaterial({ color: 0x3b3127, roughness: 0.9 }),
     );
-    pedestal.position.y = baseY - 0.02;
     scene.add(pedestal);
-
-    const mixer = model ? new THREE.AnimationMixer(model) : null;
-    const actions = new Map();
-
-    function actionFor(clipName) {
-      if (actions.has(clipName)) {
-        return actions.get(clipName);
-      }
-      const clip = clipMap.get(clipName);
-      const action = mixer && clip ? mixer.clipAction(clip) : null;
-      actions.set(clipName, action);
-      return action;
-    }
-
-    return {
+    const entry = {
       hero,
-      grip,
+      grip: "1h",
       scene,
       pedestal,
-      baseY,
-      height,
+      measured: { baseY: 0, height: 1, headY: 0.86 },
       offset: index * 1.45,
-      model,
-      weaponObject,
-      mixer,
-      actionFor,
+      model: null,
+      figure: null,
+      weaponObject: null,
+      offWeapon: null,
+      offWeaponObject: null,
+      mixer: null,
+      actions: new Map(),
       currentClip: null,
       currentAction: null,
       lastElapsed: null,
     };
+    attachFigure(entry);
+    return entry;
   }
 
   for (const [index, hero] of (roster ?? []).entries()) {
@@ -181,24 +218,45 @@ export function createHeroPreviewStage(assets, roster, options = {}) {
     return entries.find((entry) => entry.hero.id === heroId) ?? null;
   }
 
-  function blit(entry) {
-    const canvas = canvases.get(entry.hero.id);
-    if (!canvas) {
-      return;
+  function actionFor(entry, clipName) {
+    if (entry.actions.has(clipName)) {
+      return entry.actions.get(clipName);
     }
-    const context = canvas.getContext("2d");
+    const clip = clipMap.get(clipName);
+    const action = entry.mixer && clip ? entry.mixer.clipAction(clip) : null;
+    entry.actions.set(clipName, action);
+    return action;
+  }
+
+  function draw(entry) {
+    const canvas = canvases.get(entry.hero.id);
+    const context = canvas?.getContext("2d");
     if (!context) {
       return;
     }
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(renderer.domElement, 0, 0, canvas.width, canvas.height);
+    const { width, height } = canvas;
+    renderer.getSize(renderSize);
+    if (renderSize.x !== width || renderSize.y !== height) {
+      renderer.setSize(width, height, false);
+    }
+    previewCamera.aspect = width / height;
+    previewCamera.updateProjectionMatrix();
+    const { position, target } = bodyFrame(entry.measured, {
+      fov: PREVIEW_FOV,
+      aspect: previewCamera.aspect,
+    });
+    previewCamera.position.set(...position);
+    previewCamera.lookAt(...target);
+    renderer.render(entry.scene, previewCamera);
+    context.clearRect(0, 0, width, height);
+    context.drawImage(renderer.domElement, 0, 0, width, height);
   }
 
   function stepHero(entry, elapsedSec, staticFrame = false) {
     const state = previewPhaseAt(elapsedSec, entry.grip);
     if (entry.currentClip !== state.clip) {
       const previous = entry.currentAction;
-      const next = entry.actionFor(state.clip);
+      const next = actionFor(entry, state.clip);
       if (next) {
         next.reset();
         next.setLoop(state.loop ? THREE.LoopRepeat : THREE.LoopOnce, state.loop ? Infinity : 1);
@@ -231,12 +289,10 @@ export function createHeroPreviewStage(assets, roster, options = {}) {
     if (entry.weaponObject) {
       entry.weaponObject.visible = staticFrame ? true : state.weaponVisible;
     }
-    const centerY = entry.baseY + entry.height * 0.48;
-    const dist = entry.height * 2.15;
-    previewCamera.position.set(dist * 0.18, centerY + entry.height * 0.12, dist);
-    previewCamera.lookAt(0, centerY, 0);
-    renderer.render(entry.scene, previewCamera);
-    blit(entry);
+    if (entry.offWeaponObject) {
+      entry.offWeaponObject.visible = staticFrame ? true : state.weaponVisible;
+    }
+    draw(entry);
   }
 
   function renderAttached() {
@@ -295,6 +351,27 @@ export function createHeroPreviewStage(assets, roster, options = {}) {
     startLoop();
   }
 
+  function updateHero(hero) {
+    if (disposed || hero === null || typeof hero !== "object") {
+      return;
+    }
+    const entry = entryFor(hero.id);
+    if (!entry) {
+      return;
+    }
+    entry.hero = hero;
+    attachFigure(entry);
+    if (!canvases.has(hero.id)) {
+      return;
+    }
+    if (reducedMotion) {
+      stepHero(entry, STATIC_ELAPSED_SEC, true);
+      return;
+    }
+    stepHero(entry, elapsedSeconds + entry.offset);
+    startLoop();
+  }
+
   function iconFor(heroId) {
     const entry = entryFor(heroId);
     if (entry === null) {
@@ -331,16 +408,11 @@ export function createHeroPreviewStage(assets, roster, options = {}) {
     canvases.clear();
     portraitIcons.dispose();
     for (const entry of entries) {
-      if (entry.mixer) {
-        entry.mixer.stopAllAction();
-        if (entry.model) {
-          entry.mixer.uncacheRoot(entry.model);
-        }
-      }
+      disposeFigure(entry);
       disposeScene(entry.scene);
     }
     renderer.dispose();
   }
 
-  return { attachCanvas, iconFor, pause, resume, dispose };
+  return { attachCanvas, updateHero, iconFor, pause, resume, dispose };
 }

@@ -38,6 +38,12 @@ export const STANCE_NAMES = {
   prone: "fekve",
 };
 
+export const TWO_WEAPON_STANCE_NAMES = {
+  base: "alapállás",
+  repeat: "ismétlő csel",
+  double_defence: "kettős védelem",
+};
+
 export function multiplierName(value) {
   if (value === 2) {
     return "kétszeres";
@@ -65,8 +71,12 @@ export function stanceNotes(data) {
   return notes;
 }
 
-function lostModifierText(lost) {
-  const names = lost.map((name) => LOST_MODIFIER_NAMES[name]).filter(Boolean);
+function lostModifierText(data) {
+  const lost = data.lost_modifiers ?? [];
+  const names = lost
+    .filter((name) => name !== "shield" || data.defender_shield !== false)
+    .map((name) => LOST_MODIFIER_NAMES[name])
+    .filter(Boolean);
   return names.length > 0 ? `${names.join(", ")} nélkül` : "";
 }
 
@@ -74,9 +84,20 @@ function angleNote(data) {
   if (data.angle === undefined || data.angle === null || data.angle === "front") {
     return null;
   }
-  const lost = lostModifierText(data.lost_modifiers ?? []);
+  const lost = lostModifierText(data);
   const angle = ANGLE_NAMES[data.angle] ?? data.angle;
   return lost.length > 0 ? `${angle}: ${lost}` : angle;
+}
+
+export function aimAndLightNotes(data) {
+  const notes = [];
+  if (Number.isInteger(data.aim_bonus) && data.aim_bonus > 0) {
+    notes.push(`célzás: CÉ +${data.aim_bonus}`);
+  }
+  if (Number.isInteger(data.light_ce) && data.light_ce !== 0) {
+    notes.push(`félhomály: CÉ −${Math.abs(data.light_ce)}`);
+  }
+  return notes;
 }
 
 function rangedNotes(data) {
@@ -89,6 +110,7 @@ function rangedNotes(data) {
   if (data.cover) {
     notes.push(`fedezék: VÉ +${COVER_BONUS}`);
   }
+  notes.push(...aimAndLightNotes(data));
   return notes;
 }
 
@@ -120,5 +142,32 @@ export function attackModifierNotes(data) {
   if (data.kind === "ranged") {
     notes.push(...rangedNotes(data));
   }
+  if (data.attacker_rage === true) {
+    notes.push("tomboló harci láz");
+  }
+  if (data.attacker_surprise === true) {
+    notes.push("meglepetés: TÉ +30");
+  }
+  if (typeof data.two_weapon_stance === "string") {
+    notes.push(
+      `kétkezes harc: ${TWO_WEAPON_STANCE_NAMES[data.two_weapon_stance] ?? data.two_weapon_stance}`,
+    );
+  }
+  if (Number.isInteger(data.repeat_bonus) && data.repeat_bonus > 0) {
+    notes.push(`ismétlő csel: TÉ +${data.repeat_bonus}`);
+  }
+  if (data?.orvtamadas !== null && typeof data?.orvtamadas === "object") {
+    const cond = data.orvtamadas.condition === "rear" ? "hátulról" : "meglepetés";
+    notes.push(`orvtámadás (${data.orvtamadas.degree}. fok, ${cond}, +${data.orvtamadas.dice})`);
+  }
   return notes;
+}
+
+export function overstrikeNote(data) {
+  if (data?.result === "overstrike" || data?.result === "overhit") {
+    return Number.isInteger(data?.overstrike_margin)
+      ? `Túlütés (Δ ≥ ${data.overstrike_margin})`
+      : "Túlütés";
+  }
+  return null;
 }
