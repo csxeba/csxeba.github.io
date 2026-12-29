@@ -158,7 +158,7 @@ function popupText(popup) {
     return "00";
   }
   if (popup.kind === "cured") {
-    return "bénulás gyógyult";
+    return "lesérülés gyógyult";
   }
   if (popup.kind === "ep_gain" || popup.kind === "fp_gain") {
     const unit = popup.kind === "ep_gain" ? "Ép" : "Fp";

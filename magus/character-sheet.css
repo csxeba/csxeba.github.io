@@ -748,6 +748,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
   padding: 0.3rem 0.5rem;
   background: #fffaf0;
   border: 1px solid #d8c7a1;
@@ -788,6 +789,7 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 0.1rem;
+  min-width: 0;
 }
 
 .combat-sub {
@@ -936,6 +938,9 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
   margin-top: 0.2rem;
   padding-top: 0.35rem;
   border-top: 1px solid #d8c7a1;
@@ -1822,6 +1827,12 @@ dialog.sheet-dialog::backdrop {
 
 .sheet-levelup-reason {
   color: #a83227;
+}
+
+.sheet-levelup-warning {
+  color: #a83227;
+  font-weight: 600;
+  margin: 0;
 }
 
 .sheet-levelup-automatic {

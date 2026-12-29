@@ -58,6 +58,12 @@ export function normalizeCameraView(view) {
 }
 
 
+export const SAFE_TOP_SELECTORS = Object.freeze([
+  ".scene-topbar",
+  ".initiative-track",
+  ".mission-guide",
+]);
+
 export function safeAreaOffset(insets) {
   const source = insets !== null && typeof insets === "object" ? insets : {};
   const value = (key) => (Number.isFinite(source[key]) ? Math.max(0, source[key]) : 0);

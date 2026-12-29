@@ -416,6 +416,10 @@ export function levelUpSummary(sheet, preview, draft = null) {
     reason: typeof rawReason === "string" && rawReason !== "" ? kpText(rawReason) : null,
     kapRemaining,
     automatic: preview?.automatic ?? null,
+    warning:
+      typeof preview?.warning === "string" && preview.warning !== ""
+        ? kpText(preview.warning)
+        : null,
     sheet: preview?.sheet ?? null,
   };
 }

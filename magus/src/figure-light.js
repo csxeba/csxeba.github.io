@@ -51,6 +51,35 @@ function selectLight(renderer, scene) {
   uniforms.figureRim.value.copy(light.rim);
 }
 
+const POISON_EMISSIVE = 0x2a8f1f;
+const POISON_INTENSITY = 0.55;
+
+function poisonedCopy(material) {
+  const copy = material.clone();
+  if (copy.emissive !== undefined) {
+    copy.emissive.setHex(POISON_EMISSIVE);
+    copy.emissiveIntensity = POISON_INTENSITY;
+  }
+  return copy;
+}
+
+export function tintPoisoned(meshes, poisoned) {
+  for (const mesh of meshes) {
+    mesh.userData.cleanMaterial ??= mesh.material;
+    if (!poisoned) {
+      mesh.material = mesh.userData.cleanMaterial;
+    } else if (mesh.userData.poisonedMaterial !== undefined) {
+      mesh.material = mesh.userData.poisonedMaterial;
+    } else {
+      mesh.material = Array.isArray(mesh.material)
+        ? mesh.material.map(poisonedCopy)
+        : poisonedCopy(mesh.material);
+      mesh.userData.poisonedMaterial = mesh.material;
+      lightFigure(mesh);
+    }
+  }
+}
+
 export function lightFigure(object) {
   object.traverse((node) => {
     if (!node.isMesh || !node.material) {

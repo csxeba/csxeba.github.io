@@ -3,6 +3,7 @@ import {
   CAMERA_DIRECTIONS,
   CAMERA_ELEVATION,
   cameraOffset,
+  SAFE_TOP_SELECTORS,
   safeAreaFrame,
   safeAreaInsets,
   cellBounds,
@@ -45,7 +46,8 @@ import { PROP_FOR_EVENT, isCast, poseFor } from "./anim-model.js";
 import { weaponAttack, weaponAttachRotation, weaponModel } from "./weapon-models.js";
 import { applyBowDraw, createFigureAnimator } from "./figure-animator.js";
 import { figureSlots } from "./figure-look.js";
-import { lightFigure, setFigureLight } from "./figure-light.js";
+import { createSeatedFx } from "./seated-fx.js";
+import { lightFigure, setFigureLight, tintPoisoned } from "./figure-light.js";
 import { createFigure } from "./figure-merge.js";
 import { sideColor } from "./side-colors.js";
 import { LONG_PRESS_MS, createTouchInputState } from "./touch-input-model.js";
@@ -73,6 +75,7 @@ const GUIDE_PULSE_MS = 1100;
 const RIGHT_CLICK_SLOP = 6;
 const FLOOR_SCALE = 0.5;
 const BARS_SCALE = new THREE.Vector3(0.25, 0.25, 1);
+const FALL_DEPTH = 1.6;
 const GRATE_SCALE = new THREE.Vector3(0.25, 0.5, 0.5);
 const OPEN_GRATE_SCALE = new THREE.Vector3(0.25, 0.25, 0.25);
 const PIT_COLOR = 0x05070b;
@@ -171,6 +174,11 @@ function sharedRenderer(canvas) {
   renderer.toneMappingExposure = 1.15;
   sharedRenderers.set(canvas, renderer);
   return renderer;
+}
+
+export function restsUnarmed(fighter, fighterState) {
+  const sceneCharacter = fighter.bystander === true || fighter.interaction === "talk";
+  return sceneCharacter && (fighterState.posture === "lying" || fighterState.posture === "bound");
 }
 
 export function gripOf(fighterState) {
@@ -361,6 +369,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
   const disposables = [];
   const walls = createWallLayer(threeScene, disposables);
   const doorLeaves = new Map();
+  const grates = new Map();
   const fadeTargets = [];
   const cellScratch = { x: 0, z: 0 };
 
@@ -427,7 +436,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     }
     lastCoverageCheck = now;
     const insets = safeAreaInsets({
-      topRects: [rectOfSelector(".scene-topbar"), rectOfSelector(".initiative-track")],
+      topRects: SAFE_TOP_SELECTORS.map(rectOfSelector),
       bottomRect: rectOfSelector(".scene-bottom"),
       canvasTop: canvasRect.top,
       canvasHeight: canvasRect.height,
@@ -763,7 +772,19 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
         doorYaw(scene, tile.x, tile.y),
       );
     } else if (tile.kind === "floor_grate") {
-      addStatic(threeScene, grateSource, position, GRATE_SCALE, false);
+      const open = [
+        addStatic(threeScene, pitSource, new THREE.Vector3(position.x, 0.001, position.z), 1, false),
+        addStatic(threeScene, openGrateSource, position, OPEN_GRATE_SCALE, false),
+      ];
+      open.forEach((object) => {
+        if (object !== null) {
+          object.visible = false;
+        }
+      });
+      grates.set(`${tile.x},${tile.y}`, {
+        closed: addStatic(threeScene, grateSource, position, GRATE_SCALE, false),
+        open,
+      });
     } else if (tile.kind === "floor_grate_open") {
       addStatic(threeScene, pitSource, new THREE.Vector3(position.x, 0.001, position.z), 1, false);
       addStatic(threeScene, openGrateSource, position, OPEN_GRATE_SCALE, false);
@@ -975,7 +996,17 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
   threeScene.add(sun, sun.target);
 
   const fighterViews = new Map();
-  for (const fighter of response.fighters) {
+  const seatedFx = createSeatedFx(assets.dungeon.get("chair"));
+  disposables.push(seatedFx);
+  function addFighter(fighter) {
+    if (
+      fighter === null ||
+      typeof fighter !== "object" ||
+      typeof fighter.id !== "string" ||
+      fighterViews.has(fighter.id)
+    ) {
+      return;
+    }
     const modelKey = characterKey(fighter.appearance, assets.figures);
     if (!warnedUnknownModel && !isKnownCharacter(fighter.appearance, assets.figures)) {
       warnedUnknownModel = true;
@@ -1048,6 +1079,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       animator,
       pose: null,
       skeletonMeshes,
+      poisoned: false,
       bones,
       chest,
       overheadTop,
@@ -1066,6 +1098,17 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       fadeCell: [0, 0],
     });
   }
+
+  function addFighters(list) {
+    if (!Array.isArray(list)) {
+      return;
+    }
+    for (const fighter of list) {
+      addFighter(fighter);
+    }
+  }
+
+  addFighters(response.fighters);
 
   const selectionGeometry = new THREE.RingGeometry(0.4, 0.5, 40);
   const selectionMaterial = new THREE.MeshBasicMaterial({
@@ -1485,6 +1528,21 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     animateDoorOpen(cells);
   }
 
+  function updateGrates(pits) {
+    const opened = new Set((pits ?? []).map((cell) => `${cell[0]},${cell[1]}`));
+    for (const [key, grate] of grates) {
+      const open = opened.has(key);
+      if (grate.closed !== null) {
+        grate.closed.visible = !open;
+      }
+      grate.open.forEach((object) => {
+        if (object !== null) {
+          object.visible = open;
+        }
+      });
+    }
+  }
+
   function updateWallFading(extras) {
     fadeTargets.length = 0;
     for (const fighterView of fighterViews.values()) {
@@ -1640,7 +1698,12 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
   function syncFighter(fighterView, state, tween, delta) {
     const fighterId = fighterView.fighter.id;
     const fighterState = state.fighters[fighterId];
-    if (fighterState === undefined) {
+    const falling =
+      fighterState?.fallen === true &&
+      tween < 1 &&
+      state.lastEvent?.type === "trap_fall" &&
+      state.lastEvent.actor === fighterId;
+    if (fighterState === undefined || (fighterState.fallen === true && !falling)) {
       fighterView.group.visible = false;
       detachWeapon(fighterView, "r");
       detachWeapon(fighterView, "l");
@@ -1648,9 +1711,17 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       return;
     }
     fighterView.group.visible = true;
+    const poisoned = fighterState.status_effects?.includes("enyhe_mereg") === true;
+    if (poisoned !== fighterView.poisoned) {
+      tintPoisoned(fighterView.skeletonMeshes, poisoned);
+      fighterView.poisoned = poisoned;
+    }
     const event = state.lastEvent ?? NO_EVENT;
     const grip = gripOf(fighterState);
     placeFighter(fighterView, fighterState, event, tween);
+    if (falling) {
+      fighterView.group.position.y -= tween * FALL_DEPTH;
+    }
     const pose = poseFor({
       fighterId,
       fighter: fighterState,
@@ -1663,9 +1734,16 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     });
     fighterView.pose = pose;
     fighterView.animator?.apply(pose, delta);
-    attachWeapon(fighterView, "r", desiredWeapon(fighterState, event, fighterId, "r"));
-    attachWeapon(fighterView, "l", desiredWeapon(fighterState, event, fighterId, "l"));
-    attachShield(fighterView, fighterState);
+    seatedFx.sync(fighterView, fighterState);
+    if (restsUnarmed(fighterView.fighter, fighterState)) {
+      detachWeapon(fighterView, "r");
+      detachWeapon(fighterView, "l");
+      detachShield(fighterView);
+    } else {
+      attachWeapon(fighterView, "r", desiredWeapon(fighterState, event, fighterId, "r"));
+      attachWeapon(fighterView, "l", desiredWeapon(fighterState, event, fighterId, "l"));
+      attachShield(fighterView, fighterState);
+    }
     const clipInfo = fighterView.rig.clipInfo.get(pose?.clip);
     applyBowDraw(fighterView.weapons.l.object, clipInfo?.draw, pose);
   }
@@ -1689,6 +1767,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     updateCamera();
     processDoorEvent(event);
     updateDoors(now);
+    updateGrates(state.pits);
     const hidden =
       extras?.hiddenFighters instanceof Set
         ? extras.hiddenFighters
@@ -2097,5 +2176,6 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     clear,
     animateDoorOpen,
     updateScene,
+    addFighters,
   };
 }

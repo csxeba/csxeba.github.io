@@ -15,7 +15,7 @@ import {
   initiativeCinematic,
 } from "./attack-cinematic-model.js";
 import { cinematicFor, powerCinematic, powerResistCinematic } from "./dice-cinematic-model.js";
-import { cinematicDetailAllowed } from "./cinematic-mode-model.js";
+import { cinematicDetailAllowed, isCertainCheck } from "./cinematic-mode-model.js";
 import { createCharacterSheetPanel } from "./character-sheet.js";
 import { disabledMap, sheetHeader } from "./character-sheet-model.js";
 import { createSession, webSocketTransport } from "./session.js";
@@ -102,6 +102,7 @@ const HERO_SIDE = "hosok";
 const DEFAULT_MOVE_MODE = "walk";
 export const DEBUG_SENSE_KEY = "F3";
 const NOTICE_HIGHLIGHT_MS = 2000;
+const DOOR_OPENING_INTENTS = new Set(["interact", "lockpick", "force_open"]);
 const SKIP_PLAYBACK_KEYS = new Set([" ", "Space", "Spacebar", "Enter", "Escape"]);
 const IMMEDIATE_SESSION_TYPES = new Set(["disconnect", "server_error", "error"]);
 const EXPLORATION_CARD_TYPES = new Set([
@@ -1706,6 +1707,7 @@ export function createMission(options) {
   function flushDeferredExploreState() {
     while (exploreGate.hasPending()) {
       if (
+        cinematicHoldCount > 0 ||
         pendingCombat !== null ||
         explorationAttackPending() ||
         combatBusy() ||
@@ -2683,6 +2685,31 @@ export function createMission(options) {
     if (exitConfirm !== null || !answering() || intent === null) {
       return false;
     }
+    const door = doorLeadingAway(intent);
+    if (door !== null) {
+      showConfirmDialog({
+        titleText: "Elhagyod ezt a helyszínt?",
+        questionText: `${door.name}: ha kinyílik, a csapat azonnal továbbmegy.`,
+        confirmText: "Igen, tovább",
+        onConfirm: () => dispatchIntent(intent),
+      });
+      return false;
+    }
+    return dispatchIntent(intent);
+  }
+
+  function doorLeadingAway(intent) {
+    if (!DOOR_OPENING_INTENTS.has(intent.type)) {
+      return null;
+    }
+    const doors = latestState?.scene?.doors ?? [];
+    return doors.find((door) => door.id === intent.target && door.leads_away === true) ?? null;
+  }
+
+  function dispatchIntent(intent) {
+    if (!answering()) {
+      return false;
+    }
     pendingApproach = null;
     closeTargetMenu();
     toast = null;
@@ -2922,7 +2949,7 @@ export function createMission(options) {
   }
 
   function revealExplorationPlayback() {
-    if (playback === null) {
+    if (playback === null || cinematicHoldCount > 0) {
       return;
     }
     const applied = playback.state().log.length;
@@ -2971,6 +2998,7 @@ export function createMission(options) {
       wear: beat.wear ?? null,
       check: beat.check ?? null,
       changes: beat.changes ?? null,
+      status: beat.status ?? null,
     });
   }
 
@@ -2999,10 +3027,23 @@ export function createMission(options) {
       cinematicHoldCount = Math.max(0, cinematicHoldCount - 1);
       if (cinematicHoldCount === 0) {
         session.exploreHold(false);
+        revealHeldResults();
       }
     };
     result.then(release, release);
     return result;
+  }
+
+  function revealHeldResults() {
+    if (combatActive) {
+      return;
+    }
+    revealExplorationPlayback();
+    flushDeferredExploreState();
+    if (pendingCombat === null && !explorationAttackPending()) {
+      applyPendingMissionState();
+    }
+    notify();
   }
 
   function exploreBeat(beat) {
@@ -3017,6 +3058,9 @@ export function createMission(options) {
       const check = beat.check ?? null;
       const checkKind = beat.kind === "skill_check" || beat.kind === "endurance_check";
       if (check !== null && typeof check === "object" && checkKind && playedExploreChecks.has(check)) {
+        return null;
+      }
+      if (checkKind && isCertainCheck(check)) {
         return null;
       }
       const descriptor = exploreDescriptorForBeat(beat, liveFighters());
@@ -3052,6 +3096,7 @@ export function createMission(options) {
       renderer === null ||
       event === null ||
       typeof event !== "object" ||
+      isCertainCheck(event) ||
       playedExploreChecks.has(event)
     ) {
       return null;
@@ -3260,7 +3305,7 @@ export function createMission(options) {
   }
 
   function handleState(message) {
-    if (pendingCombat !== null || explorationAttackPending()) {
+    if (pendingCombat !== null || explorationAttackPending() || cinematicHoldCount > 0) {
       pendingMissionState = message;
       return;
     }
@@ -3440,6 +3485,7 @@ export function createMission(options) {
     if (
       pendingCombat !== null ||
       explorationAttackPending() ||
+      rosterChangesUnderDice(message) ||
       (combatActive && (combatBusy() || combatAwaitingDecision()))
     ) {
       exploreGate.offer(message, true);
@@ -3449,6 +3495,16 @@ export function createMission(options) {
     if (immediate !== null) {
       applyExploreStateMessage(immediate);
     }
+  }
+
+  function rosterChangesUnderDice(message) {
+    return (
+      cinematicHoldCount > 0 &&
+      !combatActive &&
+      renderer !== null &&
+      Array.isArray(message.fighters) &&
+      fighterSignature(message.fighters) !== fighterKey
+    );
   }
 
   function rebaseExplorationPlayback() {
@@ -3814,6 +3870,26 @@ export function createMission(options) {
     }
     toast = reason;
     notify();
+  }
+
+  function handleCombatFighters(added) {
+    if (!Array.isArray(added) || added.length === 0) {
+      return;
+    }
+    const seen = new Set(combatRoster.map((fighter) => fighter?.id));
+    const novel = added.filter(
+      (fighter) =>
+        fighter !== null &&
+        typeof fighter === "object" &&
+        typeof fighter.id === "string" &&
+        !seen.has(fighter.id),
+    );
+    if (novel.length === 0) {
+      return;
+    }
+    combatRoster = [...combatRoster, ...novel];
+    renderer?.addFighters?.(novel);
+    hud?.addFighters?.(novel);
   }
 
   function handleCombatStarted({ scene, fighters, playback: startedPlayback, fow = null }) {
@@ -5073,6 +5149,7 @@ export function createMission(options) {
       session: queuedSession,
       playerSide,
       onStarted: handleCombatStarted,
+      onFighters: handleCombatFighters,
       onUpdate: notify,
       onFow: handleCombatFow,
       onCard: onRollCard,

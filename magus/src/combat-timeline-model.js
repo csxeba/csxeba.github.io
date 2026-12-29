@@ -232,7 +232,6 @@ export function createTimeline() {
         const damage = entry.damageIndex >= 0 ? list[entry.damageIndex] : null;
         const location = entry.locationIndex >= 0 ? list[entry.locationIndex] : null;
         const feint = entry.feintIndex >= 0 ? list[entry.feintIndex] : null;
-        pushBeat(beforeBeats, base + entry.anchor, card(event, ROLL_CARD_MS));
         pushCinematic(entry.anchor, { kind: "attack", attack: event, damage });
         if (damage !== null) {
           pushCinematic(entry.anchor, {
@@ -244,6 +243,7 @@ export function createTimeline() {
         } else if (feint !== null) {
           pushCinematic(entry.anchor, { kind: "feint_bonus", attack: event, feint });
         }
+        pushBeat(beforeBeats, base + entry.anchor, card(event, ROLL_CARD_MS));
         continue;
       }
       if (event.type === "damage") {
@@ -255,6 +255,11 @@ export function createTimeline() {
         continue;
       }
       if (event.type === "hit_location" || event.type === "repeat_feint") {
+        continue;
+      }
+      if (event.type === "status") {
+        flushStateChanges();
+        pushCinematic(index, { kind: "status", status: event });
         continue;
       }
       if (event.type === "armor_wear") {

@@ -772,6 +772,7 @@ function replayDescriptor(beat, fighters) {
     wear: beat.wear ?? null,
     check: beat.check ?? null,
     changes: beat.changes ?? null,
+    status: beat.status ?? null,
   });
 }
 

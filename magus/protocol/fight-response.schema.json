@@ -128,6 +128,9 @@
           "$ref": "#/$defs/open_door_intent"
         },
         {
+          "$ref": "#/$defs/combat_interact_intent"
+        },
+        {
           "$ref": "#/$defs/exit_combat_intent"
         },
         {
@@ -505,6 +508,9 @@
         },
         "prop": {
           "type": "string"
+        },
+        "name": {
+          "type": "string"
         }
       }
     },
@@ -794,7 +800,8 @@
           "enum": [
             "standing",
             "sitting",
-            "lying"
+            "lying",
+            "bound"
           ]
         },
         "conscious": {
@@ -887,6 +894,7 @@
             "attack",
             "shield_bash",
             "disarm",
+            "status",
             "repeat_feint",
             "hit_location",
             "damage",
@@ -897,6 +905,7 @@
             "potion_drink",
             "combat_end",
             "door_open",
+            "trap_fall",
             "explore_blocked",
             "interact",
             "lockpick",
@@ -1219,6 +1228,25 @@
             ],
             "properties": {
               "type": {
+                "const": "status"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/status_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
                 "const": "hit_location"
               }
             }
@@ -1455,6 +1483,34 @@
             "properties": {
               "data": {
                 "$ref": "#/$defs/explore_blocked_data"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "const": "trap_fall"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "pos"
+                ],
+                "properties": {
+                  "pos": {
+                    "$ref": "#/$defs/position"
+                  }
+                }
               }
             }
           }
@@ -2163,6 +2219,30 @@
             "next_round",
             null
           ]
+        }
+      }
+    },
+    "status_data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "name",
+        "strength",
+        "te"
+      ],
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "strength": {
+          "type": "integer"
+        },
+        "te": {
+          "type": "integer"
         }
       }
     },
@@ -3081,6 +3161,18 @@
         },
         "pos": {
           "$ref": "#/$defs/position"
+        },
+        "name": {
+          "type": "string"
+        },
+        "cells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/position"
+          }
+        },
+        "text": {
+          "type": "string"
         }
       }
     },
@@ -3093,6 +3185,22 @@
       "properties": {
         "kind": {
           "const": "exit_combat"
+        }
+      }
+    },
+    "combat_interact_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "target"
+      ],
+      "properties": {
+        "kind": {
+          "const": "interact"
+        },
+        "target": {
+          "type": "string"
         }
       }
     },

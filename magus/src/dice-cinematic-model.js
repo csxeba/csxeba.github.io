@@ -30,6 +30,12 @@ const KIND_META = {
     durationMs: 1000,
     icon: null,
   },
+  status: {
+    title: "Megmérgezve",
+    subtitle: "",
+    durationMs: 2400,
+    icon: "poison",
+  },
   power: {
     title: "Mágia",
     subtitle: "",
@@ -431,10 +437,10 @@ function partNameOf(part) {
 function stateChangeSubtitle(state, part) {
   const partName = partNameOf(part);
   if (state === "severed") {
-    return partName === "" ? "levágva" : `${partName}: levágva`;
+    return partName === "" ? "súlyosan lesérült" : `${partName}: súlyosan lesérült`;
   }
   if (state === "paralysed") {
-    return partName === "" ? "megbénult" : `${partName}: megbénult`;
+    return partName === "" ? "lesérült" : `${partName}: lesérült`;
   }
   if (state === "unconscious") {
     return "eszméletlenül összeesik";
@@ -478,6 +484,28 @@ function stateChangeDescriptor({ changes, fighters }) {
     descriptor.subtitle = first.subtitle;
   }
   descriptor.durationMs = entries.length * 1000;
+  return descriptor;
+}
+
+function statusDescriptor({ status, fighters }) {
+  const data = eventData(status);
+  const actorId = eventValue(status, "actor");
+  const targetId = eventValue(status, "target");
+  const descriptor = baseDescriptor("status", {
+    attackerCell: resolveCell(fighters, actorId, eventFocus(status)),
+    defenderCell: resolveCell(fighters, targetId, null),
+    actorId,
+    targetId,
+  });
+  descriptor.header =
+    targetId !== null && targetId !== undefined ? fighterName(fighters, targetId) : "";
+  descriptor.subtitle = [
+    [data.strength, "Erő"],
+    [data.te, "TÉ"],
+  ]
+    .filter(([value]) => Number.isInteger(value) && value !== 0)
+    .map(([value, label]) => `${signedModifier(value)} ${label}`)
+    .join(", ");
   return descriptor;
 }
 
@@ -623,7 +651,7 @@ export function powerResistCinematic(event, fighters = null) {
 
 export function cinematicFor(
   kind,
-  { fighters = null, wear = null, check = null, changes = null, power = null, resist = null } = {},
+  { fighters = null, wear = null, check = null, changes = null, power = null, resist = null, status = null } = {},
 ) {
   if (kind === "armor_wear") {
     return armorWearDescriptor({ wear, fighters });
@@ -639,6 +667,9 @@ export function cinematicFor(
   }
   if (kind === "power") {
     return powerCinematic(power, fighters);
+  }
+  if (kind === "status") {
+    return statusDescriptor({ status, fighters });
   }
   if (kind === "power_resist") {
     return powerResistCinematic(resist, fighters);

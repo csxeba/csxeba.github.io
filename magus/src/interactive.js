@@ -38,6 +38,7 @@ import {
   drawIntent,
   drinkIntent,
   intentForDoor,
+  intentForLever,
   enemyPreview,
   intentForEnemy,
   intentForGround,
@@ -158,6 +159,7 @@ export function createInteractive(options) {
     session: providedSession,
     playerSide,
     onStarted = () => {},
+    onFighters = () => {},
     onUpdate = () => {},
     onFow = () => {},
     onCard = () => {},
@@ -526,6 +528,7 @@ export function createInteractive(options) {
       wear: beat.wear ?? null,
       check: beat.check ?? null,
       changes: beat.changes ?? null,
+      status: beat.status ?? null,
     });
   }
 
@@ -659,6 +662,17 @@ export function createInteractive(options) {
     const target = fighterAt(hover);
     if (target !== null) {
       if (target.side === playerSide) {
+        if (target.id === request.actor) {
+          const leverResult = intentForLever(request.options, hover);
+          if (leverResult !== null) {
+            preview = {
+              path: [],
+              text: leverResult.intent === undefined ? leverResult.reason : "Kar meghúzása",
+              cell: hover,
+            };
+            return;
+          }
+        }
         preview = null;
         return;
       }
@@ -675,6 +689,15 @@ export function createInteractive(options) {
         target.id,
       );
       preview = enemyPreview(result, request.reach, target.id, hover);
+      return;
+    }
+    const leverResult = intentForLever(request.options, hover);
+    if (leverResult !== null) {
+      preview = {
+        path: [],
+        text: leverResult.intent === undefined ? leverResult.reason : "Kar meghúzása",
+        cell: hover,
+      };
       return;
     }
     const doorResult = intentForDoor(request.options, hover);
@@ -810,8 +833,37 @@ export function createInteractive(options) {
     notify();
   }
 
+  function addFighters(added) {
+    if (!Array.isArray(added) || added.length === 0) {
+      return;
+    }
+    const novel = [];
+    for (const fighter of added) {
+      if (
+        fighter === null ||
+        typeof fighter !== "object" ||
+        typeof fighter.id !== "string" ||
+        names.has(fighter.id)
+      ) {
+        continue;
+      }
+      names.set(fighter.id, fighter.name);
+      if (fighter.character_sheet !== null && fighter.character_sheet !== undefined) {
+        sheets.set(fighter.id, fighter.character_sheet);
+      }
+      novel.push(fighter);
+    }
+    if (novel.length === 0) {
+      return;
+    }
+    fighters = [...fighters, ...novel];
+    playback?.addFighters?.(novel);
+    onFighters(novel);
+  }
+
   function handleEvents(message) {
     applyFow(message);
+    addFighters(message.fighters);
     if (!Array.isArray(message.events) || message.events.length === 0) {
       return;
     }
@@ -842,6 +894,7 @@ export function createInteractive(options) {
 
   function handleRequest(message) {
     applyFow(message);
+    addFighters(message.fighters);
     if (
       typeof message.actor === "string" &&
       message.character_sheet !== null &&
@@ -1221,10 +1274,24 @@ export function createInteractive(options) {
       return;
     }
     if (target !== null && target.side === playerSide) {
+      if (answerable() && target.id === request.actor) {
+        const leverResult = intentForLever(request.options, cell);
+        if (leverResult?.intent !== undefined) {
+          send(leverResult.intent);
+          return;
+        }
+        if (leverResult !== null) {
+          showToast(leverResult.reason ?? "A kart most nem lehet meghúzni.");
+          return;
+        }
+      }
       chooseCharacter(target.id);
       return;
     }
     if (!answerable()) {
+      if (ended === null) {
+        showToast("Az előző cselekvés még tart, várj egy pillanatot.");
+      }
       return;
     }
     if (target !== null) {
@@ -1241,6 +1308,15 @@ export function createInteractive(options) {
       } else {
         showToast(result.reason ?? "Erre most nem lehet támadni.");
       }
+      return;
+    }
+    const leverResult = intentForLever(request.options, cell);
+    if (leverResult?.intent !== undefined) {
+      send(leverResult.intent);
+      return;
+    }
+    if (leverResult !== null) {
+      showToast(leverResult.reason ?? "A kart most nem lehet meghúzni.");
       return;
     }
     const doorResult = intentForDoor(request.options, cell);

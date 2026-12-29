@@ -44,10 +44,10 @@ export function conditionBadge(fighter) {
   }
   const parts = disabledState(fighter);
   if (parts.weapon_arm === "severed") {
-    return "Levágott kar";
+    return "Súlyosan lesérült kar";
   }
   if (parts.head === "paralysed" || parts.weapon_arm === "paralysed") {
-    return "Bénult";
+    return "Lesérült";
   }
   if (fighter?.conscious === false) {
     return "Eszméletlen";
@@ -512,5 +512,24 @@ export function createHud(elements, response, playerSide, onSelect = null, optio
     }
   }
 
-  return { update, setSelected, setEligible };
+  function addFighters(list) {
+    if (!Array.isArray(list)) {
+      return;
+    }
+    let changed = false;
+    for (const fighter of list) {
+      if (fighter === null || typeof fighter !== "object" || typeof fighter.id !== "string") {
+        continue;
+      }
+      if (!fightersById.has(fighter.id)) {
+        fightersById.set(fighter.id, fighter);
+        changed = true;
+      }
+    }
+    if (changed) {
+      lastInitiativeSignature = null;
+    }
+  }
+
+  return { update, setSelected, setEligible, addFighters };
 }

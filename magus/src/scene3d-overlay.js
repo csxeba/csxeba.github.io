@@ -1,3 +1,4 @@
+import { statusBadges } from "./hud.js";
 import * as THREE from "three";
 import { cellToWorld } from "./camera-model.js";
 import {
@@ -432,6 +433,9 @@ export function createOverlayLayer({ overlayCanvas, camera, fighterViews, width,
       fighterView.overhead.maxEp = fighterState.maxEp;
       fighterView.overhead.fp = fighterState.fp;
       fighterView.overhead.maxFp = fighterState.maxFp;
+      if (Array.isArray(fighterState.status_effects)) {
+        fighterView.overhead.badges = statusBadges(fighterState);
+      }
       fighterView.overhead.charging = fighterState.pendingCharge === true;
       overheads.push({ anchor: fighterView.anchor, fighter: fighterView.overhead });
     }

@@ -25,3 +25,7 @@ export function cinematicDetailAllowed(kind, { mode = "full", notable = false } 
   }
   return COMPACT_CINEMATIC_KINDS.has(kind);
 }
+
+export function isCertainCheck(event) {
+  return event?.data?.automatic === true || event?.data?.chance >= 100;
+}

@@ -252,6 +252,8 @@ export function eventDuration(event) {
       return event.data.kind === "ranged" ? 1000 : 800;
     case "damage":
       return 450;
+    case "status":
+      return 700;
     case "state_change":
       if (event.data.state === "dead" || isDowningEvent(event)) {
         return 1100;
@@ -265,6 +267,8 @@ export function eventDuration(event) {
     case "door_open":
     case "door":
       return INTERACT_MS;
+    case "trap_fall":
+      return 700;
     case "defend":
       return 600;
     case "aim":
@@ -341,11 +345,11 @@ export function poseFor({
   if (fighter.posture === "lying") {
     return loop("Lie_Idle");
   }
-  if (fighter.posture === "sitting") {
-    return loop("Sit_Chair_Idle");
-  }
   if (typeof fighter.moving === "string" && fighter.moving.length > 0) {
     return movementPose(grip, fighter.moving, fighter.crouchWalk === true && fighter.moving === "walk");
+  }
+  if (fighter.posture === "sitting" || fighter.posture === "bound") {
+    return loop("Sit_Chair_Idle");
   }
   if (event?.actor === fighterId) {
     const pose = actorPose(event, grip, attack, tween);
@@ -362,7 +366,8 @@ export function poseFor({
   if (
     (event.type === "damage" ||
       event.type === "magic_damage" ||
-      event.type === "hazard_damage") &&
+      event.type === "hazard_damage" ||
+      event.type === "status") &&
     (event.target ?? event.actor) === fighterId
   ) {
     return scrub("Hit_A", tween);

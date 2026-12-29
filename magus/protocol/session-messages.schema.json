@@ -201,15 +201,7 @@
         "fighters": {
           "type": "array",
           "items": {
-            "type": "object",
-            "required": [
-              "pending_charge"
-            ],
-            "properties": {
-              "pending_charge": {
-                "type": "boolean"
-              }
-            }
+            "$ref": "#/$defs/combat_fighter"
           }
         },
         "fow": {
@@ -310,6 +302,12 @@
         },
         "fow": {
           "$ref": "#/$defs/fow"
+        },
+        "fighters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/combat_fighter"
+          }
         }
       }
     },
@@ -428,6 +426,12 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        },
+        "fighters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/combat_fighter"
           }
         }
       }
@@ -1600,6 +1604,34 @@
         }
       }
     },
+    "attack_preview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hit_chance"
+      ],
+      "properties": {
+        "hit_chance": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "damage": {
+          "type": "string"
+        },
+        "damage_min": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "damage_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "feint": {
+          "type": "boolean"
+        }
+      }
+    },
     "target_option": {
       "type": "object",
       "additionalProperties": false,
@@ -1618,6 +1650,9 @@
             "integer",
             "null"
           ]
+        },
+        "preview": {
+          "$ref": "#/$defs/attack_preview"
         },
         "reachable": {
           "type": "boolean"
@@ -1905,6 +1940,12 @@
             "$ref": "#/$defs/door_option"
           }
         },
+        "levers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/lever_option"
+          }
+        },
         "aim": {
           "type": "array",
           "items": {
@@ -2124,6 +2165,9 @@
         },
         {
           "$ref": "#/$defs/open_door_intent"
+        },
+        {
+          "$ref": "#/$defs/combat_interact_intent"
         },
         {
           "$ref": "#/$defs/exit_combat_intent"
@@ -2550,6 +2594,9 @@
                 "items": {
                   "$ref": "#/$defs/position"
                 }
+              },
+              "leads_away": {
+                "type": "boolean"
               },
               "open": {
                 "type": "boolean"
@@ -3194,6 +3241,22 @@
         }
       }
     },
+    "combat_interact_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "target"
+      ],
+      "properties": {
+        "kind": {
+          "const": "interact"
+        },
+        "target": {
+          "type": "string"
+        }
+      }
+    },
     "open_door_intent": {
       "type": "object",
       "additionalProperties": false,
@@ -3207,6 +3270,41 @@
         },
         "door": {
           "type": "string"
+        }
+      }
+    },
+    "lever_option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lever",
+        "name",
+        "pos",
+        "legal",
+        "reason",
+        "in_reach"
+      ],
+      "properties": {
+        "lever": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "pos": {
+          "$ref": "#/$defs/position"
+        },
+        "legal": {
+          "type": "boolean"
+        },
+        "in_reach": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     },
@@ -3728,6 +3826,10 @@
         "sheet"
       ],
       "properties": {
+        "warning": {
+          "type": "string",
+          "minLength": 1
+        },
         "information": {
           "type": "array",
           "items": {
@@ -5296,6 +5398,12 @@
         "disabled"
       ],
       "properties": {
+        "status_effects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "id": {
           "type": "string"
         },
@@ -5309,7 +5417,8 @@
           "enum": [
             "standing",
             "sitting",
-            "lying"
+            "lying",
+            "bound"
           ]
         },
         "alive": {
@@ -5374,6 +5483,17 @@
         },
         "combat_values": {
           "$ref": "fight-response.schema.json#/$defs/combat_values"
+        }
+      }
+    },
+    "combat_fighter": {
+      "type": "object",
+      "required": [
+        "pending_charge"
+      ],
+      "properties": {
+        "pending_charge": {
+          "type": "boolean"
         }
       }
     }

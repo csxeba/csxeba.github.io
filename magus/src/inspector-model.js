@@ -106,8 +106,8 @@ const STATE_NAMES = {
   unconscious: "eszméletét veszti",
   conscious: "magához tér",
   dead: "meghal",
-  paralysed: "megbénult",
-  severed: "levágva",
+  paralysed: "lesérült",
+  severed: "súlyosan lesérült",
 };
 
 const ATTACK_RESULTS = {
@@ -519,7 +519,7 @@ function potionCalc(data) {
 }
 
 function potionBadges(data) {
-  return (data.cured ?? []).length > 0 ? ["bénulás gyógyult"] : [];
+  return (data.cured ?? []).length > 0 ? ["lesérülés gyógyult"] : [];
 }
 
 function powerUseCalc(data) {
@@ -760,6 +760,16 @@ function guardAlertBadges(data) {
   return reasonLabel === undefined ? [] : [reasonLabel];
 }
 
+function statusCalc(data) {
+  return [
+    [data.strength, "Erő"],
+    [data.te, "TÉ"],
+  ]
+    .filter(([value]) => Number.isInteger(value) && value !== 0)
+    .map(([value, label]) => `${value > 0 ? "+" : "−"}${Math.abs(value)} ${label}`)
+    .join(", ");
+}
+
 function describe(event, names, weapons) {
   const data = event.data ?? {};
   switch (event.type) {
@@ -851,6 +861,13 @@ function describe(event, names, weapons) {
       };
     case "armor_wear":
       return { dice: "", calc: armorCalc(data), result: armorResult(data), badges: [] };
+    case "status":
+      return {
+        dice: "",
+        calc: statusCalc(data),
+        result: "megmérgezve",
+        badges: [],
+      };
     case "state_change":
       return {
         dice: "",
@@ -1048,9 +1065,15 @@ export function buildRows(response) {
       fpAfter[event.actor] = event.data.fp_after;
       epAfter[event.actor] = event.data.ep_after;
     }
+    if (event.type === "status" && event.target != null) {
+      const known = statuses.get(event.target) ?? [];
+      const added = statusBadges({ status_effects: [event.data?.status] });
+      statuses.set(event.target, [...new Set([...known, ...added])]);
+    }
     const description = describe(event, names, weapons);
     const isRanged = event.type === "attack" && event.data?.kind === "ranged";
-    const actorStatuses = statuses.get(event.actor) ?? [];
+    const actorStatuses =
+      statuses.get(event.type === "status" ? event.target : event.actor) ?? [];
     rows.push({
       index,
       round: event.round,

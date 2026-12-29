@@ -1207,6 +1207,11 @@ function renderLevelUpEditor(activeHero, draft, preview, handlers) {
   if (typeof reasonText === "string" && reasonText !== "") {
     previewBox.append(element("span", "sheet-levelup-reason", reasonText));
   }
+  if (summary.warning !== null) {
+    const warningNode = element("p", "sheet-levelup-warning", summary.warning);
+    warningNode.setAttribute("role", "alert");
+    previewBox.append(warningNode);
+  }
   if (summary.automatic !== null) {
     const automatic = summary.automatic;
     const automaticTotal =
@@ -1524,6 +1529,7 @@ export function createCharacterSheetPanel({
   }
 
   function toggleLevelUpEditing(activeHero) {
+    const entering = !editing;
     if (editing) {
       resetEditor();
     } else {
@@ -1533,6 +1539,9 @@ export function createCharacterSheetPanel({
       preview = null;
     }
     render(lastView);
+    if (entering && typeof onLevelUpPreview === "function") {
+      onLevelUpPreview(activeHero.id, selectionForRequest(draft));
+    }
   }
 
   function changeLevelUp(activeHero, action) {

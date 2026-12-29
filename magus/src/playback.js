@@ -184,6 +184,9 @@ function applyLive(fighters, live) {
     fighter.fp = entry.fp;
     fighter.ep = entry.ep;
     fighter.disabled = copyDisabled(entry.disabled);
+    if (Array.isArray(entry.status_effects)) {
+      fighter.status_effects = [...entry.status_effects];
+    }
     if (entry.potions !== undefined) {
       fighter.potions = { ...entry.potions };
     }
@@ -232,60 +235,87 @@ export function createPlayback(response) {
   let fighters = {};
   let log = [];
   let hazards = [];
+  let pits = [];
   const syncs = new Map();
   let syncRevision = 0;
   const tracker = createInitiativeTracker();
 
   function nameOf(id) {
-    return response.fighters.find((fighter) => fighter.id === id)?.name ?? id ?? "";
+    return baseFighters.find((fighter) => fighter.id === id)?.name ?? id ?? "";
+  }
+
+  function createFighterState(fighter) {
+    return {
+      fp: fighter.fp,
+      ep: fighter.ep,
+      maxFp: fighter.max_fp,
+      maxEp: fighter.max_ep,
+      disabled: copyDisabled(fighter.disabled),
+      conscious: fighter.conscious ?? true,
+      alive: fighter.alive ?? true,
+      posture: fighter.posture ?? "standing",
+      pos: copyPosition(fighter.position),
+      facing: fighter.facing ?? null,
+      inHand: fighter.in_hand ?? null,
+      offHand: fighter.character_sheet?.hands?.off?.id ?? null,
+      shield: fighter.character_sheet?.hands?.shield?.id ?? null,
+      stance: fighter.character_sheet?.hands?.stance ?? "base",
+      defenceWeapon: fighter.character_sheet?.hands?.defence_weapon ?? null,
+      armorSfe: fighter.character_sheet?.armor?.sfe ?? 0,
+      armorDestroyed: fighter.character_sheet?.armor?.destroyed ?? false,
+      rageActive: fighter.character_sheet?.effects?.rage_active ?? false,
+      rageRoundsLeft: fighter.character_sheet?.effects?.rage_rounds_left ?? null,
+      defending: null,
+      ammo: initialAmmo(fighter),
+      pendingCharge: fighter.pending_charge === true,
+      potions: { ...(fighter.potions ?? {}) },
+      motion: null,
+      powerPools: powerPoolsFrom(fighter.character_sheet?.powers),
+      powerActive: cloneActiveList(
+        fighter.character_sheet?.effects?.active_powers ??
+          fighter.character_sheet?.powers?.active,
+      ),
+      powerPending:
+        fighter.character_sheet?.powers?.pending !== null &&
+        fighter.character_sheet?.powers?.pending !== undefined &&
+        typeof fighter.character_sheet.powers.pending === "object"
+          ? { ...fighter.character_sheet.powers.pending }
+          : null,
+      wasDown: false,
+      bystander: fighter.bystander === true,
+      unseen: false,
+      status_effects: [...(fighter.status_effects ?? [])],
+    };
+  }
+
+  function addFighters(added) {
+    if (!Array.isArray(added) || added.length === 0) {
+      return;
+    }
+    for (const fighter of added) {
+      if (fighter === null || typeof fighter !== "object" || typeof fighter.id !== "string") {
+        continue;
+      }
+      if (Object.hasOwn(fighters, fighter.id)) {
+        continue;
+      }
+      baseFighters = [...baseFighters, fighter];
+      specs.set(
+        fighter.id,
+        new Map((fighter.weapons ?? []).map((weapon) => [weapon.id, weapon])),
+      );
+      fighters[fighter.id] = createFighterState(fighter);
+    }
   }
 
   function reset() {
     fighters = {};
     for (const fighter of baseFighters) {
-      fighters[fighter.id] = {
-        fp: fighter.fp,
-        ep: fighter.ep,
-        maxFp: fighter.max_fp,
-        maxEp: fighter.max_ep,
-        disabled: copyDisabled(fighter.disabled),
-        conscious: fighter.conscious ?? true,
-        alive: fighter.alive ?? true,
-        posture: fighter.posture ?? "standing",
-        pos: copyPosition(fighter.position),
-        facing: fighter.facing ?? null,
-        inHand: fighter.in_hand ?? null,
-        offHand: fighter.character_sheet?.hands?.off?.id ?? null,
-        shield: fighter.character_sheet?.hands?.shield?.id ?? null,
-        stance: fighter.character_sheet?.hands?.stance ?? "base",
-        defenceWeapon: fighter.character_sheet?.hands?.defence_weapon ?? null,
-        armorSfe: fighter.character_sheet?.armor?.sfe ?? 0,
-        armorDestroyed: fighter.character_sheet?.armor?.destroyed ?? false,
-        rageActive: fighter.character_sheet?.effects?.rage_active ?? false,
-        rageRoundsLeft: fighter.character_sheet?.effects?.rage_rounds_left ?? null,
-        defending: null,
-        ammo: initialAmmo(fighter),
-        pendingCharge: fighter.pending_charge === true,
-        potions: { ...(fighter.potions ?? {}) },
-        motion: null,
-        powerPools: powerPoolsFrom(fighter.character_sheet?.powers),
-        powerActive: cloneActiveList(
-          fighter.character_sheet?.effects?.active_powers ??
-            fighter.character_sheet?.powers?.active,
-        ),
-        powerPending:
-          fighter.character_sheet?.powers?.pending !== null &&
-          fighter.character_sheet?.powers?.pending !== undefined &&
-          typeof fighter.character_sheet.powers.pending === "object"
-            ? { ...fighter.character_sheet.powers.pending }
-            : null,
-        wasDown: false,
-        bystander: fighter.bystander === true,
-        unseen: false,
-      };
+      fighters[fighter.id] = createFighterState(fighter);
     }
     log = [];
     hazards = [];
+    pits = [];
     pass = 1;
     actor = null;
     index = -1;
@@ -537,6 +567,14 @@ export function createPlayback(response) {
       if (id !== null) {
         hazards = hazards.filter((hazard) => hazard.id !== id);
       }
+    } else if (event.type === "interact" && Array.isArray(event.data?.cells)) {
+      pits = [...pits, ...event.data.cells.map((cell) => [cell[0], cell[1]])];
+    } else if (event.type === "trap_fall") {
+      const target = fighters[event.actor];
+      if (target !== undefined) {
+        target.fallen = true;
+        target.conscious = false;
+      }
     } else if (event.type === "state_change") {
       const id = event.actor ?? event.target;
       const target = id === null || id === undefined ? undefined : fighters[id];
@@ -583,6 +621,12 @@ export function createPlayback(response) {
           target.stance = "base";
           target.defenceWeapon = null;
         }
+      }
+    }
+    if (event.type === "status") {
+      const target = fighters[event.target];
+      if (target !== undefined && !target.status_effects.includes(event.data.status)) {
+        target.status_effects = [...target.status_effects, event.data.status];
       }
     }
     applyCharge(fighters, event);
@@ -636,6 +680,7 @@ export function createPlayback(response) {
         disabled: fighter.disabled.map((entry) => ({ part: entry.part, kind: entry.kind })),
         pos: copyPosition(fighter.pos),
         ammo: { ...fighter.ammo },
+        status_effects: [...fighter.status_effects],
         potions: { ...fighter.potions },
         motion: copyMotion(fighter.motion),
         powerPools: { ...fighter.powerPools },
@@ -659,6 +704,7 @@ export function createPlayback(response) {
         ...hazard,
         cells: hazard.cells.map((cell) => [cell[0], cell[1]]),
       })),
+      pits: pits.map((cell) => [cell[0], cell[1]]),
       initiative: tracker.snapshot(fighters),
       log: [...log],
       lastEvent: index >= 0 ? events[index] : null,
@@ -748,5 +794,16 @@ export function createPlayback(response) {
 
   reset();
 
-  return { state, step, stepBack, seek, done, append, sync, pendingTransitions, rebaseFighters };
+  return {
+    state,
+    step,
+    stepBack,
+    seek,
+    done,
+    append,
+    sync,
+    pendingTransitions,
+    rebaseFighters,
+    addFighters,
+  };
 }

@@ -3,16 +3,16 @@ const ONES_LABELS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 const D6_LABELS = ["1", "2", "3", "4", "5", "6"];
 const D10_LABELS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
 
-const ROLL_NORMAL = 900;
-const SETTLE_NORMAL = 460;
-const STEP_NORMAL = 750;
-const DEFENSE_NORMAL = 750;
-const VERDICT_NORMAL = 700;
-const FINAL_NORMAL = 700;
-const FLARE_NORMAL = 320;
-const BONUS_ROLL_NORMAL = 480;
-const BONUS_SETTLE_NORMAL = 200;
-const INITIATIVE_HOLD_NORMAL = 700;
+const ROLL_NORMAL = 550;
+const SETTLE_NORMAL = 250;
+const STEP_NORMAL = 280;
+const DEFENSE_NORMAL = 280;
+const VERDICT_NORMAL = 550;
+const FINAL_NORMAL = 500;
+const FLARE_NORMAL = 250;
+const BONUS_ROLL_NORMAL = 350;
+const BONUS_SETTLE_NORMAL = 150;
+const INITIATIVE_HOLD_NORMAL = 600;
 
 const ROLL_REDUCED = 160;
 const SETTLE_REDUCED = 40;

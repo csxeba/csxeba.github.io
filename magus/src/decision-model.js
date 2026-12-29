@@ -366,18 +366,35 @@ export function intentForDoor(options, cell) {
   return { reason: option.reason ?? null };
 }
 
+function withPreview(intent, option) {
+  return option.preview === undefined ? { intent } : { intent, preview: option.preview };
+}
+
+export function intentForLever(options, cell) {
+  const option = (options?.levers ?? []).find(
+    (candidate) => candidate.pos[0] === cell[0] && candidate.pos[1] === cell[1],
+  );
+  if (option === undefined) {
+    return null;
+  }
+  if (option.legal === true) {
+    return { intent: { kind: "interact", target: option.lever } };
+  }
+  return option.in_reach === true ? { reason: option.reason ?? null } : null;
+}
+
 export function intentForEnemy(options, reach, ability, activeSlot, weapons, targetId) {
   if (ability === "attack") {
     if (slotKind(weapons, activeSlot) === "melee") {
       const option = findOption(options?.melee, targetId);
       if (option !== null && option.legal === true) {
-        return { intent: { kind: "melee", target: targetId } };
+        return withPreview({ kind: "melee", target: targetId }, option);
       }
       return { reason: option?.reason ?? null };
     }
     const option = findOption(options?.ranged, targetId, activeSlot);
     if (option !== null && option.legal === true) {
-      return { intent: { kind: "ranged", target: targetId, slot: activeSlot } };
+      return withPreview({ kind: "ranged", target: targetId, slot: activeSlot }, option);
     }
     return { reason: option?.reason ?? null };
   }
@@ -391,21 +408,21 @@ export function intentForEnemy(options, reach, ability, activeSlot, weapons, tar
   if (ability === "shield_bash") {
     const option = findOption(options?.shield_bash, targetId);
     if (option !== null && option.legal === true) {
-      return { intent: { kind: "shield_bash", target: targetId } };
+      return withPreview({ kind: "shield_bash", target: targetId }, option);
     }
     return { reason: option?.reason ?? null };
   }
   if (ability === "disarm") {
     const option = findOption(options?.disarm, targetId);
     if (option !== null && option.legal === true) {
-      return { intent: { kind: "disarm", target: targetId } };
+      return withPreview({ kind: "disarm", target: targetId }, option);
     }
     return { reason: option?.reason ?? null };
   }
   if (ability === "charge") {
     const option = findOption(options?.charge, targetId);
     if (option !== null && option.legal === true) {
-      return { intent: { kind: "charge", target: targetId } };
+      return withPreview({ kind: "charge", target: targetId }, option);
     }
     if (option === null) {
       const entry = (reach?.charges ?? []).find((candidate) => candidate.target === targetId);
@@ -418,15 +435,37 @@ export function intentForEnemy(options, reach, ability, activeSlot, weapons, tar
   return { reason: null };
 }
 
+export function attackPreviewText(preview) {
+  if (preview === null || typeof preview !== "object" || !Number.isInteger(preview.hit_chance)) {
+    return null;
+  }
+  const label = preview.feint === true ? "Csel esélye" : "Találati esély";
+  const parts = [`${label}: ${preview.hit_chance}%`];
+  if (typeof preview.damage === "string" && preview.damage !== "") {
+    const range = Number.isInteger(preview.damage_max)
+      ? `${preview.damage_min}–${preview.damage_max}`
+      : `${preview.damage_min}+`;
+    parts.push(`Sebzés: ${preview.damage} (${range})`);
+  }
+  return parts.join(" · ");
+}
+
 export function enemyPreview(result, reach, targetId, cell) {
   const kind = result?.intent?.kind;
+  const odds = attackPreviewText(result?.preview);
+  const withOdds = (text) => [text, odds].filter((part) => part !== null).join(" · ");
   if (kind === "melee") {
     const step = (reach?.steps ?? []).find((entry) => entry.target === targetId);
-    return step === undefined ? null : { path: step.path, text: STEP_ATTACK_TEXT, cell };
+    if (step !== undefined) {
+      return { path: step.path, text: withOdds(STEP_ATTACK_TEXT), cell };
+    }
   }
   if (kind === "charge") {
     const route = (reach?.charges ?? []).find((entry) => entry.target === targetId);
-    return { path: route?.path ?? [], text: CHARGE_PREVIEW_TEXT, cell };
+    return { path: route?.path ?? [], text: withOdds(CHARGE_PREVIEW_TEXT), cell };
+  }
+  if (odds !== null) {
+    return { path: [], text: odds, cell };
   }
   const reason = result?.reason ?? null;
   return typeof reason === "string" ? { path: [], text: reason, cell } : null;

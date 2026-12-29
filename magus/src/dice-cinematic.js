@@ -2,10 +2,10 @@ import { isAttackViewKind, runAttackCinematicView } from "./attack-cinematic-vie
 
 const OVERLAY_CLASS = "dice-cinematic-overlay";
 const CARD_CLASS = "dice-cinematic-card";
-const FOCUS_MS = 420;
+const FOCUS_MS = 320;
 const FRAMING_FRACTION = 0.8;
 const FRAMING_PADDING_CELLS = 0.5;
-const FADE_MS = 360;
+const FADE_MS = 220;
 const ROLL_MS = 900;
 const SETTLE_MS = 460;
 const INTRO_MS = 140;
@@ -21,6 +21,15 @@ const TENS_LABELS = ["00", "10", "20", "30", "40", "50", "60", "70", "80", "90"]
 const ONES_LABELS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 const D6_LABELS = ["1", "2", "3", "4", "5", "6"];
 const D10_ONE_TO_TEN_LABELS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
+
+const POISON_SVG = `<svg class="dice-poison" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+<path class="dice-poison-blade" d="M18 18 L34 20 L76 62 L66 72 L24 30 Z"/>
+<path class="dice-poison-guard" d="M58 82 L86 54"/>
+<path class="dice-poison-grip" d="M74 70 L96 92"/>
+<path class="dice-poison-drop dice-poison-drop-first" d="M22 34 C 30 46, 34 52, 28 58 C 20 62, 14 54, 22 34 Z"/>
+<path class="dice-poison-drop dice-poison-drop-second" d="M42 54 C 48 64, 50 68, 46 72 C 40 76, 34 68, 42 54 Z"/>
+<ellipse class="dice-poison-wound" cx="30" cy="100" rx="24" ry="8"/>
+</svg>`;
 
 const SWORD_SVG = `<svg class="dice-sword" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
 <path class="dice-sword-slash" d="M8 104 C 34 92, 74 54, 112 16"/>
@@ -682,6 +691,9 @@ export function createDiceCinematic(container, options = {}) {
     if (cinematic.icon === "sword") {
       iconNode.classList.add("is-sword");
       iconNode.innerHTML = SWORD_SVG;
+    } else if (cinematic.icon === "poison") {
+      iconNode.classList.add("is-poison");
+      iconNode.innerHTML = POISON_SVG;
     } else if (
       cinematic.icon === "power" ||
       cinematic.kind === "power" ||
