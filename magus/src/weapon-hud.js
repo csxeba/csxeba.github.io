@@ -153,7 +153,7 @@ export function createWeaponHud(
     }
     const node = button(rage.active ? "rage-button is-active" : "rage-button", rage.label);
     node.disabled = !rage.enabled;
-    node.title = rage.reason ?? "";
+    node.title = rage.tooltip ?? rage.reason ?? "";
     node.addEventListener("click", () => {
       if (!rage.enabled) {
         return;

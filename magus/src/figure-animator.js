@@ -167,6 +167,7 @@ export function createFigureAnimator({
       blendElapsed = 0;
       return;
     }
+    const previousActive = active.action;
     const previous = currentWeights();
     const weights = previous
       .filter((entry) => entry.action !== action && entry.weight > 1e-6)
@@ -176,13 +177,21 @@ export function createFigureAnimator({
         entry.action.stop();
       }
     }
+    if (
+      previousActive !== action &&
+      !weights.some((item) => item.action === previousActive)
+    ) {
+      previousActive.stop();
+    }
     const total = weights.reduce((sum, entry) => sum + entry.startWeight, 0);
     action.reset();
     action.play();
     active = { key, clip, pose, action };
     if (total <= 0) {
       for (const entry of fading) {
-        entry.action.stop();
+        if (entry.action !== action) {
+          entry.action.stop();
+        }
       }
       fading = [];
       blending = false;

@@ -35,7 +35,7 @@ export function createProjectiles(board, onLightning) {
       if (arrow !== null) {
         arrow.scale.setScalar(scale);
       }
-      const dagger = addGroup(rig.models?.get("dagger"), Math.PI / 2);
+      const dagger = addGroup(rig.models?.get("dobotor") ?? rig.models?.get("dagger"), Math.PI / 2);
       if (dagger !== null) {
         dagger.scale.setScalar(scale);
       }

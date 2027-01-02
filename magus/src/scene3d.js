@@ -21,35 +21,29 @@ import {
   worldToCell,
 } from "./camera-model.js";
 import {
-  DOOR_LEAF_WIDTH,
   DOOR_SWING_MS,
   boardTiles,
   cellFromWorld,
   characterKey,
   doorCellsForEvent,
-  doorLeafMirrored,
-  WALL_THICKNESS,
-  wallSegments,
-  doorOpenYaw,
   doorSwingYaw,
-  doorYaw,
-  floorKind,
   isKnownCharacter,
   isLightSource,
   lightProfile,
   torchFlicker,
   WALL_MOUNTED_PROPS,
+  propYaw,
   wallMount,
   pathPoint,
 } from "./scene3d-model.js";
 import { PROP_FOR_EVENT, isCast, poseFor } from "./anim-model.js";
 import { weaponAttack, weaponAttachRotation, weaponModel } from "./weapon-models.js";
-import { applyBowDraw, createFigureAnimator } from "./figure-animator.js";
-import { figureSlots } from "./figure-look.js";
+import { applyBowDraw } from "./figure-animator.js";
+import { mountFigure } from "./fighter-figure.js";
+import { attachShield, detachShield } from "./fighter-shield.js";
 import { createSeatedFx } from "./seated-fx.js";
-import { lightFigure, setFigureLight, tintPoisoned } from "./figure-light.js";
-import { createFigure } from "./figure-merge.js";
-import { sideColor } from "./side-colors.js";
+import { setFigureLight, tintPoisoned } from "./figure-light.js";
+import { ALLY_COLOR, sideColor } from "./side-colors.js";
 import { LONG_PRESS_MS, createTouchInputState } from "./touch-input-model.js";
 import { GLOW_INTENSITY, addStatic, cloneModel } from "./scene3d-objects.js";
 import {
@@ -59,10 +53,16 @@ import {
   createParchmentModel,
   createTorchLight,
 } from "./scene3d-fixtures.js";
-import { createWallLayer, doorFrameBody, doorLeafBody } from "./scene3d-walls.js";
+import { createStructures, raisePortcullis } from "./scene3d-structures.js";
+import { createWallLayer } from "./scene3d-walls.js";
 import { createProjectiles } from "./scene3d-projectiles.js";
 import { createOverlayLayer } from "./scene3d-overlay.js";
+import { createBackdrop } from "./scene-backdrop.js";
+import { backdropEnabled, markBackdropPresent, onBackdropChange } from "./graphics-settings.js";
+import { applyPresence } from "./intervener-motion.js";
+import { createPathMarkers } from "./scene3d-path.js";
 import { createPowerFx, prefersReducedMotion } from "./power-fx.js";
+import { createRuneFx } from "./rune-fx.js";
 import { createTorchFlames } from "./torch-flames.js";
 import { statusBadges } from "./hud.js";
 
@@ -73,8 +73,6 @@ const PAN_SPEED_PX = 700;
 const RING_PULSE_MS = 900;
 const GUIDE_PULSE_MS = 1100;
 const RIGHT_CLICK_SLOP = 6;
-const FLOOR_SCALE = 0.5;
-const BARS_SCALE = new THREE.Vector3(0.25, 0.25, 1);
 const FALL_DEPTH = 1.6;
 const GRATE_SCALE = new THREE.Vector3(0.25, 0.5, 0.5);
 const OPEN_GRATE_SCALE = new THREE.Vector3(0.25, 0.25, 0.25);
@@ -87,7 +85,7 @@ const BED_SCALE = 0.33;
 const BED_YAW = Math.PI / 2;
 const SHELF_SCALE = 1;
 const SHELF_LIFT = 0.3;
-const PROP_SCALES = { shelf: SHELF_SCALE, parchment: 0.72 };
+const PROP_SCALES = { shelf: SHELF_SCALE, parchment: 0.72, rubble: 0.14 };
 const PROP_LIFTS = { shelf: SHELF_LIFT, sword: 0.22 };
 const MOUNT_HEIGHTS = { torch_mounted: 0.55, lever: 0.45, sword: 0.15 };
 const MOUNT_INSET = 0.6;
@@ -97,6 +95,7 @@ const FLAME_OFFSETS = {
   torch_lit: new THREE.Vector3(0, 0.82, 0),
   candle_lit: new THREE.Vector3(0, 0.5, 0),
   candle_thin_lit: new THREE.Vector3(0, 0.6, 0),
+  signal_fire_lit: new THREE.Vector3(0, 1.5, 0),
 };
 const LIGHT_LIFT = 0.25;
 const PROCEDURAL_MODELS = {
@@ -106,24 +105,8 @@ const PROCEDURAL_MODELS = {
 const TARGET_HEIGHT = 0.9;
 const RING_INNER = 0.26;
 const RING_OUTER = 0.36;
-const OVERHEAD_GAP = 0.12;
-const HEAD_CLEARANCE = 0.35;
-const OVERHEAD_FALLBACK_HEIGHT = 2.4;
-const DEFAULT_FIGURE_SCALE = 0.4;
-const HEAD_POSITION = new THREE.Vector3();
-
-export function overheadTopFor(headHeight, scale) {
-  const figureScale =
-    Number.isFinite(scale) && scale > 0 ? scale : DEFAULT_FIGURE_SCALE;
-  if (Number.isFinite(headHeight) && headHeight > 0) {
-    return (headHeight + HEAD_CLEARANCE) * figureScale + OVERHEAD_GAP;
-  }
-  return OVERHEAD_FALLBACK_HEIGHT * figureScale + OVERHEAD_GAP;
-}
 
 const MARKER_Y = 0.05;
-const PATH_MAX_POINTS = 48;
-const PATH_DISC_COUNT = 48;
 const sharedRenderers = new WeakMap();
 let warnedUnknownModel = false;
 let warnedUnknownWeapon = false;
@@ -135,16 +118,20 @@ const POWER_FX_EVENTS = new Set([
   "magic_damage",
   "hazard_start",
   "hazard_damage",
+  "psi_shield",
+  "intervener_gate",
+  "intervener_word",
+  "intervener_leave",
 ]);
 
 export function powerFxReady(event, progress, lastPowerFxEvent, fighterViews) {
   if (event === null || event === lastPowerFxEvent || !POWER_FX_EVENTS.has(event.type)) {
     return false;
   }
-  if (event.type !== "power_use") {
+  if (event.type !== "power_use" && event.type !== "intervener_word") {
     return true;
   }
-  if (!isCast(event)) {
+  if (event.type === "power_use" && !isCast(event)) {
     return false;
   }
   const view = fighterViews.get(event.actor);
@@ -196,29 +183,6 @@ export function gripOf(fighterState) {
     return "dual";
   }
   return grip;
-}
-
-function createRoundShield() {
-  const group = new THREE.Group();
-  const wood = new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: 0.85 });
-  const metal = new THREE.MeshStandardMaterial({
-    color: 0x9aa0a6,
-    metalness: 0.65,
-    roughness: 0.35,
-  });
-  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.035, 24), wood);
-  disc.rotation.z = Math.PI / 2;
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.025, 8, 24), metal);
-  rim.rotation.y = Math.PI / 2;
-  const boss = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), metal);
-  boss.position.x = 0.03;
-  disc.castShadow = true;
-  rim.castShadow = true;
-  boss.castShadow = true;
-  group.add(disc, rim, boss);
-  group.position.set(0.1, 0, 0);
-  group.userData.procedural = true;
-  return group;
 }
 
 function weaponInfo(weaponId) {
@@ -317,11 +281,6 @@ function travelYaw(path, tween) {
   return Math.atan2(dx, dz);
 }
 
-function doorHinge(x, y, yaw) {
-  const half = DOOR_LEAF_WIDTH / 2;
-  return new THREE.Vector3(x + 0.5 - half * Math.cos(yaw), 0, y + 0.5 + half * Math.sin(yaw));
-}
-
 export function createScene3d(canvas, overlayCanvas, assets, response, options = {}) {
   const { initialView = null, onTap = null, onRightClick = null, playerSide = null } = options;
   const scene = response.scene;
@@ -333,6 +292,16 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
   const threeScene = new THREE.Scene();
   threeScene.background = new THREE.Color(lighting.background);
   setFigureLight(threeScene, lighting.figure);
+  const backdrop = createBackdrop(threeScene, scene, width, height, {
+    enabled: backdropEnabled(),
+  });
+  const unsubscribeBackdrop =
+    backdrop === null
+      ? null
+      : onBackdropChange((enabled) => {
+          backdrop.setEnabled(enabled);
+        });
+  const releaseBackdrop = backdrop === null ? null : markBackdropPresent();
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 120);
   const baseOffset = cameraOffset(0, CAMERA_DISTANCE);
   const horizontalRadius = Math.hypot(baseOffset.x, baseOffset.z);
@@ -368,7 +337,6 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
   const listeners = [];
   const disposables = [];
   const walls = createWallLayer(threeScene, disposables);
-  const doorLeaves = new Map();
   const grates = new Map();
   const fadeTargets = [];
   const cellScratch = { x: 0, z: 0 };
@@ -720,13 +688,11 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     targetAngle += shortestDelta(targetAngle, angleForStep(targetStep));
   }
 
-  const woodFloor = floorKind(scene) === "floor_wood";
-  const floorSource = assets.dungeon.get(woodFloor ? "floor_wood" : "floor");
-  const wallSource = assets.dungeon.get("wall");
+  const structures = createStructures(threeScene, scene, assets, walls, disposables);
+  const doorLeaves = structures.doorLeaves;
   const tableSource = assets.dungeon.get("table");
   const barrelSource = assets.dungeon.get("barrel");
   const bedSource = assets.dungeon.get("bed");
-  const cellBarsSource = assets.dungeon.get("cell_bars");
   const grateSource = assets.dungeon.get("floor_grate");
   const openGrateSource = assets.dungeon.get("floor_grate_open");
   const pitGeometry = new THREE.PlaneGeometry(1, 1);
@@ -734,43 +700,17 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
   const pitSource = new THREE.Mesh(pitGeometry, pitMaterial);
   pitSource.rotation.x = -Math.PI / 2;
   disposables.push(pitGeometry, pitMaterial);
-  const doorLeaf = doorLeafBody();
-  const doorFrame = doorFrameBody();
-  const doorParts = new Set();
-  [doorLeaf, doorFrame].forEach((root) =>
-    root.traverse((node) => {
-      if (node.isMesh) {
-        doorParts.add(node.geometry);
-        doorParts.add(node.material);
-      }
-    }),
-  );
-  disposables.push(...doorParts);
   for (const tile of boardTiles(scene)) {
     const position = new THREE.Vector3(tile.x + 0.5, 0, tile.y + 0.5);
     if (tile.kind !== "floor_grate" && tile.kind !== "floor_grate_open") {
-      addStatic(threeScene, floorSource, position, FLOOR_SCALE, false);
+      structures.addFloor(tile, position);
     }
     if (tile.kind === "wall" || tile.kind === "secret_wall") {
-      for (const segment of wallSegments(scene, tile.x, tile.y)) {
-        const along = segment.yaw === 0;
-        const piece = new THREE.Vector3(
-          position.x + (along ? segment.offset : 0),
-          0,
-          position.z + (along ? 0 : segment.offset),
-        );
-        const scale = new THREE.Vector3(segment.length / 4, 0.25, WALL_THICKNESS);
-        walls.add(wallSource, piece, [tile.x, tile.y], segment.yaw, scale);
-      }
+      structures.addWall(tile, position);
+    } else if (tile.kind === "battlement") {
+      structures.addBattlement(tile, position);
     } else if (tile.kind === "cell_bars") {
-      addStatic(
-        threeScene,
-        cellBarsSource,
-        position,
-        BARS_SCALE,
-        true,
-        doorYaw(scene, tile.x, tile.y),
-      );
+      structures.addBars(tile, position);
     } else if (tile.kind === "floor_grate") {
       const open = [
         addStatic(threeScene, pitSource, new THREE.Vector3(position.x, 0.001, position.z), 1, false),
@@ -795,29 +735,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     } else if (tile.kind === "bed") {
       addStatic(threeScene, bedSource, position, BED_SCALE, true, BED_YAW);
     } else if (tile.kind === "door" || tile.kind === "door_open") {
-      const frameYaw = doorYaw(scene, tile.x, tile.y);
-      const mirrored = doorLeafMirrored(scene, tile.x, tile.y);
-      const yaw = mirrored ? frameYaw + Math.PI : frameYaw;
-      const swing = doorOpenYaw(scene, tile.x, tile.y) - frameYaw;
-      const openYaw = mirrored ? yaw - swing : yaw + swing;
-      const open = tile.kind === "door_open";
-      walls.add(doorFrame, position, [tile.x, tile.y], frameYaw, 1);
-      const leaf = walls.add(
-        doorLeaf,
-        doorHinge(tile.x, tile.y, yaw),
-        [tile.x, tile.y],
-        open ? openYaw : yaw,
-        1,
-      );
-      if (leaf !== null) {
-        doorLeaves.set(`${tile.x},${tile.y}`, {
-          object: leaf,
-          closedYaw: yaw,
-          openYaw,
-          open,
-          anim: null,
-        });
-      }
+      structures.addDoor(tile, position);
     }
   }
   const propViews = new Map();
@@ -874,10 +792,11 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       position,
       PROP_SCALES[item.prop] ?? PROP_SCALE,
       true,
-      mount === null ? 0 : mount.yaw,
+      propYaw(item.facing) ?? mount?.yaw ?? 0,
       glowing ? GLOW_INTENSITY : 0,
       materials,
     );
+    const fading = object === null ? null : walls.trackTall(object);
     let flame = null;
     let light = null;
     if (object !== null && isLightSource(item)) {
@@ -905,9 +824,11 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       flame,
       light,
       ring,
+      fading,
       seed: (item.pos?.[0] ?? 0) * 7.3 + (item.pos?.[1] ?? 0) * 3.1,
       glowing,
       prop: item.prop,
+      facing: item.facing,
       pos: Array.isArray(item.pos) ? [item.pos[0], item.pos[1]] : [0, 0],
     });
   }
@@ -934,6 +855,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     if (view === undefined) {
       return;
     }
+    view.fading?.release();
     view.object?.removeFromParent();
     view.light?.dispose();
     disposeRing(view.ring);
@@ -958,6 +880,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       if (
         existing !== undefined &&
         existing.prop === entry.item.prop &&
+        existing.facing === entry.item.facing &&
         existing.glowing === (entry.item.kind !== "prop") &&
         existing.pos[0] === pos[0] &&
         existing.pos[1] === pos[1]
@@ -1017,44 +940,12 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       assets.characters.get(modelKey) ?? assets.characters.get(assets.figures.defaultCharacter);
     const group = new THREE.Group();
     group.userData.fighterId = fighter.id;
-    let model = null;
-    let animator = null;
-    let figure = null;
-    const figureScale = rig.scale;
-    let overheadTop = overheadTopFor(null, figureScale);
-    const skeletonMeshes = [];
-    const bones = { r: null, l: null };
-    let chest = null;
-    if (source !== undefined) {
-      figure = createFigure(
-        source,
-        assets.looks?.get(modelKey) ?? null,
-        fighter.appearance?.look ?? null,
-      );
-      model = figure?.model ?? null;
-    }
-    if (model !== null) {
-      const slots = figureSlots(model);
-      let headHeight = null;
-      if (slots.head !== null) {
-        model.updateMatrixWorld(true);
-        headHeight = slots.head.getWorldPosition(HEAD_POSITION).y;
-      }
-      overheadTop = overheadTopFor(headHeight, figureScale);
-      model.scale.setScalar(rig.scale);
-      bones.r = slots.r;
-      bones.l = slots.l;
-      chest = slots.chest;
-      model.traverse((node) => {
-        if (node.isSkinnedMesh) {
-          skeletonMeshes.push(node);
-        }
-      });
-      group.add(model);
-      group.updateMatrixWorld(true);
-      animator = createFigureAnimator({ model, rig, timeScale, modelKey });
-    }
-    const ringColor = sideColor(playerSide, fighter.side);
+    const ringColor =
+      fighter.intervener === true
+        ? 0x8f6bff
+        : fighter.ally === true
+          ? ALLY_COLOR
+          : sideColor(playerSide, fighter.side);
     const ringMaterial = new THREE.MeshBasicMaterial({
       color: ringColor,
       transparent: true,
@@ -1069,24 +960,17 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     ring.position.y = 0.03;
     group.add(ring);
     threeScene.add(group);
-    fighterViews.set(fighter.id, {
+    const fighterView = {
       fighter,
       modelKey,
       rig,
       group,
-      model,
-      figure,
-      animator,
-      pose: null,
-      skeletonMeshes,
-      poisoned: false,
-      bones,
-      chest,
-      overheadTop,
       anchor: { x: 0, y: 0 },
       overhead: {
         name: fighter.name,
         color: ringColor,
+        ally: fighter.ally === true,
+        intervener: fighter.intervener === true,
         ep: fighter.max_ep,
         maxEp: fighter.max_ep,
         fp: fighter.max_fp,
@@ -1096,7 +980,17 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       weapons: { r: { key: null, object: null }, l: { key: null, object: null } },
       shield: { key: null, object: null },
       fadeCell: [0, 0],
+    };
+    mountFigure(fighterView, {
+      assets,
+      source,
+      modelKey,
+      fighter,
+      timeScale: () => timeScale,
+      closed: () => disposed,
+      beforeRefresh: dropEquipment,
     });
+    fighterViews.set(fighter.id, fighterView);
   }
 
   function addFighters(list) {
@@ -1250,48 +1144,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
   hoverMarker.visible = false;
   threeScene.add(hoverMarker);
 
-  const pathDiscGeometry = new THREE.CircleGeometry(0.16, 20);
-  const pathDiscMaterial = new THREE.MeshBasicMaterial({
-    color: 0xb8730a,
-    transparent: true,
-    opacity: 0.55,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-  });
-  const pathEndGeometry = new THREE.CircleGeometry(0.24, 24);
-  const pathEndMaterial = new THREE.MeshBasicMaterial({
-    color: 0xffc21a,
-    transparent: true,
-    opacity: 0.85,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-  });
-  const pathDiscs = [];
-  for (let index = 0; index < PATH_DISC_COUNT; index += 1) {
-    const disc = new THREE.Mesh(pathDiscGeometry, pathDiscMaterial);
-    disc.rotation.x = -Math.PI / 2;
-    disc.visible = false;
-    threeScene.add(disc);
-    pathDiscs.push(disc);
-  }
-  const pathEnd = new THREE.Mesh(pathEndGeometry, pathEndMaterial);
-  pathEnd.rotation.x = -Math.PI / 2;
-  pathEnd.visible = false;
-  threeScene.add(pathEnd);
-  const pathPositions = new Float32Array(PATH_MAX_POINTS * 3);
-  const pathGeometry = new THREE.BufferGeometry();
-  pathGeometry.setAttribute("position", new THREE.BufferAttribute(pathPositions, 3));
-  pathGeometry.setDrawRange(0, 0);
-  const pathLineMaterial = new THREE.LineBasicMaterial({
-    color: 0xb8730a,
-    transparent: true,
-    opacity: 0.75,
-    depthWrite: false,
-  });
-  const pathLine = new THREE.Line(pathGeometry, pathLineMaterial);
-  pathLine.frustumCulled = false;
-  pathLine.visible = false;
-  threeScene.add(pathLine);
+  const pathMarkers = createPathMarkers(threeScene, disposables);
   disposables.push(
     selectionGeometry,
     selectionMaterial,
@@ -1301,12 +1154,6 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     hoverEdges,
     hoverMaterial,
     hoverEdgeMaterial,
-    pathDiscGeometry,
-    pathDiscMaterial,
-    pathEndGeometry,
-    pathEndMaterial,
-    pathGeometry,
-    pathLineMaterial,
   );
 
   const overlay = createOverlayLayer({
@@ -1316,35 +1163,6 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     width,
     height,
   });
-
-  function updatePathMarkers(path) {
-    const cells = Array.isArray(path) ? path : [];
-    const count = Math.min(cells.length, PATH_MAX_POINTS);
-    for (let index = 0; index < count; index += 1) {
-      const world = cellToWorld(cells[index], cellScratch);
-      pathPositions[index * 3] = world.x;
-      pathPositions[index * 3 + 1] = MARKER_Y;
-      pathPositions[index * 3 + 2] = world.z;
-    }
-    pathGeometry.attributes.position.needsUpdate = true;
-    pathGeometry.setDrawRange(0, count);
-    pathLine.visible = count >= 2;
-    for (let index = 0; index < pathDiscs.length; index += 1) {
-      const disc = pathDiscs[index];
-      const show = index < count;
-      disc.visible = show;
-      if (show) {
-        const world = cellToWorld(cells[index], cellScratch);
-        disc.position.set(world.x, MARKER_Y, world.z);
-      }
-    }
-    const endCell = count > 0 ? cells[count - 1] : null;
-    pathEnd.visible = endCell !== null;
-    if (endCell !== null) {
-      const world = cellToWorld(endCell, cellScratch);
-      pathEnd.position.set(world.x, MARKER_Y + 0.002, world.z);
-    }
-  }
 
   function updateSelectionMarker(state, extras, now) {
     const selected =
@@ -1441,10 +1259,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
 
   function updateGuideMarkers(extras, now) {
     const cells = Array.isArray(extras?.guideCells) ? extras.guideCells : [];
-    const reducedMotion =
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reducedMotion = prefersReducedMotion(view);
     const pulse = (Math.sin((now / GUIDE_PULSE_MS) * Math.PI * 2) + 1) / 2;
     guideMaterial.opacity = reducedMotion ? 0.88 : 0.7 + pulse * 0.28;
     guideGlowMaterial.opacity = reducedMotion ? 0.24 : 0.1 + pulse * 0.16;
@@ -1508,6 +1323,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       const progress =
         leaf.anim.durationMs <= 0 ? 1 : Math.min(1, (now - leaf.anim.start) / leaf.anim.durationMs);
       leaf.object.rotation.y = doorSwingYaw(leaf.anim.from, leaf.anim.to, progress);
+      raisePortcullis(leaf.portcullis, progress);
       if (progress >= 1) {
         leaf.object.rotation.y = leaf.anim.to;
         leaf.anim = null;
@@ -1563,9 +1379,10 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
   function placeFighter(fighterView, fighterState, event, tween) {
     let world = null;
     let yaw = facingYaw(fighterState.facing);
+    const slide =
+      event.type === "shield_bash" && event.target === fighterView.fighter.id;
     if (
-      event.type === "move" &&
-      event.actor === fighterView.fighter.id &&
+      (event.type === "move" && event.actor === fighterView.fighter.id || slide) &&
       fighterState.motion !== null &&
       fighterState.motion !== undefined
     ) {
@@ -1573,7 +1390,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       if (world === null && fighterState.pos !== null) {
         world = cellToWorld(fighterState.pos, cellScratch);
       }
-      const travel = travelYaw(fighterState.motion.path, tween);
+      const travel = slide ? null : travelYaw(fighterState.motion.path, tween);
       if (travel !== null && tween < 1) {
         yaw = travel;
       }
@@ -1599,72 +1416,10 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     fighterView.weapons[hand] = { key: null, object: null };
   }
 
-  function detachShield(fighterView) {
-    const slot = fighterView.shield;
-    if (slot.object !== null) {
-      slot.object.removeFromParent();
-      if (slot.object.userData?.procedural === true) {
-        slot.object.traverse((node) => {
-          node.geometry?.dispose?.();
-          const material = node.material;
-          if (Array.isArray(material)) {
-            material.forEach((entry) => entry?.dispose?.());
-          } else {
-            material?.dispose?.();
-          }
-        });
-      }
-    }
-    fighterView.shield = { key: null, object: null };
-  }
-
-  function shieldAssetKey(fighterView) {
-    const models = fighterView.rig.models;
-    if (!(models instanceof Map)) {
-      return null;
-    }
-    for (const key of models.keys()) {
-      if (String(key).toLowerCase().includes("shield")) {
-        return key;
-      }
-    }
-    return null;
-  }
-
-  function attachShield(fighterView, fighterState) {
-    const mainGrip =
-      fighterState.inHand === null || fighterState.inHand === undefined
-        ? "1h"
-        : weaponModel(fighterState.inHand).grip;
-    const usable =
-      typeof fighterState.shield === "string" &&
-      fighterState.shield !== "" &&
-      (fighterState.offHand === null || fighterState.offHand === undefined) &&
-      mainGrip !== "2h" &&
-      mainGrip !== "bow";
-    if (!usable) {
-      detachShield(fighterView);
-      return;
-    }
-    if (fighterView.shield.object !== null) {
-      return;
-    }
-    const bone = fighterView.bones.l;
-    if (bone === null) {
-      return;
-    }
-    const assetKey = shieldAssetKey(fighterView);
-    let object = null;
-    if (assetKey !== null) {
-      object = cloneModel(fighterView.rig.models.get(assetKey));
-    }
-    if (object === null) {
-      object = lightFigure(createRoundShield());
-    } else {
-      object.rotation.set(0, 0, Math.PI / 2);
-    }
-    bone.add(object);
-    fighterView.shield = { key: assetKey ?? "procedural", object };
+  function dropEquipment(fighterView) {
+    detachWeapon(fighterView, "r");
+    detachWeapon(fighterView, "l");
+    detachShield(fighterView);
   }
 
   function attachWeapon(fighterView, hand, desired) {
@@ -1705,9 +1460,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       state.lastEvent.actor === fighterId;
     if (fighterState === undefined || (fighterState.fallen === true && !falling)) {
       fighterView.group.visible = false;
-      detachWeapon(fighterView, "r");
-      detachWeapon(fighterView, "l");
-      detachShield(fighterView);
+      dropEquipment(fighterView);
       return;
     }
     fighterView.group.visible = true;
@@ -1736,9 +1489,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     fighterView.animator?.apply(pose, delta);
     seatedFx.sync(fighterView, fighterState);
     if (restsUnarmed(fighterView.fighter, fighterState)) {
-      detachWeapon(fighterView, "r");
-      detachWeapon(fighterView, "l");
-      detachShield(fighterView);
+      dropEquipment(fighterView);
     } else {
       attachWeapon(fighterView, "r", desiredWeapon(fighterState, event, fighterId, "r"));
       attachWeapon(fighterView, "l", desiredWeapon(fighterState, event, fighterId, "l"));
@@ -1749,8 +1500,11 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
   }
 
   const powerFx = createPowerFx({ scene: threeScene });
+  const runeFx = createRuneFx({ scene: threeScene });
   const projectiles = createProjectiles(threeScene, (event) => powerFx.strike(event, { fighterViews }));
   let lastPowerFxEvent = null;
+  let shownEvent = null;
+  let shownProgress = 0;
 
   function draw(state, tween = 1, showPopups = false, extras = null) {
     const now = performance.now();
@@ -1760,6 +1514,8 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     lastFrame = now;
     const progress = Math.max(0, Math.min(1, tween));
     const event = state.lastEvent ?? NO_EVENT;
+    shownEvent = event;
+    shownProgress = progress;
     animateCamera(now);
     animateFocus(now);
     animatePan(now);
@@ -1776,7 +1532,11 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
           : null;
     for (const fighterView of fighterViews.values()) {
       syncFighter(fighterView, state, progress, delta);
-      if (hidden !== null && hidden.has(fighterView.fighter.id)) {
+      const current = state.fighters[fighterView.fighter.id];
+      const staged = applyPresence(fighterView, event, progress, prefersReducedMotion(view));
+      const away = fighterView.fighter.intervener === true && current?.present === false;
+      const departing = away && staged === true;
+      if (staged === false || (away && !departing) || (hidden?.has(fighterView.fighter.id) && !departing)) {
         fighterView.group.visible = false;
       }
     }
@@ -1784,7 +1544,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     projectiles.update(state, event, progress, fighterViews, projectileKindOf);
     if (powerFxReady(event, progress, lastPowerFxEvent, fighterViews)) {
       lastPowerFxEvent = event;
-      powerFx.play(event, { fighterViews });
+      powerFx.play(event, { fighterViews, progress: () => (shownEvent === event ? shownProgress : 1) });
     }
     const hazards =
       Array.isArray(extras?.hazards) && extras.hazards.length > 0
@@ -1792,7 +1552,11 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
         : (Array.isArray(state.hazards) ? state.hazards : []);
     const waiting = event.type === "power_use" && event !== lastPowerFxEvent;
     powerFx.update(now, { state, hazards, event, waiting, fighterViews });
-    updatePathMarkers(extras === null ? null : extras.path);
+    runeFx.update(extras, fighterViews, camera, now);
+    pathMarkers.update(
+      extras === null ? null : extras.path,
+      extras === null ? null : extras.pathHazardCells,
+    );
     updateSelectionMarker(state, extras, now);
     updateSpeakerMarker(state, extras, now);
     updateEligibleMarkers(state, extras, now);
@@ -1800,6 +1564,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     updateHoverMarker(extras);
     updateWallFading(extras);
     flickerLights(now);
+    backdrop?.update(now, prefersReducedMotion(view));
     animateInteractableRings(now);
     renderer.render(threeScene, camera);
     const drawExtras =
@@ -1873,6 +1638,17 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
 
   const screenScratch = new THREE.Vector3();
 
+  const cellScreenScratch = new THREE.Vector3();
+
+  function cellScreenPoint(cell) {
+    const world = cellToWorld(cell, cellScratch);
+    cellScreenScratch.set(world.x, 0, world.z).project(camera);
+    return {
+      x: canvasRect.left + (cellScreenScratch.x + 1) * 0.5 * canvasRect.width,
+      y: canvasRect.top + (1 - cellScreenScratch.y) * 0.5 * canvasRect.height,
+    };
+  }
+
   function screenPointOf(fighterId, height) {
     const fighterView = fighterViews.get(fighterId);
     if (fighterView === undefined || !fighterView.group.visible) {
@@ -1886,6 +1662,13 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
       x: canvasRect.left + (screenScratch.x + 1) * 0.5 * canvasRect.width,
       y: canvasRect.top + (1 - screenScratch.y) * 0.5 * canvasRect.height,
     };
+  }
+
+  function bodyScreenPoint(fighterId) {
+    const fighterView = fighterViews.get(fighterId);
+    return fighterView === undefined
+      ? null
+      : screenPointOf(fighterId, fighterView.overheadTop / 2);
   }
 
   function clampPanState() {
@@ -2122,6 +1905,7 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     }
     disposed = true;
     powerFx.dispose();
+    runeFx.dispose();
     clearHoldTimer();
     hideHoldRing();
     touchState.reset();
@@ -2139,11 +1923,15 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     guideGlowGeometry.dispose();
     guideGlowMaterial.dispose();
     for (const view of propViews.values()) {
+      view.fading?.release();
       view.light?.dispose();
       disposeRing(view.ring);
       disposeMaterials(view.materials);
     }
     torchFlames.dispose();
+    backdrop?.dispose();
+    unsubscribeBackdrop?.();
+    releaseBackdrop?.();
     propViews.clear();
     sun.shadow.map?.depthTexture?.dispose();
     sun.shadow.map?.dispose();
@@ -2160,6 +1948,8 @@ export function createScene3d(canvas, overlayCanvas, assets, response, options =
     cellAt,
     cellsAt,
     screenPointOf,
+    cellScreenPoint,
+    bodyScreenPoint,
     rotate,
     dispose,
     getCameraView,

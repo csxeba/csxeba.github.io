@@ -2,6 +2,7 @@ import { statusBadges } from "./hud.js";
 import * as THREE from "three";
 import { cellToWorld } from "./camera-model.js";
 import {
+  drawChanceLabel,
   drawExitLabel,
   drawOverhead,
   drawPopups,
@@ -30,6 +31,14 @@ const CAST_CELL_FILL = "rgba(127, 212, 255, 0.14)";
 const CAST_CELL_LINE = "rgba(127, 212, 255, 0.8)";
 const CAST_AREA_FILL = "rgba(255, 210, 96, 0.24)";
 const CAST_AREA_LINE = "rgba(255, 224, 102, 0.95)";
+const GOAL_CELL_FILL = "rgba(70, 196, 122, 0.2)";
+const GOAL_CELL_LINE = "rgba(120, 238, 166, 0.95)";
+const WAVE_CELL_FILL = "rgba(222, 92, 58, 0.2)";
+const WAVE_CELL_LINE = "rgba(255, 150, 108, 0.95)";
+const GATE_CELL_FILL = "rgba(118, 92, 220, 0.22)";
+const GATE_CELL_LINE = "rgba(170, 142, 255, 0.95)";
+const WORD_CELL_FILL = "rgba(204, 46, 72, 0.22)";
+const WORD_CELL_LINE = "rgba(255, 112, 136, 0.95)";
 const HAZARD_FILLS = {
   fire: "rgba(232, 96, 42, 0.3)",
   lightning: "rgba(96, 176, 255, 0.3)",
@@ -154,6 +163,41 @@ export function createOverlayLayer({ overlayCanvas, camera, fighterViews, width,
     projectToScreen(x2, 0, z2, corners[1]);
     ctx.moveTo(corners[0].x, corners[0].y);
     ctx.lineTo(corners[1].x, corners[1].y);
+  }
+
+  function drawMarkedCells(cells, fill, line, dash = null) {
+    if (!Array.isArray(cells) || cells.length === 0) {
+      return;
+    }
+    const valid = cells.filter((cell) => Array.isArray(cell) && cell.length === 2);
+    if (valid.length === 0) {
+      return;
+    }
+    fillCells(valid, fill);
+    const keys = cellKeys(valid);
+    ctx.save();
+    ctx.setLineDash(dash ?? []);
+    ctx.beginPath();
+    for (const cell of valid) {
+      const x = cell[0];
+      const y = cell[1];
+      if (!keys.has(`${x},${y - 1}`)) {
+        traceEdge(x, y, x + 1, y);
+      }
+      if (!keys.has(`${x + 1},${y}`)) {
+        traceEdge(x + 1, y, x + 1, y + 1);
+      }
+      if (!keys.has(`${x},${y + 1}`)) {
+        traceEdge(x + 1, y + 1, x, y + 1);
+      }
+      if (!keys.has(`${x - 1},${y}`)) {
+        traceEdge(x, y + 1, x, y);
+      }
+    }
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
   }
 
   function drawReachArea(extras) {
@@ -399,6 +443,22 @@ export function createOverlayLayer({ overlayCanvas, camera, fighterViews, width,
     }
   }
 
+  function chancePoint(pointer) {
+    if (pointer === null || pointer === undefined || typeof pointer !== "object") {
+      return null;
+    }
+    if (!Number.isFinite(pointer.x) || !Number.isFinite(pointer.y)) {
+      return null;
+    }
+    const rect = overlayCanvas.getBoundingClientRect?.() ?? null;
+    const width = rect?.width || overlayCanvas.width || 1;
+    const height = rect?.height || overlayCanvas.height || 1;
+    return {
+      x: ((pointer.x - (rect?.left ?? 0)) * overlayCanvas.width) / width,
+      y: ((pointer.y - (rect?.top ?? 0)) * overlayCanvas.height) / height,
+    };
+  }
+
   function draw(state, showPopups, tween, extras, now = 0) {
     if (ctx === null) {
       return;
@@ -408,6 +468,10 @@ export function createOverlayLayer({ overlayCanvas, camera, fighterViews, width,
     drawHazards(extras);
     drawLockedMarkers(extras);
     drawExitCells(extras);
+    drawMarkedCells(extras?.gateCells, GATE_CELL_FILL, GATE_CELL_LINE, [6, 4]);
+    drawMarkedCells(extras?.wordCells, WORD_CELL_FILL, WORD_CELL_LINE, [2, 3]);
+    drawMarkedCells(extras?.waveCells, WAVE_CELL_FILL, WAVE_CELL_LINE, [7, 5]);
+    drawMarkedCells(extras?.goalCells, GOAL_CELL_FILL, GOAL_CELL_LINE);
     drawReachArea(extras);
     drawStepCircles(extras);
     drawSensedMarks(extras, now);
@@ -433,7 +497,9 @@ export function createOverlayLayer({ overlayCanvas, camera, fighterViews, width,
       fighterView.overhead.maxEp = fighterState.maxEp;
       fighterView.overhead.fp = fighterState.fp;
       fighterView.overhead.maxFp = fighterState.maxFp;
-      if (Array.isArray(fighterState.status_effects)) {
+      if (fighterState.intervener === true) {
+        fighterView.overhead.badges = [];
+      } else if (Array.isArray(fighterState.status_effects)) {
         fighterView.overhead.badges = statusBadges(fighterState);
       }
       fighterView.overhead.charging = fighterState.pendingCharge === true;
@@ -472,6 +538,12 @@ export function createOverlayLayer({ overlayCanvas, camera, fighterViews, width,
       const world = cellToWorld(extras.hover, previewWorld);
       projectToScreen(world.x, 0, world.z, previewAnchor);
       drawPreviewLabel(ctx, previewAnchor, extras.previewText, tileSize);
+    }
+    if (extras !== null && typeof extras.chanceLabel === "string" && extras.chanceLabel) {
+      const anchor = chancePoint(extras.pointer);
+      if (anchor !== null) {
+        drawChanceLabel(ctx, anchor, extras.chanceLabel, tileSize);
+      }
     }
     drawExitLabels(extras, tileSize);
   }

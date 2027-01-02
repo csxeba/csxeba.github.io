@@ -147,6 +147,24 @@ export async function isStaticMode() {
   return (await staticIndex()) !== null;
 }
 
+export async function staticMeta() {
+  let index = null;
+  try {
+    index = await staticIndex();
+  } catch {
+    return null;
+  }
+  if (index === null || typeof index !== "object") {
+    return null;
+  }
+  const build = index.build && typeof index.build === "object" ? index.build : {};
+  return {
+    version: index.version ?? build.version ?? null,
+    commit: index.commit ?? build.commit ?? null,
+    bugReportUrl: index.bug_report_url ?? index.bugReportUrl ?? null,
+  };
+}
+
 export async function availableScenes() {
   const index = await staticIndex();
   if (index === null) {

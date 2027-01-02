@@ -21,6 +21,21 @@ export function popupsFor(event) {
     }
     return popups;
   }
+  if (event.type === "aid" && Array.isArray(data.heals)) {
+    const popups = [];
+    for (const entry of data.heals) {
+      if (
+        entry !== null &&
+        typeof entry === "object" &&
+        typeof entry.fighter === "string" &&
+        entry.fighter !== "" &&
+        Number(entry.healed) > 0
+      ) {
+        popups.push({ fighter: entry.fighter, kind: "fp_gain", value: Number(entry.healed) });
+      }
+    }
+    return popups;
+  }
   if (event.type === "potion_drink") {
     const popups = [];
     if (data.ep_gained > 0) {

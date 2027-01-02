@@ -3,8 +3,7 @@
 .powers-panel,
 .save-panel,
 .end-card,
-.rotate-card,
-body.inspector-page {
+.rotate-card {
   font-family: var(--font-body);
 }
 
@@ -214,6 +213,12 @@ body.inspector-page {
 .mission-potion-option {
   background: var(--codex-card);
   border-color: var(--brass-light);
+}
+
+.potion-option-cures,
+.mission-potion-cures {
+  color: var(--accent-deep);
+  font-family: var(--font-display);
 }
 
 .mission-letter-text {
@@ -508,7 +513,8 @@ body.inspector-page {
   cursor: not-allowed;
 }
 
-.action-banner {
+.action-banner,
+.stalemate-warning {
   font-family: var(--font-display);
   color: #ffe9c2;
   background: linear-gradient(180deg, rgba(122, 40, 26, 0.96), rgba(62, 18, 12, 0.97));
@@ -690,6 +696,36 @@ body.inspector-page {
   background: rgba(226, 182, 89, 0.16);
 }
 
+.log-round-toggle {
+  font-family: var(--font-display);
+  color: var(--leather-gold);
+}
+
+.log-round-toggle:hover {
+  background: rgba(226, 182, 89, 0.18);
+}
+
+.log-action-head {
+  font-family: var(--font-display);
+  color: var(--leather-gold);
+}
+
+.log-line[data-tone="crit"] {
+  color: #ffb7a3;
+}
+
+.log-line[data-tone="hit"] {
+  color: #c2e3ae;
+}
+
+.log-line[data-tone="miss"] {
+  color: #d8c7a7;
+}
+
+.log-line[data-tone="magic"] {
+  color: #b4d7f0;
+}
+
 .mission-bark,
 .scene-toast {
   font-family: var(--font-body);
@@ -714,97 +750,6 @@ body.inspector-page {
 .save-error-banner {
   font-family: var(--font-body);
   border: 2px solid var(--brass-glow);
-}
-
-body.inspector-page {
-  background: var(--codex-bg) fixed;
-}
-
-.inspector-page h1,
-.inspector-page h2,
-.inspector-page h3,
-.inspector-page .round-title,
-.inspector-page .fighter-name {
-  font-family: var(--font-display);
-}
-
-.inspector-page .topbar {
-  background: var(--codex-topbar);
-  border-bottom: var(--codex-border);
-}
-
-.inspector-page .topbar h1 {
-  color: var(--accent-deep);
-}
-
-.inspector-page .tagline,
-.inspector-page .narration-text {
-  font-family: var(--font-body);
-}
-
-.inspector-page .load-panel,
-.inspector-page .fighter-card,
-.inspector-page .controls,
-.inspector-page .round-block {
-  background: var(--codex-card);
-  border: var(--codex-border);
-  box-shadow: var(--codex-card-shadow);
-}
-
-.inspector-page .fighter-card {
-  border-color: var(--accent);
-}
-
-.inspector-page .fighter-card:nth-child(2n) {
-  border-color: var(--blue);
-}
-
-.inspector-page input[type="number"],
-.inspector-page select {
-  background: var(--codex-card-solid);
-  border-color: var(--brass);
-}
-
-.inspector-page button {
-  font-family: var(--font-display);
-  border-color: var(--brass);
-}
-
-.inspector-page button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.inspector-page .round-head {
-  color: var(--ink);
-  background: var(--codex-topbar);
-  border-color: transparent;
-  border-bottom-color: var(--brass-light);
-}
-
-.inspector-page .round-head:hover {
-  filter: none;
-  background: var(--codex-card-hover);
-}
-
-.inspector-page .round-title {
-  color: var(--accent-deep);
-}
-
-.inspector-page .event-table th {
-  font-family: var(--font-display);
-  color: var(--accent-deep);
-  background: linear-gradient(180deg, #f3e4bd, #e6d0a0);
-  border-bottom: 2px solid var(--brass);
-}
-
-.inspector-page .event-table td {
-  border-top-color: var(--brass-light);
-}
-
-.inspector-page .narration-row td {
-  background: var(--codex-card-hover);
-  border-top-color: var(--brass);
 }
 
 @media (max-height: 450px) and (orientation: landscape) {

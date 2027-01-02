@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { figureSlots } from "./figure-look.js";
 
+const HUMAN_HEAD = 0.94;
+
 export function measureFigure(model) {
   if (model === null || model === undefined) {
     return { baseY: 0, height: 1, headY: 0.86 };
@@ -65,4 +67,36 @@ export function headFrame(headPoint, height, { fov }) {
     ],
     target,
   };
+}
+
+export function figureRise(model) {
+  return Math.max(1, measureFigure(model).headY / HUMAN_HEAD);
+}
+
+export function figureStats(model) {
+  let triangles = 0;
+  const materials = new Set();
+  const visit = (node) => {
+    if (!node.visible) {
+      return;
+    }
+    if (node.isMesh && node.geometry) {
+      const geometry = node.geometry;
+      const count = geometry.index
+        ? geometry.index.count
+        : geometry.attributes?.position?.count ?? 0;
+      triangles += Math.floor(count / 3);
+      const list = Array.isArray(node.material) ? node.material : [node.material];
+      for (const material of list) {
+        if (material) {
+          materials.add(material);
+        }
+      }
+    }
+    for (const child of node.children) {
+      visit(child);
+    }
+  };
+  visit(model);
+  return { triangles, materials: materials.size };
 }

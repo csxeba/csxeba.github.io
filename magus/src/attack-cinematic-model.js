@@ -169,7 +169,9 @@ function defenseSteps(data) {
     ? data.defense_parts.filter((part) => part !== null && typeof part === "object")
     : [];
   const source =
-    listed.length > 0 ? listed : [{ label: "VÉ", value: finiteNumber(data.ve) ?? 0 }];
+    listed.length > 0
+      ? listed
+      : [{ label: "VÉ", value: finiteNumber(data.ve ?? data.against) ?? 0 }];
   return source.map((part) => ({
     label: part.label === null || part.label === undefined ? "" : String(part.label),
     value: finiteNumber(part.value) ?? 0,
@@ -207,16 +209,19 @@ export function attackCinematic({ attack = null, fighters = null } = {}) {
   const data = eventData(attack);
   const actorId = attack?.actor ?? null;
   const targetId = attack?.target ?? null;
+  const isPower = attack?.type === "power_attack";
   const isRanged = data.kind === "ranged";
   const statLabel = isRanged ? "CÉ" : "TÉ";
-  const statValue = isRanged ? data.ce : data.te;
+  const statValue = isPower ? data.value : isRanged ? data.ce : data.te;
   const roll = finiteNumber(data.roll);
   const split = splitPercentileRoll(roll);
   const steps = attackSteps(data, roll, statLabel, statValue);
-  const ve = finiteNumber(data.ve);
-  const total = finiteNumber(data.total);
+  const ve = finiteNumber(isPower ? data.against : data.ve);
+  const total = finiteNumber(
+    isPower ? (roll === null ? null : roll + (finiteNumber(data.value) ?? 0)) : data.total,
+  );
   const comparison = total > ve ? ">" : total < ve ? "<" : "=";
-  const result = data.result;
+  const result = isPower ? (data.result ?? (data.hit ? "hit" : "miss")) : data.result;
   const feint = data.feint === true;
   const overstrike = result === "overstrike";
   const doubleZero = isDoubleZero(roll, data.auto);

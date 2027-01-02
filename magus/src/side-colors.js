@@ -1,3 +1,4 @@
+export const ALLY_COLOR = "#2fa57a";
 export const SIDE_COLORS = {
   friend: "#3d7bd8",
   foe: "#c8423a",
@@ -13,4 +14,8 @@ export function sideKind(playerSide, side) {
 
 export function sideColor(playerSide, side) {
   return SIDE_COLORS[sideKind(playerSide, side)];
+}
+
+export function fighterColor(playerSide, fighter) {
+  return fighter?.ally === true ? ALLY_COLOR : sideColor(playerSide, fighter?.side);
 }

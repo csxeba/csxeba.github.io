@@ -5,6 +5,7 @@ import {
   MIN_ZOOM,
   clampZoom,
 } from "./camera-model.js";
+import { ARMOR_LABELS, SHIELD_LABELS, WEAPON_NAMES } from "./equipment-labels.js";
 
 export const CHARACTER_IDS = [
   "knight",
@@ -23,6 +24,7 @@ export const CHARACTER_IDS = [
   "skeleton_rogue",
   "skeleton_mage",
   "skeleton_minion",
+  "aquir",
 ];
 
 export const CHARACTER_LABELS = {
@@ -42,6 +44,7 @@ export const CHARACTER_LABELS = {
   skeleton_rogue: "Csontváztolvaj",
   skeleton_mage: "Csontvázmágus",
   skeleton_minion: "Csontváz",
+  aquir: "Aquir",
 };
 
 export const CLIP_DEFS = [
@@ -86,7 +89,11 @@ export const CLIP_DEFS = [
 
 const CLIP_BY_NAME = new Map(CLIP_DEFS.map((definition) => [definition.name, definition]));
 
+export const ARMOR_IDS = Object.keys(ARMOR_LABELS);
+export const SHIELD_IDS = Object.keys(SHIELD_LABELS);
+
 export const WEAPON_IDS = [
+  ...Object.keys(WEAPON_NAMES),
   "sword",
   "dagger",
   "rapier",
@@ -101,6 +108,7 @@ export const WEAPON_IDS = [
 ];
 
 export const WEAPON_LABELS = {
+  ...WEAPON_NAMES,
   sword: "Kard",
   dagger: "Tőr",
   rapier: "Rapír",
@@ -133,12 +141,15 @@ export const VIEW_LABELS = {
   face: "Arc",
 };
 
-export const SHEET_IDS = ["clip", "characters", "clips"];
+export const SHEET_IDS = ["clip", "characters", "clips", "armors", "weapons", "shields"];
 
 export const SHEET_LABELS = {
   clip: "Animáció fázisai",
   characters: "Karakterek",
   clips: "Minden animáció",
+  armors: "Minden vért",
+  weapons: "Minden fegyver",
+  shields: "Minden pajzs",
 };
 
 export const DEFAULT_FRAMES = 6;
@@ -268,6 +279,10 @@ export function parseState(search) {
   const weapon = WEAPON_IDS.includes(weaponRaw) ? weaponRaw : null;
   const offRaw = params.get("off");
   const off = WEAPON_IDS.includes(offRaw) ? offRaw : null;
+  const armorRaw = params.get("armor");
+  const armor = ARMOR_IDS.includes(armorRaw) ? armorRaw : null;
+  const shieldRaw = params.get("shield");
+  const shield = SHIELD_IDS.includes(shieldRaw) ? shieldRaw : null;
   const lightRaw = params.get("light");
   const light = LIGHT_IDS.includes(lightRaw) ? lightRaw : DEFAULT_LIGHT;
   const viewRaw = params.get("view");
@@ -299,6 +314,8 @@ export function parseState(search) {
     t,
     weapon,
     off,
+    armor,
+    shield,
     light,
     view,
     zoom,
@@ -324,6 +341,12 @@ export function serializeState(state) {
   }
   if (state.off !== null) {
     pairs.push(`off=${state.off}`);
+  }
+  if (state.armor !== null) {
+    pairs.push(`armor=${state.armor}`);
+  }
+  if (state.shield !== null) {
+    pairs.push(`shield=${state.shield}`);
   }
   pairs.push(`light=${state.light}`);
   pairs.push(`view=${state.view}`);
@@ -395,6 +418,12 @@ export function sheetPhases(frames) {
   return Array.from({ length: count }, (_, index) => index / (count - 1));
 }
 
+const EQUIPMENT_SHEETS = {
+  armors: { slot: "armor", ids: ARMOR_IDS, labels: ARMOR_LABELS },
+  weapons: { slot: "weapon", ids: Object.keys(WEAPON_NAMES), labels: WEAPON_NAMES },
+  shields: { slot: "shield", ids: SHIELD_IDS, labels: SHIELD_LABELS },
+};
+
 export function sheetCells(state) {
   if (state.sheet === null) {
     return [
@@ -431,6 +460,16 @@ export function sheetCells(state) {
       label: `${CHARACTER_LABELS[state.character]} · ${definition.label}`,
     }));
   }
+  if (Object.hasOwn(EQUIPMENT_SHEETS, state.sheet)) {
+    const { slot, ids, labels } = EQUIPMENT_SHEETS[state.sheet];
+    return ids.map((id) => ({
+      character: state.character,
+      clip: state.clip,
+      phase: state.t ?? 0.5,
+      label: labels[id],
+      [slot]: id,
+    }));
+  }
   return [];
 }
 
@@ -447,10 +486,14 @@ export function sheetGrid(state, cellCount) {
     const total = Math.max(1, count || CLIP_DEFS.length);
     return { columns, rows: Math.max(1, Math.ceil(total / columns)) };
   }
+  if (Object.hasOwn(EQUIPMENT_SHEETS, state.sheet)) {
+    const columns = Math.min(8, Math.max(1, count));
+    return { columns, rows: Math.max(1, Math.ceil(count / columns)) };
+  }
   return { columns: Math.max(1, count || 1), rows: 1 };
 }
 
-export function cameraForView(view) {
+export function cameraForView(view, rise = 1) {
   const [dx, dz] = CAMERA_DIRECTIONS[0];
   const isoDistance = 4;
   const isoHorizontal = isoDistance * Math.cos(CAMERA_ELEVATION);
@@ -487,7 +530,13 @@ export function cameraForView(view) {
       halfWidth: 0.18,
     },
   };
-  return table[view] ?? table.iso;
+  const pose = table[view] ?? table.iso;
+  return {
+    offset: pose.offset,
+    target: pose.target.map((value) => value * rise),
+    halfHeight: pose.halfHeight * rise,
+    halfWidth: pose.halfWidth * rise,
+  };
 }
 
 export { MAX_ZOOM, MIN_ZOOM };

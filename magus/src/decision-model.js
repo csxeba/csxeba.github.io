@@ -4,7 +4,15 @@ import {
   OPEN_DEFENSE_BONUS,
   PINNED_DEFENSE_BONUS,
 } from "./rule-constants.js";
-import { multiplierName } from "./attack-notes-model.js";
+function multiplierName(value) {
+  if (value === 2) {
+    return "kétszeres";
+  }
+  if (value === 3) {
+    return "háromszoros";
+  }
+  return `${value}×`;
+}
 
 export const MODE_NAMES = {
   walk: "Séta",
@@ -18,9 +26,9 @@ const ACTIONS_PER_ROUND = 2;
 const AIM_NO_WEAPON_REASON = "A távolsági fegyver nincs kézben.";
 const TURN_DIRECTIONS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 const STEP_ATTACK_TEXT = "Odalép és támad";
-const CHARGE_PREVIEW_TEXT = "Roham a kör végén";
+const CHARGE_PREVIEW_TEXT = "Roham az 1. menet végén";
 const CHARGE_TOOLTIP =
-  "Roham: 2 cselekedet. A kör végén, mindenki után rohansz; megszakad, ha megsebesülsz, vagy a célpont közel lép, illetve elérhetetlen lesz.";
+  "Roham: 2 cselekedet. Az 1. menet végén, a nem rohamozók után rohansz; megszakad, ha megsebesülsz, vagy a célpont közel lép, illetve elérhetetlen.";
 
 export function directionBetween(from, to) {
   if (
@@ -58,6 +66,12 @@ export function requestBanner(request) {
     ? request.actions_left
     : request.options?.actions_left;
   return roundActionsLabel(request.round, actionsLeft);
+}
+
+export function playedBanner(playedRound, request) {
+  return Number.isInteger(playedRound) && playedRound !== request?.round
+    ? roundActionsLabel(playedRound)
+    : requestBanner(request);
 }
 
 function sameCell(left, right) {
@@ -106,6 +120,15 @@ function attackOptions(options, activeSlot, weapons) {
   return (options.ranged ?? []).filter((option) => option.slot === activeSlot);
 }
 
+export function previewForecast(reach, mode, cell) {
+  return findEntry(reach, mode, cell)?.forecast ?? null;
+}
+
+export function previewHazardCells(reach, mode, cell) {
+  const cells = previewForecast(reach, mode, cell)?.cells;
+  return Array.isArray(cells) ? cells : [];
+}
+
 export function previewText(reach, mode, cell) {
   const entry = findEntry(reach, mode, cell);
   const name = MODE_NAMES[mode];
@@ -113,7 +136,9 @@ export function previewText(reach, mode, cell) {
     return null;
   }
   const steps = Array.isArray(entry.path) ? entry.path.length : 0;
-  return `${name}: ${steps} mező`;
+  const base = `${name}: ${steps} mező`;
+  const warning = typeof entry.forecast?.warning === "string" ? entry.forecast.warning : "";
+  return warning === "" ? base : `${base} · ${warning}`;
 }
 
 export function previewPath(reach, mode, cell) {
@@ -176,6 +201,9 @@ function potionEntry(options, hasPotions) {
     }
     if (Object.hasOwn(option, "warning")) {
       entry.warning = option.warning ?? null;
+    }
+    if (Array.isArray(option.cure_statuses)) {
+      entry.cure_statuses = option.cure_statuses.filter((item) => typeof item === "string");
     }
     if (option.lethal === true) {
       entry.lethal = true;
@@ -284,6 +312,28 @@ export function abilityBar(
   if (potion !== null) {
     bar.push(potion);
   }
+  const shield = source.shield ?? null;
+  if (shield !== null && typeof shield === "object" && Number.isInteger(shield.degree) && shield.degree >= 3) {
+    const raiseLegal = shield.raise_legal === true;
+    const lowerLegal = shield.lower_legal === true;
+    const enabled = shield.legal === true || raiseLegal || lowerLegal;
+    bar.push({
+      id: "shield",
+      enabled,
+      reason: enabled ? null : (shield.reason ?? null),
+      raise_legal: raiseLegal,
+      raise_reason: shield.raise_reason ?? null,
+      lower_legal: lowerLegal,
+      lower_reason: shield.lower_reason ?? null,
+      static: Number.isInteger(shield.static) ? shield.static : 0,
+      dynamic: Number.isInteger(shield.dynamic) ? shield.dynamic : 0,
+      aura: Number.isInteger(shield.aura) ? shield.aura : 0,
+      total: Number.isInteger(shield.total) ? shield.total : 0,
+      psi: Number.isInteger(shield.psi) ? shield.psi : 0,
+      max_raise: Number.isInteger(shield.max_raise) ? shield.max_raise : 0,
+      max_lower: Number.isInteger(shield.max_lower) ? shield.max_lower : 0,
+    });
+  }
   if (Array.isArray(source.powers) && source.powers.length > 0) {
     bar.push({ id: "power", enabled: true, options: source.powers });
   }
@@ -331,6 +381,94 @@ export function stanceIntent(stance, defenceSlot) {
 
 export function rageIntent() {
   return { kind: "rage" };
+}
+
+export function endRageIntent() {
+  return { kind: "end_rage" };
+}
+
+export function shieldIntent(action, protection) {
+  if (action !== "raise" && action !== "lower") {
+    return null;
+  }
+  if (!Number.isInteger(protection) || protection < 1) {
+    return null;
+  }
+  return { kind: action === "raise" ? "raise_shield" : "lower_shield", protection };
+}
+
+export function drawChoice(options, slot, offSlot = null) {
+  const draws = Array.isArray(options?.draws) ? options.draws : [];
+  const option =
+    draws.find(
+      (entry) => entry.slot === slot && (entry.off_slot ?? null) === (offSlot ?? null),
+    ) ?? null;
+  if (option === null || option.legal !== true) {
+    return { intent: null, reason: option?.reason ?? "Erre most nem válthat." };
+  }
+  return { intent: drawIntent(slot, offSlot), reason: null };
+}
+
+export function stanceChoice(options, stance, defenceSlot) {
+  const stances = Array.isArray(options?.stances) ? options.stances : [];
+  const option =
+    stances.find(
+      (entry) => entry.stance === stance && entry.defence_slot === defenceSlot,
+    ) ?? null;
+  if (option === null || option.legal !== true) {
+    return { intent: null, reason: option?.reason ?? "Most nem válthat állást." };
+  }
+  return { intent: stanceIntent(stance, defenceSlot), reason: null };
+}
+
+export function rageChoice(options) {
+  const rage = options?.rage ?? null;
+  if (rage?.legal !== true) {
+    return { intent: null, reason: rage?.reason ?? "A Harci láz most nem használható." };
+  }
+  return { intent: rageIntent(), reason: null };
+}
+
+export function endRageChoice(options) {
+  const rage = options?.rage ?? null;
+  if (rage?.end_legal !== true) {
+    return {
+      intent: null,
+      reason: rage?.end_reason ?? "A Harci láz most nem szakítható meg.",
+    };
+  }
+  return { intent: endRageIntent(), reason: null };
+}
+
+export function shieldChoice(option, action, protection) {
+  const shield = option?.shield ?? null;
+  if (shield === null || typeof shield !== "object") {
+    return { intent: null, reason: "Nincs pszi-pajzs." };
+  }
+  if (action === "raise") {
+    if (shield.raise_legal !== true) {
+      return {
+        intent: null,
+        reason: shield.raise_reason ?? "A pszi-pajzs most nem erősíthető.",
+      };
+    }
+    if (!Number.isInteger(protection) || protection < 1 || protection > shield.max_raise) {
+      return { intent: null, reason: "Ekkora védelmet nem tudsz a pajzsba tenni." };
+    }
+  } else if (action === "lower") {
+    if (shield.lower_legal !== true) {
+      return {
+        intent: null,
+        reason: shield.lower_reason ?? "A pszi-pajzs most nem gyengíthető.",
+      };
+    }
+    if (!Number.isInteger(protection) || protection < 1 || protection > shield.max_lower) {
+      return { intent: null, reason: "Ennyi védelmet nem tudsz visszavenni." };
+    }
+  } else {
+    return { intent: null, reason: "Ismeretlen pszi-pajzs művelet." };
+  }
+  return { intent: shieldIntent(action, protection), reason: null };
 }
 
 export function searchIntent(actor) {
@@ -447,6 +585,12 @@ export function attackPreviewText(preview) {
       : `${preview.damage_min}+`;
     parts.push(`Sebzés: ${preview.damage} (${range})`);
   }
+  if (Number.isInteger(preview.flight_cells) && preview.flight_cells > 0) {
+    parts.push(`Hátralökés: ${preview.flight_cells} mező`);
+  }
+  if (preview.wall_hit === true) {
+    parts.push("Falnak csapódik: +1k6 Fp");
+  }
   return parts.join(" · ");
 }
 
@@ -457,12 +601,28 @@ export function enemyPreview(result, reach, targetId, cell) {
   if (kind === "melee") {
     const step = (reach?.steps ?? []).find((entry) => entry.target === targetId);
     if (step !== undefined) {
-      return { path: step.path, text: withOdds(STEP_ATTACK_TEXT), cell };
+      const warning = step.forecast?.warning ?? null;
+      const hazardCells = step.forecast?.cells ?? [];
+      return {
+        path: step.path,
+        text: withOdds(warning === null ? STEP_ATTACK_TEXT : `${STEP_ATTACK_TEXT} · ${warning}`),
+        cell,
+        ...(hazardCells.length > 0 ? { hazardCells } : {}),
+      };
     }
   }
   if (kind === "charge") {
     const route = (reach?.charges ?? []).find((entry) => entry.target === targetId);
-    return { path: route?.path ?? [], text: withOdds(CHARGE_PREVIEW_TEXT), cell };
+    const warning = route?.forecast?.warning ?? null;
+    const hazardCells = route?.forecast?.cells ?? [];
+    return {
+      path: route?.path ?? [],
+      text: withOdds(
+        warning === null ? CHARGE_PREVIEW_TEXT : `${CHARGE_PREVIEW_TEXT} · ${warning}`,
+      ),
+      cell,
+      ...(hazardCells.length > 0 ? { hazardCells } : {}),
+    };
   }
   if (odds !== null) {
     return { path: [], text: odds, cell };

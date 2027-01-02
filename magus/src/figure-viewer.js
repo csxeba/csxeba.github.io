@@ -3,11 +3,17 @@ import { loadAssets3d } from "./assets3d.js";
 import { figureSlots } from "./figure-look.js";
 import { lookColorLabel } from "./look-model.js";
 import { applyBowDraw, createFigureAnimator } from "./figure-animator.js";
-import { createFigure } from "./figure-merge.js";
-import { cloneModel } from "./scene3d-objects.js";
-import { weaponAttachRotation, weaponModel } from "./weapon-models.js";
+import { figureRise, figureStats } from "./figure-frame.js";
+import {
+  attachEquipment,
+  dressCell,
+  equipmentKey,
+  equipmentOf,
+  loadEquipment,
+} from "./figure-viewer-equipment.js";
 import { setFigureLight } from "./figure-light.js";
 import { lightProfile } from "./scene3d-model.js";
+import { ARMOR_LABELS, SHIELD_LABELS } from "./equipment-labels.js";
 import {
   CHARACTER_IDS,
   CHARACTER_LABELS,
@@ -44,6 +50,8 @@ const characterSelect = document.getElementById("figure-viewer-character");
 const clipSelect = document.getElementById("figure-viewer-clip");
 const weaponSelect = document.getElementById("figure-viewer-weapon");
 const offSelect = document.getElementById("figure-viewer-off");
+const armorSelect = document.getElementById("figure-viewer-armor");
+const shieldSelect = document.getElementById("figure-viewer-shield");
 const lightSelect = document.getElementById("figure-viewer-light");
 const viewSelect = document.getElementById("figure-viewer-view");
 const zoomInput = document.getElementById("figure-viewer-zoom");
@@ -76,6 +84,7 @@ let layoutKey = "";
 let lastLookSignature = "";
 let raf = null;
 let lastFrame = 0;
+let applyRequest = 0;
 
 function addOption(select, value, label) {
   const option = document.createElement("option");
@@ -106,6 +115,8 @@ function buildControls() {
   const weaponEntries = [["", "Nincs"], ...WEAPON_IDS.map((id) => [id, WEAPON_LABELS[id]])];
   fillSelect(weaponSelect, weaponEntries);
   fillSelect(offSelect, weaponEntries);
+  fillSelect(armorSelect, [["", "A karakter saját ruhája"], ...Object.entries(ARMOR_LABELS)]);
+  fillSelect(shieldSelect, [["", "Nincs"], ...Object.entries(SHIELD_LABELS)]);
   fillSelect(lightSelect, LIGHT_IDS.map((id) => [id, LIGHT_LABELS[id]]));
   fillSelect(viewSelect, VIEW_IDS.map((id) => [id, VIEW_LABELS[id]]));
   fillSelect(sheetSelect, [
@@ -126,6 +137,14 @@ function buildControls() {
   });
   offSelect.addEventListener("change", () => {
     state.off = offSelect.value === "" ? null : offSelect.value;
+    commit();
+  });
+  armorSelect.addEventListener("change", () => {
+    state.armor = armorSelect.value === "" ? null : armorSelect.value;
+    commit();
+  });
+  shieldSelect.addEventListener("change", () => {
+    state.shield = shieldSelect.value === "" ? null : shieldSelect.value;
     commit();
   });
   lightSelect.addEventListener("change", () => {
@@ -199,6 +218,8 @@ function syncControls() {
   clipSelect.value = state.clip;
   weaponSelect.value = state.weapon ?? "";
   offSelect.value = state.off ?? "";
+  armorSelect.value = state.armor ?? "";
+  shieldSelect.value = state.shield ?? "";
   lightSelect.value = state.light;
   viewSelect.value = state.view;
   zoomInput.value = String(state.zoom);
@@ -456,66 +477,6 @@ function disposeCells() {
   cells = [];
 }
 
-function figureStats(model) {
-  let triangles = 0;
-  const materials = new Set();
-  const visit = (node) => {
-    if (!node.visible) {
-      return;
-    }
-    if (node.isMesh && node.geometry) {
-      const geometry = node.geometry;
-      const count = geometry.index
-        ? geometry.index.count
-        : geometry.attributes?.position?.count ?? 0;
-      triangles += Math.floor(count / 3);
-      const list = Array.isArray(node.material) ? node.material : [node.material];
-      for (const material of list) {
-        if (material) {
-          materials.add(material);
-        }
-      }
-    }
-    for (const child of node.children) {
-      visit(child);
-    }
-  };
-  visit(model);
-  return { triangles, materials: materials.size };
-}
-
-function attachWeapon(slots, hand, weaponId, rig) {
-  if (weaponId === null) {
-    return null;
-  }
-  const bone = hand === "r" ? slots.r : slots.l;
-  if (bone === null || bone === undefined) {
-    return null;
-  }
-  const source = rig.models.get(weaponId);
-  if (source === undefined) {
-    return null;
-  }
-  const object = cloneModel(source);
-  if (object === null) {
-    return null;
-  }
-  object.scale.setScalar(weaponModel(weaponId).scale);
-  const [rx, ry, rz] = weaponAttachRotation(weaponId);
-  object.rotation.set(rx, ry, rz);
-  bone.add(object);
-  return object;
-}
-
-function figureKeyFor(cell) {
-  return [
-    cell.character,
-    state.weapon ?? "",
-    state.off ?? "",
-    encodeLook(state.look),
-  ].join("|");
-}
-
 function rebuildFigure(cell, key) {
   disposeFigure(cell);
   cell.figureKey = key;
@@ -524,37 +485,22 @@ function rebuildFigure(cell, key) {
   if (source === undefined) {
     return;
   }
-  const figure = createFigure(
-    source,
-    assets.looks?.get(cell.character) ?? null,
-    state.look,
-  );
+  const equipment = equipmentOf(state, cell.spec);
+  const figure = dressCell(assets, cell.character, equipment, state.look);
   const model = figure?.model ?? null;
   if (model === null) {
     return;
   }
   model.scale.setScalar(rig.scale);
   const slots = figureSlots(model);
-  let bow = null;
-  if (state.weapon !== null) {
-    const isBow = weaponModel(state.weapon).grip === "bow";
-    const object = attachWeapon(slots, isBow ? "l" : "r", state.weapon, rig);
-    if (isBow) {
-      bow = object;
-    }
-  }
-  if (state.off !== null) {
-    const object = attachWeapon(slots, "l", state.off, rig);
-    if (state.off === "bow") {
-      bow = object;
-    }
-  }
+  const bow = attachEquipment(slots, equipment, rig);
   cell.group.add(model);
   cell.model = model;
   cell.figure = figure;
   cell.bow = bow;
   cell.rig = rig;
   cell.stats = figureStats(model);
+  cell.rise = figureRise(model);
   cell.livePhase = 0;
   cell.animator = createFigureAnimator({
     model,
@@ -584,6 +530,10 @@ function refreshCellMeta(cell) {
     character = state.character;
     clip = cell.spec.clip;
     phase = 0.5;
+  } else {
+    character = state.character;
+    clip = state.clip;
+    phase = state.t ?? 0.5;
   }
   if (cell.clip !== clip) {
     cell.livePhase = 0;
@@ -598,8 +548,10 @@ function refreshCellMeta(cell) {
     text = `${CHARACTER_LABELS[cell.character]} · ${clipLabel(cell.clip)} ${Math.round(cell.phase * 100)}%`;
   } else if (state.sheet === "characters") {
     text = `${CHARACTER_LABELS[cell.character]}`;
-  } else {
+  } else if (state.sheet === "clips") {
     text = `${CHARACTER_LABELS[cell.character]} · ${clipLabel(cell.clip)}`;
+  } else {
+    text = cell.spec.label;
   }
   cell.label.textContent = text;
   cell.label.title = text;
@@ -704,7 +656,7 @@ function tick(now) {
 function updateCellCamera(cell) {
   const rect = cell.rect ?? { w: layout.width, h: layout.height };
   const aspect = rect.w / Math.max(1, rect.h);
-  const pose = cameraForView(state.view);
+  const pose = cameraForView(state.view, cell.rise);
   const halfHeight = Math.max(pose.halfHeight, pose.halfWidth / aspect) / state.zoom;
   const halfWidth = halfHeight * aspect;
   cell.camera.left = -halfWidth;
@@ -809,6 +761,8 @@ function updateStatus() {
 }
 
 async function applyState() {
+  applyRequest += 1;
+  const request = applyRequest;
   delete root.dataset.ready;
   if (!ensureRenderer() || assets === null) {
     syncControls();
@@ -824,7 +778,15 @@ async function applyState() {
   }
   for (const cell of cells) {
     refreshCellMeta(cell);
-    const key = figureKeyFor(cell);
+  }
+  await Promise.all(
+    cells.map((cell) => loadEquipment(assets, cell.character, equipmentOf(state, cell.spec), state.look)),
+  );
+  if (request !== applyRequest) {
+    return;
+  }
+  for (const cell of cells) {
+    const key = equipmentKey(cell.character, equipmentOf(state, cell.spec), state.look);
     if (cell.figureKey !== key) {
       rebuildFigure(cell, key);
     }

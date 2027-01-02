@@ -1,4 +1,11 @@
-const ROLL_EVENT_TYPES = new Set(["initiative", "attack", "damage", "shield_bash", "disarm"]);
+const ROLL_EVENT_TYPES = new Set([
+  "initiative",
+  "attack",
+  "power_attack",
+  "damage",
+  "shield_bash",
+  "disarm",
+]);
 
 function lookupName(names, id) {
   if (!names) return String(id);
@@ -94,6 +101,43 @@ function formatAttack(event, names) {
   };
 }
 
+function formatPowerAttack(event, names) {
+  const data = event.data || {};
+  const isRanged = data.kind === "ranged";
+  const baseLabel = isRanged ? "CÉ" : "TÉ";
+  const baseValue = data.value;
+  const actorName = lookupName(names, event.actor);
+  const targetName = lookupName(names, event.target);
+  const total = (data.roll ?? 0) + (baseValue ?? 0);
+  const relation = total >= (data.against ?? 0) ? "≥" : "<";
+  const result = data.result ?? (data.hit ? "hit" : "miss");
+  let outcome;
+  if (result === "overstrike") {
+    outcome = "Túlütés!";
+  } else if (result === "hit") {
+    outcome = "Találat";
+  } else {
+    outcome = "Mellé";
+  }
+  const tone = result === "overstrike" ? "crit" : result === "hit" ? "hit" : "miss";
+  return {
+    kind: isRanged ? "ce" : "te",
+    badge: isRanged ? "CÉ" : "TÉ",
+    title: `${actorName} → ${targetName}`,
+    dieLabel: "k100",
+    dieValue: data.roll,
+    dieMax: 100,
+    baseLabel,
+    baseValue,
+    total,
+    targetValue: data.against,
+    relation,
+    outcome,
+    tone,
+    formula: `${baseLabel} ${baseValue} + k100(${data.roll}) = ${total} ${relation} VÉ ${data.against}`,
+  };
+}
+
 function formatDamage(event, names) {
   const data = event.data || {};
   const rolls = Array.isArray(data.rolls) ? data.rolls : [];
@@ -158,6 +202,14 @@ function formatShieldBash(event, names) {
   const attackerTotal = data.attacker_total ?? 0;
   const defenderTotal = data.defender_total ?? 0;
   const relation = attackerTotal > defenderTotal ? ">" : "≤";
+  const path = Array.isArray(data.path) ? data.path : [];
+  const steps = Math.max(0, path.length - 1);
+  let outcome = data.success ? "Lökés!" : "Nem sikerült";
+  if (data.success && data.wall_hit === true) {
+    outcome = "Falnak csapódik!";
+  } else if (data.success && steps > 0) {
+    outcome = `Hátralökve: ${steps} mező`;
+  }
   return {
     kind: "shield_bash",
     badge: "LÖKÉS",
@@ -165,7 +217,7 @@ function formatShieldBash(event, names) {
     dieLabel: "k10",
     dieValue: data.attacker_roll ?? 0,
     dieMax: 10,
-    outcome: data.success ? "Lökés!" : "Nem sikerült",
+    outcome,
     tone: data.success ? "hit" : "miss",
     formula:
       `Erő ${data.attacker_roll ?? 0}+${data.attacker_strength ?? 0}=${attackerTotal} ` +
@@ -196,6 +248,7 @@ export function formatRollCard(event, names) {
   if (!event || !ROLL_EVENT_TYPES.has(event.type)) return null;
   if (event.type === "initiative") return formatInitiative(event, names);
   if (event.type === "attack") return formatAttack(event, names);
+  if (event.type === "power_attack") return formatPowerAttack(event, names);
   if (event.type === "shield_bash") return formatShieldBash(event, names);
   if (event.type === "disarm") return formatDisarm(event, names);
   return formatDamage(event, names);

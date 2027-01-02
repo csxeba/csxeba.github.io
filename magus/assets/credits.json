@@ -1,0 +1,202 @@
+{
+  "entries": [
+    {
+      "id": "kaykit-dungeon",
+      "name": "KayKit Dungeon Pack 1.1",
+      "category": "3d",
+      "author": "Kay Lousberg (kaylousberg.com)",
+      "license": "CC0-1.0",
+      "url": "https://kaylousberg.itch.io/kaykit-dungeon-remastered",
+      "notes": "A kazamaták és kellékek modelljei.",
+      "paths": [
+        "assets/3d/dungeon/**"
+      ]
+    },
+    {
+      "id": "kaykit-adventurers",
+      "name": "KayKit Adventurers 2.0",
+      "category": "3d",
+      "author": "Kay Lousberg (kaylousberg.com)",
+      "license": "CC0-1.0",
+      "url": "https://kaylousberg.itch.io/kaykit-adventurers",
+      "notes": "Kalandorok és tárgyaik alapmodelljei.",
+      "paths": [
+        "assets/3d/models/adventurers/**"
+      ]
+    },
+    {
+      "id": "kaykit-weapons",
+      "name": "KayKit Fantasy Weapons Bits 1.0",
+      "category": "3d",
+      "author": "Kay Lousberg (kaylousberg.com)",
+      "license": "CC0-1.0",
+      "url": "https://kaylousberg.itch.io/fantasy-weapons-bits",
+      "notes": "A kalapácsok, a kard és a fegyvertextúra alapmodelljei.",
+      "paths": [
+        "assets/3d/models/weapons/hammer_*.gltf",
+        "assets/3d/models/weapons/hammer_*.bin",
+        "assets/3d/models/weapons/sword_D.gltf",
+        "assets/3d/models/weapons/sword_D.bin",
+        "assets/3d/models/weapons/weapons_bits_texture.png"
+      ]
+    },
+    {
+      "id": "castle-pieces",
+      "name": "Vár- és ostromelemek",
+      "category": "3d",
+      "author": "A projekt saját munkája",
+      "license": "CC0-1.0",
+      "url": "",
+      "notes": "Kódból előállítva (`client-web/tools/build-castle.mjs`, `client-web/tools/castle/`). A zászlók jelei saját tervek, valódi címert nem ábrázolnak.",
+      "paths": [
+        "assets/3d/castle/**"
+      ]
+    },
+    {
+      "id": "quaternius-figures",
+      "name": "Quaternius: Modular Character Outfits – Fantasy, Universal Base Characters, Universal Animation Library 1 és 2",
+      "category": "figures",
+      "author": "Quaternius (quaternius.com)",
+      "license": "CC0-1.0",
+      "url": "https://quaternius.itch.io",
+      "notes": "Összeállított és átszínezett karakterek, egyszerűsített háló, újraidőzített és kiegészített animációk (`client-web/tools/figures/quaternius/`).",
+      "paths": [
+        "assets/figures/quaternius/**"
+      ]
+    },
+    {
+      "id": "aquir",
+      "name": "Aquir",
+      "category": "figures",
+      "author": "A projekt saját munkája",
+      "license": "CC0-1.0",
+      "url": "",
+      "notes": "Kódból előállítva (`client-web/tools/build-aquir.mjs`, `client-web/tools/aquir/`) a Quaternius-készlet közös csontvázára. Saját terv, más játék vagy film alakját nem másolja.",
+      "paths": [
+        "assets/figures/quaternius/characters/aquir.glb"
+      ]
+    },
+    {
+      "id": "armors",
+      "name": "Vértek",
+      "category": "armors",
+      "author": "A projekt saját munkája (Quaternius-alapokon)",
+      "license": "CC0-1.0",
+      "url": "",
+      "notes": "A lemezek, gyűrűk, szíjak és nitek a projekt saját munkája (`client-web/tools/build-armors.mjs`, `client-web/tools/armor/`); az alattuk lévő bélés és ruha a Quaternius-készlet hálóiból készült. A Quaternius-alapok is CC0-1.0.",
+      "paths": [
+        "assets/armors/**"
+      ]
+    },
+    {
+      "id": "weapons-shields",
+      "name": "Fegyverek és pajzsok",
+      "category": "3d",
+      "author": "A projekt saját munkája",
+      "license": "CC0-1.0",
+      "url": "",
+      "notes": "Kódból előállítva (`client-web/tools/build-weapons.mjs`, `client-web/tools/weapons/`). Saját tervek, más játék vagy film fegyverét nem másolják.",
+      "paths": [
+        "assets/3d/models/weapons/*.glb",
+        "assets/3d/models/shields/**"
+      ]
+    },
+    {
+      "id": "illustrations",
+      "name": "Borító-, kampány- és küldetésillusztrációk, térképek",
+      "category": "images",
+      "author": "A projekt saját munkája (AI-segített illusztrációk)",
+      "license": "CC-BY-SA-4.0",
+      "url": "",
+      "notes": "A borító, a kampányok és küldetések illusztrációi, valamint a kampánytérképek.",
+      "paths": [
+        "assets/cover.jpg",
+        "assets/campaigns/**",
+        "assets/missions/**"
+      ]
+    },
+    {
+      "id": "icons",
+      "name": "Képesség-, képzettség-, térkép-, jellem- és díszítőikonok",
+      "category": "icons",
+      "author": "A projekt saját munkája",
+      "license": "CC0-1.0",
+      "url": "",
+      "notes": "A felhasználói felület, valamint a képességek, képzettségek, térképek, jellemek és díszítések ikonjai.",
+      "paths": [
+        "assets/icons/**"
+      ]
+    },
+    {
+      "id": "voice",
+      "name": "Magyar hangbemondások",
+      "category": "voice",
+      "author": "A projekt saját munkája (Gemini TTS)",
+      "license": "CC0-1.0",
+      "url": "",
+      "notes": "A küldetések hangbemondott szövegei és a közös hangfájlok.",
+      "paths": [
+        "assets/voice/**"
+      ]
+    },
+    {
+      "id": "crusade-menu-music",
+      "name": "Crusade (menüzene)",
+      "category": "music",
+      "author": "Kevin MacLeod (incompetech.com)",
+      "license": "CC-BY-4.0",
+      "url": "https://incompetech.com",
+      "notes": "A főmenü zenéje (`assets/music/menu-theme.mp3`).",
+      "paths": [
+        "assets/music/menu-theme.mp3"
+      ]
+    },
+    {
+      "id": "almendra-font",
+      "name": "Almendra",
+      "category": "fonts",
+      "author": "Ana Sanfelippo (Google Fonts)",
+      "license": "OFL-1.1",
+      "url": "https://fonts.google.com/specimen/Almendra",
+      "notes": "Címsor- és díszítőbetűtípus.",
+      "paths": [
+        "assets/fonts/Almendra-*.woff2"
+      ]
+    },
+    {
+      "id": "spectral-font",
+      "name": "Spectral",
+      "category": "fonts",
+      "author": "Production Type (Google Fonts)",
+      "license": "OFL-1.1",
+      "url": "https://fonts.google.com/specimen/Spectral",
+      "notes": "Szövegtörzs-betűtípus.",
+      "paths": [
+        "assets/fonts/Spectral-*.woff2"
+      ]
+    },
+    {
+      "id": "threejs",
+      "name": "three.js 0.187.0",
+      "category": "libraries",
+      "author": "Three.js Authors",
+      "license": "MIT",
+      "url": "https://github.com/mrdoob/three.js",
+      "notes": "WebGL 3D motor a `client-web/vendor/three/` mappában.",
+      "paths": [
+        "vendor/three/**"
+      ]
+    },
+    {
+      "id": "pyodide",
+      "name": "Pyodide",
+      "category": "libraries",
+      "author": "Pyodide Contributors",
+      "license": "MPL-2.0",
+      "url": "https://pyodide.org",
+      "notes": "A böngészőben futó Python motor; az npm csomagból a kiadásba másolva.",
+      "paths": [],
+      "external": true
+    }
+  ]
+}

@@ -2,6 +2,7 @@ import { isCast } from "./anim-model.js";
 import { castingSide, chestAt, feetAt, handAt, point, weaponTip } from "./power-fx-anchors.js";
 import { createAuras } from "./power-fx-auras.js";
 import { createImpact, createSpell } from "./power-fx-spells.js";
+import { drawSeams, gateRift, leavingRift, wordWave } from "./power-fx-rift.js";
 import { createStage } from "./power-fx-stage.js";
 
 export const POWER_ELEMENTS = ["fire", "lightning", "holy", "dark", "mind"];
@@ -10,6 +11,7 @@ export const POWER_SHAPES = ["self", "touch", "bolt", "chain", "burst", "line", 
 const DEFAULT_ELEMENT = "mind";
 const DEFAULT_SHAPE = "self";
 
+const INTERVENER_FX = new Set(["intervener_gate", "intervener_word", "intervener_leave"]);
 const MAX_EFFECTS = 8;
 const CHAIN_MS = 4000;
 
@@ -68,6 +70,8 @@ function castOf(event, data, fighterViews, shape) {
   let center = null;
   if (Array.isArray(data.cell)) {
     center = cellPoint(data.cell);
+  } else if (Array.isArray(data.center)) {
+    center = cellPoint(data.center);
   } else if (cells.length > 0) {
     center = averagePoint(cells);
   } else if (target !== null && shape !== "self") {
@@ -125,8 +129,30 @@ export function createPowerFx({
     return previous;
   }
 
-  function play(event, { fighterViews = null } = {}) {
-    if (!enabled || disposed) {
+  function playIntervener(event, fighterViews, progress) {
+    const caster = viewOf(fighterViews, event.actor);
+    if (event.type === "intervener_leave" && (caster === null || !enabled)) {
+      return null;
+    }
+    stage ??= createStage(scene);
+    if (event.type === "intervener_gate") {
+      return start(gateRift(stage, event, { fighterViews, caster, progress, still: !enabled }));
+    }
+    if (event.type === "intervener_word") {
+      const { center } = castOf(event, event.data ?? {}, fighterViews, "burst");
+      return start(wordWave(stage, event, { caster, center, still: !enabled }));
+    }
+    return start(leavingRift(stage, { caster, progress }));
+  }
+
+  function play(event, { fighterViews = null, progress = null } = {}) {
+    if (disposed || !hasScene) {
+      return null;
+    }
+    if (INTERVENER_FX.has(event.type)) {
+      return playIntervener(event, fighterViews, progress);
+    }
+    if (!enabled) {
       return null;
     }
     if (event.type === "power_use" && !isCast(event)) {
@@ -180,15 +206,15 @@ export function createPowerFx({
     }
     const delta = Math.max(0, Math.min(0.05, (time - lastUpdate) / 1000));
     lastUpdate = time;
-    stage.begin(time / 1000);
+    stage.begin(enabled ? time / 1000 : 0);
     if (auras !== null && frame !== null) {
       auras.update(frame, time / 1000, delta);
+      drawSeams(stage, frame.state, frame.fighterViews, time / 1000);
     }
     let kept = 0;
     for (const effect of active) {
       const age = Math.max(0, (time - effect.start) / 1000);
-      if (age < effect.seconds) {
-        effect.step(age);
+      if (age < effect.seconds && effect.step(age) !== false) {
         active[kept] = effect;
         kept += 1;
       }

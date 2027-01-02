@@ -8,7 +8,6 @@ import {
   heroSheetView,
   locationPins,
   lockedReasonText,
-  nextCampaign,
   partySelection,
   previousPartyIds,
   previousPartySelection,
@@ -55,6 +54,11 @@ function decorativeImage(className, source) {
 function createPinContent(pin) {
   const medallion = node("span", "world-map-pin-medallion");
   medallion.append(decorativeImage("world-map-pin-icon", locationIconPath(pin.icon)));
+  if (pin.hub) {
+    const hubMark = node("span", "world-map-pin-hub", "⌂");
+    hubMark.setAttribute("aria-hidden", "true");
+    medallion.append(hubMark);
+  }
   if (pin.status === "done" || pin.status === "locked") {
     const badge = node(
       "span",
@@ -102,7 +106,6 @@ export function createWorldMap({
   container = null,
   onTravel = () => {},
   onSave = () => {},
-  onContinue = () => {},
   onOpenHero = () => {},
   onBack = () => {},
   onLevelUpPreview = () => {},
@@ -184,7 +187,6 @@ export function createWorldMap({
     const pins = locationPins(state);
     const roster = rosterEntries(state);
     const save = campaignSaveModel(state);
-    const following = nextCampaign(state);
     const finished = campaignFinishedView(state);
     const currentSelection = pins.find((pin) => pin.id === selectedLocationId) ?? null;
     if (
@@ -251,6 +253,9 @@ export function createWorldMap({
       pinButton.style.left = `${pin.pos[0]}%`;
       pinButton.style.top = `${pin.pos[1]}%`;
       pinButton.classList.add(`is-${pin.status}`);
+      if (pin.hub) {
+        pinButton.classList.add("is-hub");
+      }
       if (pin.id === selectedLocationId) {
         pinButton.classList.add("is-selected");
       }
@@ -293,12 +298,10 @@ export function createWorldMap({
           node("p", "world-map-fallen", `Elesett: ${finished.fallen.join(", ")}.`),
         );
       }
-      if (finished.next !== null) {
-        const nextButton = pushButton("world-map-continue is-primary", finished.next.label, () => {
-          onContinue(finished.next.id);
-        });
-        detail.append(nextButton);
-      } else if (finished.closing !== "") {
+      if (finished.ending !== null) {
+        detail.append(node("p", "world-map-ending", `Végkifejlet: ${finished.ending}`));
+      }
+      if (finished.closing !== "") {
         detail.append(node("p", "world-map-thanks", finished.closing));
       }
     } else if (selectedPin !== null) {
@@ -436,12 +439,6 @@ export function createWorldMap({
     saveButton.disabled = !save.allowed;
     saveButton.title = save.reason ?? "";
     actions.append(saveButton);
-    if (following !== null && finished === null) {
-      const continueButton = pushButton("world-map-continue", following.label, () => {
-        onContinue(following.id);
-      });
-      actions.append(continueButton);
-    }
     const backButton = pushButton("world-map-back", "Vissza", () => onBack());
     actions.append(backButton);
     content.append(actions);

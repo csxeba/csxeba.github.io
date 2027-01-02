@@ -113,7 +113,7 @@ async function createHost() {
   pyodide.unpackArchive(archive, "zip", { extractDir: "/app" });
   reportProgress(92, "Szabályrendszer inicializálása…");
   pyodide.runPython(
-    'import sys\nsys.path.insert(0, "/app/engine")\nfrom magus_api.browser import BrowserHost\nhost = BrowserHost()',
+    'import sys\nsys.path.insert(0, "/app/engine")\nfrom magus_api.browser import BrowserHost\nhost = BrowserHost(community_root=\"/community\")',
   );
   reportProgress(96, "Katalógus előkészítése…");
   return pyodide.globals.get("host");
@@ -154,13 +154,22 @@ async function handle(data) {
     const loaded = await loadHost();
     stopTicking();
     if (loaded !== null) {
-      loaded.close();
+      loaded.end_session();
     }
     return;
   }
   const loaded = await loadHost();
   if (loaded === null) {
-    if (data.op === "missions" || data.op === "campaigns") {
+    if (
+      data.op === "missions" ||
+      data.op === "campaigns" ||
+      data.op === "export_campaign" ||
+      data.op === "import_package" ||
+      data.op === "delete_campaign" ||
+      data.op === "delete_pack" ||
+      data.op === "installed_packages" ||
+      data.op === "load_preview"
+    ) {
       self.postMessage({
         op: "error",
         id: data.id,
@@ -187,11 +196,67 @@ async function handle(data) {
     }
     return;
   }
+  if (data.op === "export_campaign") {
+    try {
+      const value = loaded.export_campaign(String(data.campaign ?? ""));
+      self.postMessage({ op: "result", id: data.id, value });
+    } catch (error) {
+      self.postMessage({ op: "error", id: data.id, message: errorMessage(error) });
+    }
+    return;
+  }
+  if (data.op === "import_package") {
+    try {
+      const value = JSON.parse(
+        loaded.import_package(String(data.package ?? ""), Boolean(data.confirm)),
+      );
+      self.postMessage({ op: "result", id: data.id, value });
+    } catch (error) {
+      self.postMessage({ op: "error", id: data.id, message: errorMessage(error) });
+    }
+    return;
+  }
+  if (data.op === "delete_campaign") {
+    try {
+      const value = JSON.parse(loaded.delete_campaign(String(data.campaign ?? "")));
+      self.postMessage({ op: "result", id: data.id, value });
+    } catch (error) {
+      self.postMessage({ op: "error", id: data.id, message: errorMessage(error) });
+    }
+    return;
+  }
+  if (data.op === "delete_pack") {
+    try {
+      const value = JSON.parse(loaded.delete_pack(String(data.pack ?? "")));
+      self.postMessage({ op: "result", id: data.id, value });
+    } catch (error) {
+      self.postMessage({ op: "error", id: data.id, message: errorMessage(error) });
+    }
+    return;
+  }
+  if (data.op === "installed_packages") {
+    try {
+      const value = JSON.parse(loaded.installed_packages());
+      self.postMessage({ op: "result", id: data.id, value });
+    } catch (error) {
+      self.postMessage({ op: "error", id: data.id, message: errorMessage(error) });
+    }
+    return;
+  }
+  if (data.op === "load_preview") {
+    try {
+      const value = JSON.parse(loaded.load_preview(String(data.package ?? "")));
+      self.postMessage({ op: "result", id: data.id, value });
+    } catch (error) {
+      self.postMessage({ op: "error", id: data.id, message: errorMessage(error) });
+    }
+    return;
+  }
   if (data.op === "send") {
     if (currentSession !== data.session) {
       currentSession = data.session;
       stopTicking();
-      loaded.close();
+      loaded.end_session();
     }
     try {
       postReplies(engineReply(() => loaded.handle(data.text)));

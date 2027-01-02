@@ -5,6 +5,15 @@ const SKILL_REASON_LABELS = {
   lockpick_noise: "zajpróba",
 };
 
+const ATTRIBUTE_LABELS = {
+  astral: "Asztrál",
+};
+
+const RAGE_REASON_LABELS = {
+  rage_sparing: "társak kímélése",
+  rage_end: "harci láz megszüntetése",
+};
+
 const KIND_META = {
   armor_wear: {
     title: "Páncélkopás",
@@ -330,8 +339,11 @@ function enduranceCheckDescriptor({ check, fighters }) {
   if (reason === "force_open") {
     descriptor.title = "Erőpróba";
   } else if (attribute !== null && attribute !== undefined && attribute !== "endurance") {
-    descriptor.title = `${capitalise(String(attribute))}-próba`;
+    const label = ATTRIBUTE_LABELS[String(attribute)] ?? capitalise(String(attribute));
+    descriptor.title = `${label}-próba`;
   }
+  const chance = eventValue(check, "chance");
+  const chanceText = Number.isInteger(chance) ? ` (${chance}%)` : "";
   descriptor.roll = roll;
   descriptor.diceMode = roll === null ? "none" : "damage";
   descriptor.dice =
@@ -339,11 +351,16 @@ function enduranceCheckDescriptor({ check, fighters }) {
   descriptor.formula =
     roll === null || limit === null || limit === undefined
       ? ""
-      : `k10=${roll} ${success ? "≤" : ">"} ${limit}`;
-  descriptor.subtitle = `${success ? "sikerül" : "nem sikerül"}${
+      : `k10=${roll} ${success ? "≤" : ">"} ${limit}${chanceText}`;
+  const loss = reason === "rage_sparing" && !success ? " · irányításvesztés" : "";
+  descriptor.subtitle = `${success ? "sikerül" : "nem sikerül"}${loss}${
     retry ? " · újradobás" : ""
   }`;
   descriptor.badges = retry ? ["újradobás"] : [];
+  const rageLabel = RAGE_REASON_LABELS[reason];
+  if (rageLabel !== undefined) {
+    descriptor.badges.push(rageLabel);
+  }
   if (actorId !== null && actorId !== undefined) {
     descriptor.header = fighterName(fighters, actorId);
   }
@@ -375,11 +392,14 @@ function skillBreakdownText(breakdown) {
 function skillCheckFormula(check) {
   const skillName = eventValue(check, "skill_name") ?? "";
   const skillPercent = eventValue(check, "skill_percent");
+  const note = eventValue(check, "note");
+  const noteText = typeof note === "string" && note.length > 0 ? ` · ${note}` : "";
   if (eventValue(check, "automatic") === true) {
-    return `${skillName} ${skillPercent}% = 100% (automatikus)`;
+    return `${skillName} ${skillPercent}% = 100% (automatikus)${noteText}`;
   }
   const modText = skillBreakdownText(eventValue(check, "breakdown"));
-  return `${skillName} ${skillPercent}%${modText} = ${eventValue(check, "chance")}%`;
+  const formula = `${skillName} ${skillPercent}%${modText} = ${eventValue(check, "chance")}%`;
+  return `${formula}${noteText}`;
 }
 
 function skillCheckDescriptor({ check, fighters }) {
@@ -622,27 +642,38 @@ export function powerResistCinematic(event, fighters = null) {
     descriptor.header = fighterName(fighters, actorId);
   }
   const roll = finiteNumber(eventValue(event, "roll"), data.roll);
-  const total = finiteNumber(eventValue(event, "total"), data.total);
+  const chance = finiteNumber(eventValue(event, "chance"), data.chance);
   const resistance = finiteNumber(eventValue(event, "resistance"), data.resistance);
   const success = eventValue(event, "success") === true;
+  const kind = eventValue(event, "kind");
+  const check = kind === "willpower_check" || kind === "strength_check";
   descriptor.roll = roll;
   if (roll !== null) {
-    descriptor.diceMode = "damage";
-    descriptor.dice = [{ sides: 10, value: roll, label: String(roll), tag: "K10" }];
+    if (check) {
+      descriptor.diceMode = "damage";
+      descriptor.dice = [{ sides: 10, value: roll, label: String(roll), tag: "K10" }];
+    } else {
+      const split = splitPercentileRoll(roll);
+      descriptor.k100Value = split.total;
+      descriptor.tens = split.tens;
+      descriptor.ones = split.ones;
+      descriptor.isDoubleZero = split.isDoubleZero;
+      descriptor.diceMode = "percentile";
+    }
   }
   descriptor.subtitle = success ? "sikerül" : "nem sikerül";
   const formula = [];
   if (roll !== null) {
-    formula.push(`k10=${roll}`);
+    formula.push(check ? `k10=${roll}` : `k100=${roll}`);
   }
-  if (total !== null) {
-    formula.push(`→ ${total}`);
-  }
-  if (resistance !== null) {
-    formula.push(`${success ? ">" : "≤"} ${resistance}`);
+  if (check) {
+    if (resistance !== null) {
+      formula.push(`${success ? ">" : "≤"} ${resistance}`);
+    }
+  } else if (chance !== null) {
+    formula.push(`${success ? "≤" : ">"} ${chance}%`);
   }
   descriptor.formula = formula.join(" ");
-  const kind = eventValue(event, "kind");
   if (typeof kind === "string" && Object.hasOwn(RESIST_KIND_LABELS, kind)) {
     descriptor.badges = [RESIST_KIND_LABELS[kind]];
   }

@@ -7,6 +7,7 @@ const MAX_TORCHES = 64;
 const FLAME_SIZES = {
   torch_mounted: { width: 0.15, height: 0.42 },
   torch_lit: { width: 0.15, height: 0.42 },
+  signal_fire_lit: { width: 0.42, height: 0.95 },
 };
 const CANDLE_FLAME = { width: 0.05, height: 0.15 };
 

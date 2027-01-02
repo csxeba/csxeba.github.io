@@ -354,6 +354,69 @@ body.play-panel-open .feedback-button {
   outline-offset: 1px;
 }
 
+.feedback-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--ink);
+}
+
+.feedback-nick {
+  width: 100%;
+  padding: 0.42rem 0.6rem;
+  border: 1px solid var(--brass);
+  border-radius: 5px;
+  background: var(--codex-card-solid);
+  color: #2b2016;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+}
+
+.feedback-nick::placeholder {
+  color: #6b5a45;
+}
+
+.feedback-privacy,
+.feedback-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
+.feedback-hint[hidden] {
+  display: none;
+}
+
+.feedback-preview {
+  border: 1px solid var(--rule-strong);
+  border-radius: 5px;
+  padding: 0.45rem 0.6rem;
+  background: rgba(255, 250, 240, 0.55);
+  color: var(--ink);
+  font-size: 0.82rem;
+}
+
+.feedback-preview summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.feedback-preview-body {
+  margin: 0.5rem 0 0;
+  white-space: pre-wrap;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--ink);
+}
+
+.feedback-toast-link {
+  color: var(--leather-gold);
+  word-break: break-all;
+  text-decoration: underline;
+}
+
 .feedback-error {
   margin: 0;
   font-size: 0.86rem;
@@ -384,6 +447,11 @@ body.play-panel-open .feedback-button {
   background: linear-gradient(180deg, #f2cf7b, #d9a72e);
   border-color: #7a530a;
   color: #3a2a06;
+}
+
+.feedback-actions .feedback-download[hidden],
+.feedback-actions .feedback-save-without-game[hidden] {
+  display: none;
 }
 
 .feedback-actions button:disabled {

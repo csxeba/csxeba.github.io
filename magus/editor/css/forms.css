@@ -1,0 +1,299 @@
+.form-readonly {
+  margin: 0;
+  padding: 8px;
+  max-height: 160px;
+  overflow: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.f-form,
+.f-cond,
+.f-effects,
+.f-list,
+.f-control {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.f-form,
+.f-effects,
+.f-list {
+  gap: 8px;
+}
+
+.f-control {
+  gap: 3px;
+}
+
+.f-field,
+.f-section,
+.f-unknown,
+.f-combo,
+.f-clause,
+.f-group,
+.f-effect,
+.f-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.f-form [hidden],
+.f-cond [hidden],
+.f-effects [hidden],
+.f-combo [hidden],
+.f-control [hidden] {
+  display: none;
+}
+
+.f-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.f-section {
+  gap: 8px;
+}
+
+.f-section-title {
+  margin: 4px 0 0;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-display);
+  font-size: 12px;
+  color: var(--accent-brass);
+}
+
+.f-help,
+.f-note,
+.f-code {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.f-code,
+.f-raw,
+.f-option-id {
+  font-family: var(--font-mono);
+}
+
+.f-note {
+  color: #f5a6a6;
+}
+
+.f-note[data-tone="warn"] {
+  color: #f1cf88;
+}
+
+.f-cond [aria-invalid],
+.f-effects [aria-invalid],
+.f-form [aria-invalid],
+.f-combo [aria-invalid],
+.f-control [aria-invalid] {
+  border-color: var(--accent-crimson);
+}
+
+.f-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.f-head > select,
+.f-head > .f-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.f-head > select.f-mode {
+  font-weight: 600;
+  color: var(--accent-brass);
+}
+
+.f-title {
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.f-tools {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.f-icon {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 13px;
+}
+
+.f-icon:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.f-add {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.f-cond > div > .f-add {
+  margin-top: 6px;
+}
+
+.f-children {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-left: 2px;
+  padding-left: 10px;
+  border-left: 2px solid var(--accent-brass-dim);
+}
+
+.f-children .f-children {
+  border-left-color: var(--border-strong);
+}
+
+.f-effect,
+.f-item {
+  padding: 8px 0 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.f-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.f-empty .f-add {
+  margin: 0;
+}
+
+.f-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.f-row > :first-child,
+.f-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.f-pair {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.f-pair > select.f-type {
+  width: auto;
+  flex-shrink: 0;
+}
+
+.f-position {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.f-axis {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.f-axis input[type="text"] {
+  width: 58px;
+}
+
+.f-combo {
+  position: relative;
+  gap: 2px;
+}
+
+.f-options {
+  position: absolute;
+  z-index: 20;
+  top: 30px;
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-panel);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+
+.f-option-group {
+  padding: 6px 6px 2px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  color: var(--accent-brass);
+}
+
+.f-option,
+.f-option-empty {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+
+.f-option {
+  cursor: pointer;
+}
+
+.f-option:hover,
+.f-option[aria-selected="true"] {
+  background: var(--bg-elevated);
+  box-shadow: inset 2px 0 0 var(--accent-brass);
+}
+
+.f-option-id {
+  font-size: 10px;
+  color: var(--ink-faint);
+}
+
+.f-option-empty {
+  color: var(--ink-muted);
+}
+
+.f-raw {
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink-muted);
+}

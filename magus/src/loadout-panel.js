@@ -12,6 +12,7 @@ import {
   pairAllowed,
   setArmor,
   setHand,
+  setShield,
   weaponById,
   weaponStatsText,
 } from "./loadout-model.js";
@@ -122,7 +123,7 @@ export function createLoadoutPanel(config = {}, partyArg = null, callbacks = {},
 
   function renderPortrait(hero, heroId) {
     const name = heroName(hero, heroId);
-    const url = portraitIcon(hero);
+    const url = portraitIcon(hero, { armor_id: state[heroId]?.armor ?? null });
     if (typeof url === "string" && url !== "") {
       const image = element("img", "loadout-portrait");
       image.src = url;
@@ -161,11 +162,20 @@ export function createLoadoutPanel(config = {}, partyArg = null, callbacks = {},
     return slot;
   }
 
+  function activeShieldId(heroId, heroState) {
+    if (heroState && Object.hasOwn(heroState, "shield")) {
+      return typeof heroState.shield === "string" ? heroState.shield : null;
+    }
+    const own = rules?.own_shields?.[heroId];
+    return typeof own === "string" ? own : null;
+  }
+
   function renderWeaponCard(heroId, heroState, weapon) {
     const count = Number.isInteger(heroState.weapons[weapon.id])
       ? heroState.weapons[weapon.id]
       : 0;
     const maximum = Number.isFinite(weapon.max) ? weapon.max : 0;
+    const shielded = activeShieldId(heroId, heroState) !== null;
     const card = element("article", "loadout-weapon-card");
     card.setAttribute("data-weapon", weapon.id);
     if (count > 0) {
@@ -233,7 +243,9 @@ export function createLoadoutPanel(config = {}, partyArg = null, callbacks = {},
     const handActions = element("div", "loadout-hand-actions");
     const oneHandPossible = weapon.one_hand?.[heroId] !== false;
     const mainPossible =
-      weapon.kind === "melee" && (weapon.two_handed === true || oneHandPossible);
+      weapon.kind === "melee" &&
+      (weapon.two_handed === true || oneHandPossible) &&
+      !(shielded && weapon.two_handed === true);
     const mainButton = button(
       "loadout-hand-btn loadout-main-btn",
       LOADOUT_TEXTS.rightHandAction,
@@ -258,6 +270,7 @@ export function createLoadoutPanel(config = {}, partyArg = null, callbacks = {},
       pairAllowed(rules, heroId, heroState.main_hand, weapon.id);
     offButton.disabled =
       count < 1 ||
+      shielded ||
       weapon.kind !== "melee" ||
       heroState.main_hand === null ||
       (sameMain && count < 2) ||
@@ -323,6 +336,42 @@ export function createLoadoutPanel(config = {}, partyArg = null, callbacks = {},
     return label;
   }
 
+  function renderShieldCard(heroId, heroState, shield) {
+    const shieldId = shield === null ? null : shield.id;
+    const selected = activeShieldId(heroId, heroState) === shieldId;
+    const label = element("label", "loadout-shield-card");
+    if (selected) {
+      label.classList.add("is-selected");
+    }
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = `loadout-shield-${heroId}`;
+    input.value = shieldId ?? "none";
+    input.checked = selected;
+    input.setAttribute(
+      "aria-label",
+      shield === null ? LOADOUT_TEXTS.noShield : shield.name,
+    );
+    input.addEventListener("change", () => {
+      update(setShield(state, rules, heroId, shieldId));
+    });
+    const body = element("span", "loadout-shield-body");
+    body.append(
+      element(
+        "span",
+        "loadout-shield-name",
+        shield === null ? LOADOUT_TEXTS.noShield : shield.name,
+      ),
+    );
+    if (shield !== null) {
+      body.append(
+        element("span", "loadout-shield-stats", `VÉ ${shield.ve} · MGT ${shield.mgt}`),
+      );
+    }
+    label.append(input, body);
+    return label;
+  }
+
   function renderHero(heroId) {
     const hero = heroEntry(heroId);
     const heroState = state[heroId] ?? { ...cloneHeroLoadout(null) };
@@ -361,7 +410,14 @@ export function createLoadoutPanel(config = {}, partyArg = null, callbacks = {},
     weaponsBlock.append(grid);
     article.append(weaponsBlock);
 
-    const armors = Array.isArray(rules?.armors) ? rules.armors : [];
+    const allowedArmors = rules?.allowed_armors?.[heroId];
+    const armors = (Array.isArray(rules?.armors) ? rules.armors : []).filter((armor) => {
+      if (!Array.isArray(allowedArmors)) {
+        return true;
+      }
+      const value = armor === null ? null : armor?.id;
+      return allowedArmors.some((entry) => entry === value);
+    });
     if (armors.length > 0) {
       const armorBlock = element("section", "loadout-armors");
       armorBlock.append(
@@ -378,6 +434,35 @@ export function createLoadoutPanel(config = {}, partyArg = null, callbacks = {},
       }
       armorBlock.append(armorGrid);
       article.append(armorBlock);
+    }
+
+    const allowedShields = rules?.allowed_shields?.[heroId];
+    const shields = (Array.isArray(rules?.shields) ? rules.shields : []).filter((shield) => {
+      if (!Array.isArray(allowedShields)) {
+        return true;
+      }
+      const value = shield === null ? null : shield?.id;
+      return allowedShields.some((entry) => entry === value);
+    });
+    if (shields.length > 0) {
+      const shieldBlock = element("section", "loadout-shields");
+      shieldBlock.append(
+        element("h4", "loadout-section-title", LOADOUT_TEXTS.shieldLabel),
+      );
+      const shieldGrid = element("div", "loadout-shield-grid");
+      shieldGrid.setAttribute("role", "radiogroup");
+      shieldGrid.setAttribute(
+        "aria-label",
+        `${LOADOUT_TEXTS.shieldLabel}: ${heroName(hero, heroId)}`,
+      );
+      for (const shield of shields) {
+        if (shield !== null && (!shield || typeof shield.id !== "string")) {
+          continue;
+        }
+        shieldGrid.append(renderShieldCard(heroId, heroState, shield));
+      }
+      shieldBlock.append(shieldGrid);
+      article.append(shieldBlock);
     }
 
     article.append(

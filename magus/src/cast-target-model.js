@@ -136,7 +136,9 @@ function emptyPreviewState() {
     enemyNames: [],
     harmful: false,
     hitChance: null,
+    overhitChance: null,
     resistChance: null,
+    resistBreakdown: null,
     needsConfirm: false,
     reason: null,
     warning: null,
@@ -164,7 +166,9 @@ function previewHint({
   affected,
   allyNames,
   hitChance,
+  overhitChance,
   resistChance,
+  resistBreakdown,
   needsConfirm,
   reason,
   warning,
@@ -189,11 +193,22 @@ function previewHint({
   if (typeof reason === "string" && reason !== "") {
     parts.push(reason);
   } else {
-    if (Number.isInteger(hitChance)) {
-      parts.push(`Találati esély: ${hitChance}%`);
+    if (Number.isInteger(hitChance) && Number.isInteger(overhitChance)) {
+      const overhit = overhitChance > 0 ? ` (${overhitChance}%)` : "";
+      parts.push(`Találati esély: ${hitChance}%${overhit}`);
     }
     if (Number.isInteger(resistChance)) {
       parts.push(`Célpont ellenállási esélye: ${resistChance}%`);
+      if (Number.isInteger(hitChance)) {
+        parts.push(`Siker esélye: ${hitChance}%`);
+      }
+    }
+    if (resistBreakdown !== null && typeof resistBreakdown === "object") {
+      parts.push(
+        `ME: természetes ${resistBreakdown.natural} · statikus ${resistBreakdown.static}` +
+          ` · dinamikus ${resistBreakdown.dynamic} · aura ${resistBreakdown.aura}` +
+          ` = ${resistBreakdown.total} (k100, esély ${resistBreakdown.chance}%)`,
+      );
     }
     if (typeof damage === "string" && damage !== "") {
       parts.push(`${perRound === true ? "Sebzés/kör" : "Sebzés"}: ${damage}`);
@@ -413,9 +428,35 @@ export function castApplyPreview(flow, preview) {
   const harmful = preview.harmful === true;
   const needsConfirm = harmful && allyNames.length > 0;
   const hitChance = Number.isInteger(preview.hit_chance) ? preview.hit_chance : null;
+  const overhitChance = Number.isInteger(preview.overhit_chance)
+    ? preview.overhit_chance
+    : null;
   const resistChance = Number.isInteger(preview.target_resist_chance)
     ? preview.target_resist_chance
     : null;
+  const resistBreakdown =
+    preview.target_resistance !== null &&
+    typeof preview.target_resistance === "object" &&
+    Number.isInteger(preview.target_resistance.chance)
+      ? {
+          natural: Number.isInteger(preview.target_resistance.natural)
+            ? preview.target_resistance.natural
+            : 0,
+          static: Number.isInteger(preview.target_resistance.static)
+            ? preview.target_resistance.static
+            : 0,
+          dynamic: Number.isInteger(preview.target_resistance.dynamic)
+            ? preview.target_resistance.dynamic
+            : 0,
+          aura: Number.isInteger(preview.target_resistance.aura)
+            ? preview.target_resistance.aura
+            : 0,
+          total: Number.isInteger(preview.target_resistance.total)
+            ? preview.target_resistance.total
+            : 0,
+          chance: preview.target_resistance.chance,
+        }
+      : null;
   const reason =
     typeof preview.reason === "string" && preview.reason !== "" ? preview.reason : null;
   const warning =
@@ -428,7 +469,9 @@ export function castApplyPreview(flow, preview) {
     affected,
     allyNames,
     hitChance,
+    overhitChance,
     resistChance,
+    resistBreakdown,
     needsConfirm,
     reason,
     warning,
@@ -447,7 +490,9 @@ export function castApplyPreview(flow, preview) {
       .map((entry) => entry.name),
     harmful,
     hitChance,
+    overhitChance,
     resistChance,
+    resistBreakdown,
     needsConfirm,
     reason,
     warning,

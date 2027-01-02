@@ -180,7 +180,7 @@ export function createSession(transport, providedSchemas) {
       }
       transport.send(message);
     },
-    campaignStart({ campaign, hero, draft, seed }) {
+    campaignStart({ campaign, hero, draft, seed, chronicle, chronicles }) {
       const message = {
         protocolVersion: PROTOCOL_VERSION,
         type: "campaign_start",
@@ -193,6 +193,12 @@ export function createSession(transport, providedSchemas) {
         message.draft = draft;
       } else {
         message.hero = hero;
+      }
+      if (chronicle !== undefined && chronicle !== null) {
+        message.chronicle = chronicle;
+      }
+      if (Array.isArray(chronicles) && chronicles.length > 0) {
+        message.chronicles = chronicles;
       }
       transport.send(message);
     },
@@ -213,13 +219,6 @@ export function createSession(transport, providedSchemas) {
         message.change = change;
       }
       transport.send(message);
-    },
-    campaignContinue(campaign) {
-      transport.send({
-        protocolVersion: PROTOCOL_VERSION,
-        type: "campaign_continue",
-        campaign,
-      });
     },
     campaignTravel({ location, party, loadout, seed }) {
       const message = {

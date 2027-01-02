@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { cloneModel } from "./scene3d-objects.js";
 import { characterKey } from "./scene3d-model.js";
 import { figureSlots } from "./figure-look.js";
-import { createFigure } from "./figure-merge.js";
+import { createDressedFigure } from "./figure-armor.js";
+import { createShield, shieldUsable } from "./fighter-shield.js";
 import { applyBowDraw } from "./figure-animator.js";
 import { bodyFrame, measureFigure } from "./figure-frame.js";
 import { weaponAttachRotation, weaponModel } from "./weapon-models.js";
@@ -66,6 +67,7 @@ export function createHeroPreviewStage(assets, roster, options = {}) {
   const portraitIcons = createPortraitIcons(assets, { renderer });
   const canvases = new Map();
   const entries = [];
+  let disposed = false;
   const clipMap = buildClipMap(assets.rig.clips);
 
   function disposeFigure(entry) {
@@ -96,6 +98,18 @@ export function createHeroPreviewStage(assets, roster, options = {}) {
     entry.lastElapsed = null;
   }
 
+  function attachShield(entry, inHand, offHand) {
+    const shield = entry.hero.shield?.id ?? null;
+    if (!shieldUsable({ inHand, offHand, shield })) {
+      return;
+    }
+    const object = createShield(assets.rig.models, shield);
+    const hand = figureSlots(entry.model).l;
+    if (object !== null && hand) {
+      hand.add(object);
+    }
+  }
+
   function attachFigure(entry) {
     disposeFigure(entry);
     const hero = entry.hero;
@@ -110,11 +124,12 @@ export function createHeroPreviewStage(assets, roster, options = {}) {
 
     const characterKeyName = characterKey(hero.appearance, assets.figures);
     const rig = assets.rig;
-    const figure = createFigure(
-      findAsset(assets, characterKeyName),
-      assets.looks?.get(characterKeyName) ?? null,
-      hero.appearance?.look ?? null,
-    );
+    const source = findAsset(assets, characterKeyName);
+    const figure = createDressedFigure(assets, characterKeyName, source, hero, () => {
+      if (!disposed && entry.figure === figure) {
+        updateHero(entry.hero);
+      }
+    });
     entry.figure = figure;
     const model = figure?.model ?? null;
     entry.model = model;
@@ -161,6 +176,9 @@ export function createHeroPreviewStage(assets, roster, options = {}) {
           entry.offWeaponObject = offWeaponObject;
         }
       }
+    }
+    if (model) {
+      attachShield(entry, primaryWeapon?.id ?? null, offWeapon ?? null);
     }
     entry.measured = measured;
     entry.pedestal.position.y = measured.baseY - 0.02;
@@ -209,7 +227,6 @@ export function createHeroPreviewStage(assets, roster, options = {}) {
   }
 
   let rafId = null;
-  let disposed = false;
   let paused = false;
   let elapsedSeconds = 0;
   let lastRenderTime = 0;

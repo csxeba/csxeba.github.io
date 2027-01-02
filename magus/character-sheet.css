@@ -1182,6 +1182,18 @@
   transform: translate(-50%, -50%) rotate(45deg);
 }
 
+.jellem-start-marker {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  background: transparent;
+  border: 1.5px solid rgba(255, 248, 230, 0.85);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(109, 77, 23, 0.75);
+  transform: translate(-50%, -50%);
+}
+
 .jellem-values {
   display: flex;
   flex-wrap: wrap;
@@ -1217,6 +1229,47 @@
   border: 1px solid #d8c7a1;
   border-radius: 6px;
   font-size: 0.78rem;
+}
+
+.skill-tree-branch {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.skill-branch-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.18rem 0.4rem;
+  background: #f7ecd5;
+  border: 1px solid #c9b27f;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.skill-branch-summary::before {
+  content: "▸";
+  color: var(--accent-deep);
+}
+
+.skill-tree-branch[open] > .skill-branch-summary::before {
+  content: "▾";
+}
+
+.skill-branch-summary:focus-visible {
+  outline: 2px solid var(--accent-deep);
+  outline-offset: 1px;
+}
+
+.skill-tree-children {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-left: 1rem;
+  padding-left: 0.5rem;
+  border-left: 2px solid #d8c7a1;
 }
 
 .skill-row-icon {
@@ -1711,6 +1764,7 @@ dialog.sheet-dialog::backdrop {
   gap: 0.25rem;
 }
 
+.sheet-levelup-recommended,
 .sheet-levelup-step-minus,
 .sheet-levelup-step-plus,
 .sheet-levelup-commit,
@@ -1779,6 +1833,25 @@ dialog.sheet-dialog::backdrop {
   border: 1px solid #cbb689;
   border-radius: 6px;
   font-size: 0.78rem;
+}
+
+.sheet-skill-tree .skill-tree-branch {
+  gap: 0.25rem;
+}
+
+.sheet-skill-tree .skill-branch-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  background: #f7ecd5;
+  border-color: #c9b27f;
+  cursor: pointer;
+}
+
+.sheet-skill-tree .skill-branch-summary:focus-visible {
+  outline: 2px solid var(--accent-deep);
+  outline-offset: 1px;
 }
 
 .sheet-skill-tree-row .sheet-skill-name {
@@ -1936,4 +2009,13 @@ dialog.sheet-dialog::backdrop {
   .sheet-column.is-active {
     display: flex;
   }
+}
+
+.sheet-power-card .rune-row {
+  margin-top: 0.1rem;
+}
+
+.sheet-power-card .rune-glyph {
+  width: 1.15rem;
+  height: 1.15rem;
 }

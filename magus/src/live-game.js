@@ -67,6 +67,11 @@ export function fightOutcomeText(outcome, fighters) {
   if (outcome?.kind === "exited") {
     return `kilépés a harcból (${rounds}. kör)`;
   }
+  if (outcome?.kind === "defeat") {
+    return typeof outcome.reason === "string" && outcome.reason !== ""
+      ? outcome.reason
+      : `vereség (${rounds}. kör)`;
+  }
   return `nem dőlt el (${rounds} kör alatt)`;
 }
 

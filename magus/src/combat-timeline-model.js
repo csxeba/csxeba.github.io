@@ -17,6 +17,10 @@ const BOUNDARY_TYPES = new Set([
 const HIT_RESULTS = new Set(["hit", "overstrike"]);
 const HELD_BEATS = new WeakSet();
 
+function isAttackEvent(event) {
+  return event.type === "attack" || event.type === "power_attack";
+}
+
 export function beatHoldsCamera(beat) {
   return HELD_BEATS.has(beat);
 }
@@ -36,6 +40,9 @@ function card(event, ms) {
 
 function pairedDamageIndex(events, attackIndex) {
   const attack = events[attackIndex];
+  if (attack.type === "power_attack") {
+    return -1;
+  }
   for (let index = attackIndex + 1; index < events.length; index += 1) {
     const event = events[index];
     if (event.type === "attack" && event.actor === attack.actor) {
@@ -94,6 +101,9 @@ function repeatFeintIndex(events, attackIndex) {
 
 function chargeMoveIndex(events, attackIndex) {
   const attack = events[attackIndex];
+  if (attack.type === "power_attack") {
+    return -1;
+  }
   let moveIndex = -1;
   for (let index = attackIndex - 1; index >= 0; index -= 1) {
     const event = events[index];
@@ -177,7 +187,7 @@ export function createTimeline() {
       if (isCast(event)) {
         anchors.set(index, anchorIdentityOf(event));
       }
-      if (event.type !== "attack") {
+      if (!isAttackEvent(event)) {
         continue;
       }
       const damageIndex = pairedDamageIndex(list, index);
@@ -226,7 +236,7 @@ export function createTimeline() {
         pushCinematic(index, { kind: "initiative", initiative: event });
         continue;
       }
-      if (event.type === "attack") {
+      if (isAttackEvent(event)) {
         flushStateChanges();
         const entry = attacks.get(index);
         const damage = entry.damageIndex >= 0 ? list[entry.damageIndex] : null;

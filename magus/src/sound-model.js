@@ -96,6 +96,7 @@ export function soundForEvent(event) {
     case "cast_broken":
     case "meditate":
     case "pray":
+    case "psi_shield":
       return "power";
     case "power_resist":
       return "dice";

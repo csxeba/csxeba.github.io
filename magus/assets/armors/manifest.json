@@ -1,0 +1,252 @@
+{
+  "id": "armors",
+  "cloakRoom": {
+    "male": 0.036,
+    "female": 0.012
+  },
+  "armors": {
+    "teljes_vertezet": {
+      "files": {
+        "male": "teljes_vertezet_male.glb",
+        "female": "teljes_vertezet_female.glb"
+      },
+      "strip": [
+        {
+          "materials": [
+            "leather",
+            "metal"
+          ],
+          "bones": [
+            "lowerarm",
+            "hand",
+            "thumb",
+            "index",
+            "middle",
+            "ring",
+            "pinky"
+          ]
+        },
+        {
+          "materials": [
+            "leather",
+            "metal"
+          ],
+          "bones": [
+            "calf",
+            "foot",
+            "ball"
+          ]
+        },
+        {
+          "materials": [
+            "cloth_a",
+            "cloth_b"
+          ],
+          "bones": [
+            "thigh",
+            "calf",
+            "foot",
+            "ball"
+          ]
+        },
+        {
+          "materials": [
+            "gem"
+          ],
+          "bones": [
+            ""
+          ]
+        }
+      ]
+    },
+    "felvertezet": {
+      "files": {
+        "male": "felvertezet_male.glb",
+        "female": "felvertezet_female.glb"
+      },
+      "strip": [
+        {
+          "materials": [
+            "leather",
+            "metal"
+          ],
+          "bones": [
+            "lowerarm",
+            "hand",
+            "thumb",
+            "index",
+            "middle",
+            "ring",
+            "pinky"
+          ]
+        },
+        {
+          "materials": [
+            "gem"
+          ],
+          "bones": [
+            ""
+          ]
+        }
+      ]
+    },
+    "mellvert": {
+      "files": {
+        "male": "mellvert_male.glb",
+        "female": "mellvert_female.glb"
+      },
+      "strip": [
+        {
+          "materials": [
+            "gem"
+          ],
+          "bones": [
+            ""
+          ]
+        }
+      ]
+    },
+    "lemezvertezet": {
+      "files": {
+        "male": "lemezvertezet_male.glb",
+        "female": "lemezvertezet_female.glb"
+      },
+      "strip": [
+        {
+          "materials": [
+            "gem"
+          ],
+          "bones": [
+            ""
+          ]
+        }
+      ]
+    },
+    "brigandin": {
+      "files": {
+        "male": "brigandin_male.glb",
+        "female": "brigandin_female.glb"
+      },
+      "strip": [
+        {
+          "materials": [
+            "gem"
+          ],
+          "bones": [
+            ""
+          ]
+        }
+      ]
+    },
+    "gyurus_vertezet": {
+      "files": {
+        "male": "gyurus_vertezet_male.glb",
+        "female": "gyurus_vertezet_female.glb"
+      },
+      "strip": [
+        {
+          "materials": [
+            "gem"
+          ],
+          "bones": [
+            ""
+          ]
+        }
+      ]
+    },
+    "rakozott_pancel": {
+      "files": {
+        "male": "rakozott_pancel_male.glb",
+        "female": "rakozott_pancel_female.glb"
+      },
+      "strip": [
+        {
+          "materials": [
+            "gem"
+          ],
+          "bones": [
+            ""
+          ]
+        }
+      ]
+    },
+    "gladiatorvert": {
+      "files": {
+        "male": "gladiatorvert_male.glb",
+        "female": "gladiatorvert_female.glb"
+      },
+      "strip": [
+        {
+          "materials": [
+            "leather",
+            "metal"
+          ],
+          "bones": [
+            "lowerarm",
+            "hand",
+            "thumb",
+            "index",
+            "middle",
+            "ring",
+            "pinky"
+          ]
+        },
+        {
+          "materials": [
+            "gem"
+          ],
+          "bones": [
+            ""
+          ]
+        }
+      ]
+    },
+    "krani_vert": {
+      "files": {
+        "male": "krani_vert_male.glb",
+        "female": "krani_vert_female.glb"
+      },
+      "strip": [
+        {
+          "materials": [
+            "leather",
+            "metal"
+          ],
+          "bones": [
+            "lowerarm",
+            "hand",
+            "thumb",
+            "index",
+            "middle",
+            "ring",
+            "pinky"
+          ]
+        },
+        {
+          "materials": [
+            "gem"
+          ],
+          "bones": [
+            ""
+          ]
+        }
+      ]
+    },
+    "kardmuvesz_vert": {
+      "files": {
+        "male": "kardmuvesz_vert_male.glb",
+        "female": "kardmuvesz_vert_female.glb"
+      },
+      "strip": [
+        {
+          "materials": [
+            "gem"
+          ],
+          "bones": [
+            ""
+          ]
+        }
+      ]
+    }
+  }
+}

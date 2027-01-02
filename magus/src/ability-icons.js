@@ -5,6 +5,7 @@ export const ABILITY_ICONS = {
   shield_bash: "💥",
   disarm: "✋",
   defend: "🛡",
+  shield: "🧿",
   delay: "⏳",
   pass: "⏭",
   search: "🔍",

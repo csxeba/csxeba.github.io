@@ -1,5 +1,6 @@
 import { CHARGE_PENDING_BADGE } from "./charge-model.js";
-import { roundActionsLabel } from "./decision-model.js";
+import { createCombatLogView } from "./combat-log-view.js";
+import { playedBanner } from "./decision-model.js";
 import {
   initiativeDisplayNames,
   initiativeEntries as modelInitiativeEntries,
@@ -292,7 +293,7 @@ function initiativeEntries(state, request, hidden) {
 
 function delayBadge() {
   const badge = element("span", "initiative-delay-badge", "Vár");
-  badge.title = "Feladta a kezdeményezést – a kör végén következik";
+  badge.title = "Feladta a kezdeményezést – a sor végén következik";
   return badge;
 }
 
@@ -326,7 +327,7 @@ export function createHud(elements, response, playerSide, onSelect = null, optio
   let lastInitiativeSignature = null;
   elements.portraits.replaceChildren();
   for (const fighter of response.fighters) {
-    if (fighter.side !== playerSide) {
+    if (fighter.side !== playerSide || fighter.ally === true) {
       continue;
     }
     const portrait = createPortrait(fighter, [], options?.onOpenSheet ?? null);
@@ -338,13 +339,15 @@ export function createHud(elements, response, playerSide, onSelect = null, optio
   }
   let lastIndex = -2;
   let lastLogLength = -1;
+  let lastLogGeneration = null;
+  let lastLogModel = null;
+  const logView = createCombatLogView(elements.log ?? null);
 
-  function renderLog(lines) {
-    elements.log.replaceChildren();
-    for (const line of lines) {
-      elements.log.append(element("li", "log-line", line === "" ? "—" : line));
+  function renderLog(logModel) {
+    if (logModel === null || logModel === undefined) {
+      return;
     }
-    elements.log.scrollTop = elements.log.scrollHeight;
+    logView.render(logModel);
   }
 
   function renderInitiative(state, request, hidden) {
@@ -365,6 +368,7 @@ export function createHud(elements, response, playerSide, onSelect = null, optio
         name: names[index],
         displayName: displayNames[index],
         sideKind: sideKind(playerSide, fighter?.side ?? null),
+        ally: fighter?.ally === true,
         iconUrl: typeof iconUrl === "string" && iconUrl !== "" ? iconUrl : null,
         total: Number.isFinite(entry.total) ? entry.total : null,
       };
@@ -377,6 +381,7 @@ export function createHud(elements, response, playerSide, onSelect = null, optio
         card.name,
         card.displayName,
         card.sideKind,
+        card.ally,
         card.iconUrl,
         card.total,
       ]),
@@ -393,6 +398,9 @@ export function createHud(elements, response, playerSide, onSelect = null, optio
         item.classList.add("is-current");
       } else if (card.entry.status === "done") {
         item.classList.add("is-done");
+      }
+      if (card.ally) {
+        item.classList.add("is-ally");
       }
       if (card.iconUrl !== null) {
         const portrait = element("img", "initiative-portrait");
@@ -418,6 +426,11 @@ export function createHud(elements, response, playerSide, onSelect = null, optio
       nameNode.setAttribute("title", card.name);
       item.title = card.name;
       item.append(nameNode);
+      if (card.ally) {
+        const allyBadge = element("span", "initiative-ally-badge", "Szöv.");
+        allyBadge.title = "Szövetséges";
+        item.append(allyBadge);
+      }
       if (card.entry.delayed) {
         item.append(delayBadge());
       }
@@ -426,7 +439,7 @@ export function createHud(elements, response, playerSide, onSelect = null, optio
     initiative.hidden = cards.length === 0;
   }
 
-  function update(state, request = null, log = state?.log, extras = {}) {
+  function update(state, request = null, log = null, extras = {}) {
     const initiativeTotals = state?.initiative?.totals ?? {};
     const initiativeSource = Array.isArray(state?.initiative?.entries)
       ? state.initiative.entries
@@ -477,15 +490,27 @@ export function createHud(elements, response, playerSide, onSelect = null, optio
     const actionsLeft = Number.isInteger(request) ? request : actionsLeftOf(state, context);
     const round = roundOf(state, context);
     if (elements.round !== null && elements.round !== undefined) {
-      elements.round.textContent = roundActionsLabel(round, actionsLeft);
+      elements.round.textContent = playedBanner(
+        extras?.playedRound ?? null,
+        { round, actions_left: actionsLeft },
+      );
     }
     renderInitiative(state, request, extras?.hidden);
-    const lines = Array.isArray(log) ? log : [];
     const key = state.index;
-    if (key !== lastIndex || lines.length !== lastLogLength) {
-      renderLog(lines);
+    const logModel = log !== null && typeof log === "object" ? log : null;
+    const logLength = typeof logModel?.length === "number" ? logModel.length : -1;
+    const logGeneration = logModel?.generation ?? null;
+    if (
+      key !== lastIndex ||
+      logModel !== lastLogModel ||
+      logLength !== lastLogLength ||
+      logGeneration !== lastLogGeneration
+    ) {
+      renderLog(logModel);
       lastIndex = key;
-      lastLogLength = lines.length;
+      lastLogModel = logModel;
+      lastLogLength = logLength;
+      lastLogGeneration = logGeneration;
     }
   }
 

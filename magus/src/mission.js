@@ -1,3 +1,4 @@
+import { activePowerEntry } from "./power-countdown-model.js";
 import { createPlayback } from "./playback.js";
 import { createPacer } from "./pacing.js";
 import { createScene3d as defaultCreateScene3d } from "./scene3d.js";
@@ -18,8 +19,10 @@ import { cinematicFor, powerCinematic, powerResistCinematic } from "./dice-cinem
 import { cinematicDetailAllowed, isCertainCheck } from "./cinematic-mode-model.js";
 import { createCharacterSheetPanel } from "./character-sheet.js";
 import { disabledMap, sheetHeader } from "./character-sheet-model.js";
+import { tpBreakdownLines } from "./debrief-model.js";
 import { createSession, webSocketTransport } from "./session.js";
-import { eventDuration } from "./anim-model.js";
+import { pathHasDisplacement } from "./anim-model.js";
+import { alignMoveEvent } from "./explore-motion.js";
 import {
   MOVE_MODES,
   directionBetween,
@@ -60,7 +63,6 @@ import {
 import { createPowerPanel } from "./power-panel.js";
 import {
   ABORT_VOICE,
-  appendLog,
   applyExploreState,
   combatHiddenFighters,
   createExploreStateGate,
@@ -93,8 +95,38 @@ import {
   createHintPanel,
   createInventoryPanel,
 } from "./mission-panels.js";
+import { createConversationSubtitle } from "./conversation-subtitle.js";
 import { createDialoguePanel } from "./dialogue-panel.js";
+import { createServiceController } from "./service-panel.js";
+import {
+  exploreDrawChoice,
+  exploreMoveForecast,
+  exploreWeaponHudModel,
+} from "./explore-hud-model.js";
+import {
+  appendExploreLogEvents,
+  createMissionLog,
+  revealCombatLog,
+  syncMissionLog,
+} from "./mission-log.js";
 import { karmaDeltaText } from "./karma-model.js";
+import { createSteppedClock } from "./stepped-clock.js";
+import { createMissionRunes } from "./mission-runes.js";
+import { absentFighterIds, createSiegeSpeed, goalsAtRound, pendingWaves } from "./siege-model.js";
+import { createSiegeUi } from "./siege-ui.js";
+import { hiddenInterveners, intervenerMarkers, intervenerRunes } from "./intervener-model.js";
+import {
+  debriefExperienceText,
+  editableTarget,
+  explorationEventDuration,
+  fighterSignature,
+  hasClassToken,
+  heroAtCell,
+  insertBeforeMissionBack,
+  sceneSignature,
+  screenPositionOf,
+  targetCellSignature,
+} from "./mission-helpers.js";
 import { writeSave } from "./save-store.js";
 import { gameSocketUrl, memoryStorage, newGameId, signalReady } from "./live-game.js";
 
@@ -125,119 +157,6 @@ export function attachedCampaignId(message, campaigns) {
   return campaigns.some((entry) => entry && typeof entry === "object" && entry.id === id)
     ? id
     : null;
-}
-
-function screenPositionOf(event) {
-  if (
-    event !== null &&
-    typeof event === "object" &&
-    Number.isFinite(event.clientX) &&
-    Number.isFinite(event.clientY)
-  ) {
-    return { x: event.clientX, y: event.clientY };
-  }
-  return null;
-}
-
-function hasClassToken(node, name) {
-  if (node === null || node === undefined) {
-    return false;
-  }
-  if (node.classList !== undefined && typeof node.classList.contains === "function") {
-    return node.classList.contains(name);
-  }
-  return typeof node.className === "string" && node.className.split(/\s+/).includes(name);
-}
-
-function insertBeforeMissionBack(panel, node) {
-  const back = Array.from(panel.children ?? []).find((child) => hasClassToken(child, "mission-back"));
-  if (back !== undefined && typeof panel.insertBefore === "function") {
-    panel.insertBefore(node, back);
-    return;
-  }
-  panel.append(node);
-}
-
-function debriefExperienceText(experience) {
-  return `Tapasztalat: ${experience?.tp ?? 0} TP (${experience?.level ?? 1}. szint)`;
-}
-
-function editableTarget(node) {
-  const tag =
-    typeof node?.tagName === "string"
-      ? node.tagName.toUpperCase()
-      : typeof node?.tag === "string"
-        ? node.tag.toUpperCase()
-        : "";
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
-    return true;
-  }
-  if (node?.isContentEditable === true) {
-    return true;
-  }
-  const editable = node?.contentEditable ?? node?.contenteditable;
-  if (editable === true || editable === "" || editable === "true") {
-    return true;
-  }
-  if (typeof node?.getAttribute === "function") {
-    const attr = node.getAttribute("contenteditable");
-    return attr !== null && attr !== undefined && attr !== "false";
-  }
-  return false;
-}
-
-function explorationEventDuration(event) {
-  if (event?.type === "move") {
-    return event?.data?.reason === "step_in" ? eventDuration(event) : 0;
-  }
-  return eventDuration(event);
-}
-
-function targetCellSignature(state) {
-  const parts = [];
-  for (const fighter of state?.fighters ?? []) {
-    if (fighter?.plan === null || fighter?.plan === undefined) {
-      continue;
-    }
-    const position = fighter.position;
-    if (!Array.isArray(position) || position.length !== 2) {
-      continue;
-    }
-    parts.push(`${fighter.id}:${Math.round(position[0])},${Math.round(position[1])}`);
-  }
-  return parts.join("|");
-}
-
-function sceneSignature(scene) {
-  return JSON.stringify([scene?.rows ?? [], scene?.doors ?? []]);
-}
-
-function heroAtCell(state, cell) {
-  return (
-    (state?.fighters ?? []).find(
-      (fighter) => {
-        if (fighter?.side !== HERO_SIDE) {
-          return false;
-        }
-        const hasOutReason =
-          typeof fighter.out_reason === "string" && fighter.out_reason !== "";
-        const active = fighter.alive !== false && fighter.conscious !== false;
-        return (
-          (hasOutReason || active) &&
-          Array.isArray(fighter.position) &&
-          Math.round(fighter.position[0]) === cell[0] &&
-          Math.round(fighter.position[1]) === cell[1]
-        );
-      },
-    ) ?? null
-  );
-}
-
-function fighterSignature(fighters) {
-  return fighters
-    .map((fighter) => fighter.id)
-    .sort()
-    .join("|");
 }
 
 export async function loadMissions(source = null) {
@@ -346,9 +265,29 @@ export function createMission(options) {
     inventory: null,
     hint: null,
     power: null,
+    service: null,
   };
 
   let renderer = null;
+  const subtitle = createConversationSubtitle(sceneScreen, {
+    anchorFor: (event) => {
+      if (renderer === null) {
+        return null;
+      }
+      if (typeof event?.actor === "string" && event.actor !== "") {
+        const point = renderer.screenPointOf?.(event.actor);
+        if (point !== null && point !== undefined) {
+          return point;
+        }
+      }
+      const cell = event?.data?.cell;
+      if (!Array.isArray(cell)) {
+        return null;
+      }
+      const point = renderer.cellScreenPoint?.(cell);
+      return point === null || point === undefined ? null : { x: point.x, y: point.y - 28 };
+    },
+  });
   let playback = null;
   let pacer = null;
   let hud = null;
@@ -358,6 +297,15 @@ export function createMission(options) {
   let exploreTimeline = null;
   let combatFow = null;
   let combatRoster = [];
+  let combatGoals = [];
+  let combatWaves = [];
+  const siegeUi = createSiegeUi({
+    panel: elements.objectivePanel ?? null,
+    list: elements.objectiveList ?? null,
+    banner: elements.waveBanner ?? null,
+    nameOf: (id) => combatRoster.find((fighter) => fighter?.id === id)?.name ?? null,
+    playerSide,
+  });
   let playing = false;
   let attackPlaybackActive = false;
   let pendingCombat = null;
@@ -371,6 +319,9 @@ export function createMission(options) {
   let lastHudRequestKey = "";
   let latestState = null;
   let clockOffset = null;
+  let holdStartedAt = null;
+  const steppedClock = createSteppedClock(clockNow);
+  const runes = createMissionRunes(clockNow);
   let moveMode = DEFAULT_MOVE_MODE;
   let hover = null;
   let toast = null;
@@ -394,7 +345,7 @@ export function createMission(options) {
   const openModals = new Set();
   let explorePauseSent = false;
   let selectedHero = null;
-  let missionLog = [];
+  let missionLog = createMissionLog();
   let previewPlayback = null;
   let previewName = "";
   let sceneViewSeen = null;
@@ -485,7 +436,8 @@ export function createMission(options) {
   }
 
   function currentServerNow() {
-    return clockNow() + (clockOffset ?? 0);
+    const fallback = (holdStartedAt === null ? clockNow() : holdStartedAt) + (clockOffset ?? 0);
+    return steppedClock.now(latestState) ?? fallback;
   }
 
   function currentLiveState() {
@@ -568,7 +520,11 @@ export function createMission(options) {
       fow: combatFow,
       index: fightState.index,
       syncRevision: fightState.syncRevision,
-      value: combatHiddenFighters(combatRoster, fightState, combatFow, playerSide),
+      value: new Set([
+        ...combatHiddenFighters(combatRoster, fightState, combatFow, playerSide),
+        ...absentFighterIds(fightState),
+        ...hiddenInterveners(fightState),
+      ]),
     };
     return hiddenCache.value;
   }
@@ -582,7 +538,7 @@ export function createMission(options) {
     }
     const index = playback.state().index;
     for (let i = index + 1; i < allEvents.length; i += 1) {
-      if (allEvents[i]?.type === "attack") {
+      if (allEvents[i]?.type === "attack" || allEvents[i]?.type === "power_attack") {
         return true;
       }
     }
@@ -600,6 +556,68 @@ export function createMission(options) {
 
   function clearPendingCombat() {
     pendingCombat = null;
+  }
+
+  function alignedExploreEvents(events, live) {
+    if (!Array.isArray(live?.fighters)) {
+      return events;
+    }
+    const positions = new Map();
+    for (const fighter of live.fighters) {
+      if (typeof fighter?.id === "string" && Array.isArray(fighter.position)) {
+        positions.set(fighter.id, fighter.position);
+      }
+    }
+    if (positions.size === 0) {
+      return events;
+    }
+    let changed = false;
+    const aligned = events.map((event) => {
+      if (event?.type !== "move" || typeof event.actor !== "string") {
+        return event;
+      }
+      const position = positions.get(event.actor);
+      if (position === undefined) {
+        return event;
+      }
+      const next = alignMoveEvent(event, position);
+      if (next !== event) {
+        changed = true;
+      }
+      return next;
+    });
+    return changed ? aligned : events;
+  }
+
+  function pendingCombatLive(live) {
+    const started = pendingCombat?.started;
+    if (live === null || live === undefined || !started) {
+      return live;
+    }
+    const positions = new Map();
+    for (const fighter of started.fighters ?? []) {
+      if (typeof fighter?.id === "string" && Array.isArray(fighter.position)) {
+        positions.set(fighter.id, fighter.position);
+      }
+    }
+    if (positions.size === 0) {
+      return live;
+    }
+    let changed = false;
+    const fighters = (live.fighters ?? []).map((fighter) => {
+      const position = positions.get(fighter.id);
+      if (position === undefined) {
+        return fighter;
+      }
+      changed = true;
+      return {
+        ...fighter,
+        position: [position[0], position[1]],
+        plan: null,
+        moving: null,
+      };
+    });
+    return changed ? { ...live, fighters } : live;
   }
 
   function applyStateMessage(message) {
@@ -628,7 +646,7 @@ export function createMission(options) {
       return;
     }
     toast = text;
-    missionLog = appendLog(missionLog, [{ text }]);
+    missionLog.appendLine(text);
     notify();
   }
 
@@ -1134,6 +1152,9 @@ export function createMission(options) {
             "mission-debrief-hero-tp",
             `${name}: +${entry.tp_gained} TP`,
           );
+          for (const line of tpBreakdownLines(entry.tp_breakdown)) {
+            addLine("mission-debrief-tp-breakdown", line);
+          }
         }
         if (entry.can_level_up === true) {
           addLine(
@@ -1159,10 +1180,16 @@ export function createMission(options) {
       const totals = [];
       const karma = currentCampaign()?.karma;
       if (karma !== null && karma !== undefined && typeof karma === "object") {
-        if (typeof karma.order_label === "string" && Number.isInteger(karma.order_chaos)) {
+        if (typeof karma.label === "string" && karma.label !== "") {
+          totals.push(karma.label);
+        } else if (typeof karma.order_label === "string" && Number.isInteger(karma.order_chaos)) {
           totals.push(`${karma.order_label} ${Math.abs(karma.order_chaos)}`);
         }
-        if (typeof karma.life_label === "string" && Number.isInteger(karma.life_death)) {
+        if (
+          (typeof karma.label !== "string" || karma.label === "") &&
+          typeof karma.life_label === "string" &&
+          Number.isInteger(karma.life_death)
+        ) {
           totals.push(`${karma.life_label} ${Math.abs(karma.life_death)}`);
         }
       }
@@ -1412,6 +1439,8 @@ export function createMission(options) {
   }
 
   function handleMissionLoaded(message) {
+    runes.reset();
+    steppedClock.reset();
     const loadedPhase = joined
       ? "ready"
       : message?.phase === "debrief"
@@ -1441,17 +1470,18 @@ export function createMission(options) {
         ? message.log.filter((line) => typeof line === "string" && line !== "")
         : [];
     if (lines.length > 0) {
-      missionLog = appendLog(
-        [],
-        lines.map((text) => ({ text })),
-      );
+      missionLog.clear();
+      missionLog.appendLines(lines);
     } else {
-      missionLog = appendLog(missionLog, [{ text: "Betöltött állás." }]);
+      missionLog.appendLine("Betöltött állás.");
     }
     notify();
   }
 
   function resetForLoad() {
+    subtitle.hide();
+    runes.reset();
+    steppedClock.reset();
     resetCinematicHold();
     pendingApproach = null;
     pendingDialogue = null;
@@ -1474,7 +1504,7 @@ export function createMission(options) {
     exploreTimeline = null;
     allEvents = [];
     exploreLogSeen = 0;
-    missionLog = [];
+    missionLog.clear();
     dialogueSubmitted = false;
     pendingEvents.length = 0;
     queuedExploreEvents.length = 0;
@@ -1586,6 +1616,14 @@ export function createMission(options) {
     syncSaveBanner();
     onUpdate();
   }
+
+  const services = createServiceController({
+    isOpen: () => panels.service !== null,
+    present: (panel) => presentPanel("service", panel),
+    hide: () => hidePanel("service"),
+    requestId: () => latestState?.request_id,
+    decide: (id, intent) => session.exploreDecide(id, intent),
+  });
 
   function presentPanel(name, panel) {
     hidePanel(name);
@@ -1724,7 +1762,7 @@ export function createMission(options) {
   }
 
   function showBark(message) {
-    missionLog = appendLog(missionLog, [message]);
+    missionLog.appendLine(message.text);
     bark.show(message.text);
   }
 
@@ -1732,8 +1770,9 @@ export function createMission(options) {
     if (pendingBarks.length === 0) {
       return;
     }
-    const items = pendingBarks.splice(0);
-    missionLog = appendLog(missionLog, items);
+    for (const message of pendingBarks.splice(0)) {
+      missionLog.appendLine(message.text);
+    }
   }
 
   function syncHudLog() {
@@ -1941,7 +1980,8 @@ export function createMission(options) {
       event.type !== "pray" &&
       event.type !== "gather_fire" &&
       event.type !== "cast_start" &&
-      event.type !== "cast_broken"
+      event.type !== "cast_broken" &&
+      event.type !== "psi_shield"
     ) {
       return;
     }
@@ -1990,6 +2030,14 @@ export function createMission(options) {
       powerEventOverrides.set(actor, live);
       return;
     }
+    if (event.type === "psi_shield") {
+      const psi = live.pools.find((entry) => entry !== null && entry?.id === "psi");
+      if (psi !== undefined && Number.isInteger(data.points)) {
+        psi.current = data.points;
+      }
+      powerEventOverrides.set(actor, live);
+      return;
+    }
     if (event.type === "gather_fire") {
       const psi = live.pools.find((entry) => entry !== null && entry?.id === "psi");
       if (psi !== undefined && Number.isInteger(data.psi_after)) {
@@ -2010,16 +2058,7 @@ export function createMission(options) {
     if (data.active === true) {
       const index = live.active.findIndex((entry) => entry !== null && entry?.id === id);
       const existing = index >= 0 ? live.active[index] : null;
-      const entry = {
-        id,
-        name:
-          typeof data.name === "string" && data.name !== ""
-            ? data.name
-            : (existing?.name ?? id),
-        rounds_left: Number.isInteger(data.rounds_left)
-          ? data.rounds_left
-          : (existing?.rounds_left ?? null),
-      };
+      const entry = activePowerEntry(id, data, existing);
       if (typeof data.detail === "string") {
         entry.detail = data.detail;
       }
@@ -2227,6 +2266,7 @@ export function createMission(options) {
       affectedIds: [...exploreCast.affectedIds],
       harmful: exploreCast.harmful === true,
       hitChance: exploreCast.hitChance,
+      overhitChance: exploreCast.overhitChance ?? null,
       resistChance: exploreCast.resistChance,
       needsConfirm: exploreCast.needsConfirm === true,
       confirming: exploreCast.confirming === true,
@@ -2908,14 +2948,11 @@ export function createMission(options) {
     if (combatPlayback === null) {
       return;
     }
-    const lines = combatPlayback.state().log;
-    if (lines.length > combatLogSeen) {
-      missionLog = appendLog(
-        missionLog,
-        lines.slice(combatLogSeen).map((text) => ({ text })),
-      );
-      combatLogSeen = lines.length;
-    }
+    const fightState = combatPlayback.state();
+    combatLogSeen = revealCombatLog(missionLog, combatPlayback, combatLogSeen, {
+      fighters: combatRoster,
+      hidden: hiddenFightersFor(fightState),
+    });
     combatPlayback = null;
   }
 
@@ -2932,20 +2969,23 @@ export function createMission(options) {
 
   function revealExplorationEvents(events, start, end) {
     let names = null;
-    const lines = [];
+    const revealed = [];
     for (let index = start; index < end && index < events.length; index += 1) {
       const event = events[index];
-      if (typeof event?.text === "string" && event.text !== "") {
-        lines.push({ text: event.text });
+      if (event !== null && typeof event === "object") {
+        revealed.push(event);
       }
       if (EXPLORATION_CARD_TYPES.has(event?.type)) {
         names ??= explorationFighterNames();
         onRollCard(event, names, ROLL_CARD_MS);
       }
+      if (event?.type === "conversation_line") {
+        names ??= explorationFighterNames();
+        subtitle.show(event, names);
+      }
     }
-    if (lines.length > 0) {
-      missionLog = appendLog(missionLog, lines);
-    }
+    const source = latestState?.fighters ?? liveFighters() ?? [];
+    appendExploreLogEvents(missionLog, revealed, source, new Set(), latestState?.scene ?? null);
   }
 
   function revealExplorationPlayback() {
@@ -3005,6 +3045,8 @@ export function createMission(options) {
   function resetCinematicHold() {
     cinematicHoldCount = 0;
     cinematicHoldGeneration += 1;
+    holdStartedAt = null;
+    pendingCombat = null;
   }
 
   function holdWhile(result) {
@@ -3018,6 +3060,7 @@ export function createMission(options) {
     const generation = cinematicHoldGeneration;
     cinematicHoldCount += 1;
     if (cinematicHoldCount === 1) {
+      holdStartedAt = clockNow();
       session.exploreHold(true);
     }
     const release = () => {
@@ -3026,6 +3069,12 @@ export function createMission(options) {
       }
       cinematicHoldCount = Math.max(0, cinematicHoldCount - 1);
       if (cinematicHoldCount === 0) {
+        if (holdStartedAt !== null) {
+          if (clockOffset !== null) {
+            clockOffset -= Math.max(0, clockNow() - holdStartedAt);
+          }
+          holdStartedAt = null;
+        }
         session.exploreHold(false);
         revealHeldResults();
       }
@@ -3136,10 +3185,13 @@ export function createMission(options) {
   }
 
   function buildExploration(message, resumeIndex = -1) {
+    siegeUi.clear();
     cinematic.clear();
     renderer?.setTimeScale?.(1);
     const response = exploreResponse(message);
+    runes.enter(response.fighters ?? [], currentSceneId !== response.scene?.id);
     buildWorld(response);
+    syncMissionLog(missionLog, response.fighters ?? [], new Set(), response.scene ?? null);
     hud = createHud(elements, response, playerSide, chooseHero, hudOptions);
     const pending = pendingEvents.length;
     const firstPending = allEvents.length - pending;
@@ -3164,7 +3216,7 @@ export function createMission(options) {
       .some((event) => explorationEventDuration(event) > 0);
     attackPlaybackActive = allEvents
       .slice(base + 1)
-      .some((event) => event?.type === "attack");
+      .some((event) => event?.type === "attack" || event?.type === "power_attack");
     explorePaceFactor = 1;
     if (playing) {
       pacer.resetBefore(clockNow());
@@ -3184,7 +3236,9 @@ export function createMission(options) {
 
   function buildCombat(scene, fighters, startedPlayback) {
     previewPlayback = null;
+    runes.enterCombat(fighters);
     buildWorld({ scene, fighters });
+    syncMissionLog(missionLog, fighters, new Set(), scene);
     hud = createHud(
       elements,
       { scene, fighters },
@@ -3215,6 +3269,7 @@ export function createMission(options) {
     previewPlayback = null;
     closeHint();
     endDialogue();
+    subtitle.hide();
     hidePanel("briefing");
     hidePanel("debrief");
     hidePanel("power");
@@ -3330,7 +3385,7 @@ export function createMission(options) {
     if (queuedExploreEvents.length === 0) {
       return;
     }
-    const events = queuedExploreEvents.splice(0);
+    const events = alignedExploreEvents(queuedExploreEvents.splice(0), currentLiveState());
     allEvents = [...allEvents, ...events];
     pendingEvents.push(...events);
   }
@@ -3340,8 +3395,11 @@ export function createMission(options) {
       exploreGate.offer(message, true);
       return;
     }
+    const previousDisplay = steppedClock.now(latestState);
+    const previousSceneId = latestState?.scene?.id ?? null;
     const merged = mergeExploreState(latestState, message, selectedHero);
     const state = merged.state;
+    powerEventOverrides.clear();
     const wasCombat = combatActive;
     const wasDialogue = phase === "dialogue" || panels.dialogue !== null;
     const sameRequest = merged.repeated && !wasCombat;
@@ -3369,6 +3427,7 @@ export function createMission(options) {
     }
     exploreHazards = Array.isArray(state.hazards) ? normalizeHazards(state.hazards) : [];
     latestState = state;
+    steppedClock.sync(state, previousDisplay, previousSceneId, wasCombat);
     previewPlayback = null;
     previewName = "";
     previewFighters = Array.isArray(state.fighters) ? state.fighters : [];
@@ -3447,6 +3506,7 @@ export function createMission(options) {
     }
     hidePanel("briefing");
     hidePanel("debrief");
+    services.sync(state.service ?? null);
     const nextScene = sceneSignature(state.scene);
     const nextFighters = fighterSignature(state.fighters);
     if (
@@ -3519,7 +3579,7 @@ export function createMission(options) {
   }
 
   function handleExploreEvents(message) {
-    const events = Array.isArray(message.events) ? message.events : [];
+    let events = Array.isArray(message.events) ? message.events : [];
     if (events.length === 0) {
       return;
     }
@@ -3527,7 +3587,9 @@ export function createMission(options) {
       queuedExploreEvents.push(...events);
       return;
     }
-    if (events.some((event) => event?.type === "attack")) {
+    events = alignedExploreEvents(events, currentLiveState());
+    runes.apply(events);
+    if (events.some((event) => event?.type === "attack" || event?.type === "power_attack")) {
       rebaseExplorationPlayback();
       attackPlaybackActive = true;
     }
@@ -3548,7 +3610,8 @@ export function createMission(options) {
         event?.type === "pray" ||
         event?.type === "gather_fire" ||
         event?.type === "cast_start" ||
-        event?.type === "cast_broken"
+        event?.type === "cast_broken" ||
+        event?.type === "psi_shield"
       ) {
         applyPowerEventOverride(event);
         if (event?.type === "meditate" || event?.type === "pray") {
@@ -3612,6 +3675,7 @@ export function createMission(options) {
       pendingSceneView = message;
       return;
     }
+    subtitle.hide();
     clearPendingCombat();
     pendingMissionState = null;
     pendingKarmaShifts.length = 0;
@@ -3659,6 +3723,7 @@ export function createMission(options) {
     hidePanel("briefing");
     hidePanel("debrief");
     hidePanel("power");
+    services.close();
     powerEventOverrides.clear();
     setStatus(message.scene.name ?? "");
     drainDeferredMessages();
@@ -3679,8 +3744,10 @@ export function createMission(options) {
     closeExitConfirm();
     hidePanel("briefing");
     hidePanel("debrief");
+    services.close();
     closeHint();
     endDialogue();
+    subtitle.hide();
     const cast = dialogueParticipants(
       liveFighters(),
       message?.speaker,
@@ -3721,6 +3788,7 @@ export function createMission(options) {
 
   function showDebrief(view) {
     phase = "debrief";
+    subtitle.hide();
     pendingApproach = null;
     closeTargetMenu();
     previewPlayback = null;
@@ -3732,6 +3800,7 @@ export function createMission(options) {
     hidePanel("debrief");
     hidePanel("inventory");
     hidePanel("power");
+    services.close();
     powerEventOverrides.clear();
     debriefExperienceLine = null;
     debriefSaveStatusLine = null;
@@ -3852,6 +3921,7 @@ export function createMission(options) {
     if (cinematicHoldCount > 0) {
       cinematicHoldCount = 0;
       cinematicHoldGeneration += 1;
+      holdStartedAt = null;
       session.exploreHold(false);
     }
     toast = reason;
@@ -3888,11 +3958,22 @@ export function createMission(options) {
       return;
     }
     combatRoster = [...combatRoster, ...novel];
+    syncMissionLog(missionLog, combatRoster);
     renderer?.addFighters?.(novel);
     hud?.addFighters?.(novel);
   }
 
-  function handleCombatStarted({ scene, fighters, playback: startedPlayback, fow = null }) {
+  function handleCombatStarted({
+    scene,
+    fighters,
+    playback: startedPlayback,
+    fow = null,
+    goals = [],
+    waves = [],
+  }) {
+    combatGoals = Array.isArray(goals) ? goals : [];
+    combatWaves = Array.isArray(waves) ? waves : [];
+    siegeUi.clear();
     previewPlayback = null;
     if (combatActive) {
       finishCombatLog();
@@ -3939,7 +4020,8 @@ export function createMission(options) {
         event?.type === "pray" ||
         event?.type === "gather_fire" ||
         event?.type === "cast_start" ||
-        event?.type === "cast_broken"
+        event?.type === "cast_broken" ||
+        event?.type === "psi_shield"
       ) {
         applyPowerEventOverride(event);
         changed = true;
@@ -4117,6 +4199,28 @@ export function createMission(options) {
     return cells[0];
   }
 
+  function pointerPoint(point) {
+    const x = Number.isFinite(point?.x) ? point.x : point?.clientX;
+    const y = Number.isFinite(point?.y) ? point.y : point?.clientY;
+    return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+  }
+
+  function pointerContext(point) {
+    const pointer = pointerPoint(point);
+    if (pointer === null || renderer === null) {
+      return null;
+    }
+    return {
+      pointer,
+      targetScreenOf: (id) =>
+        typeof renderer.screenPointOf === "function" ? renderer.screenPointOf(id, 0) : null,
+      bodyScreenOf: (id) =>
+        typeof renderer.bodyScreenPoint === "function" ? renderer.bodyScreenPoint(id) : null,
+      screenOf: (cell) =>
+        typeof renderer.cellScreenPoint === "function" ? renderer.cellScreenPoint(cell) : null,
+    };
+  }
+
   function hoverAt(point) {
     if (renderer === null || previewPlayback !== null || exitConfirm !== null) {
       hover = null;
@@ -4124,7 +4228,7 @@ export function createMission(options) {
     }
     const cell = preferredCellAt(point);
     if (combatActive) {
-      interactive?.hoverCell(cell);
+      interactive?.hoverCell(cell, pointerContext(point));
       return;
     }
     hover = Array.isArray(cell) && cell.length === 2 ? [cell[0], cell[1]] : null;
@@ -4166,10 +4270,10 @@ export function createMission(options) {
     if (renderer === null || previewPlayback !== null || modalOpen() || exitConfirm !== null) {
       return;
     }
-    clickCell(preferredCellAt(point), event);
+    clickCell(preferredCellAt(point), event, point);
   }
 
-  function clickCell(cell, event = null) {
+  function clickCell(cell, event = null, point = null) {
     if (modalOpen() || exitConfirm !== null) {
       return;
     }
@@ -4177,7 +4281,10 @@ export function createMission(options) {
       return;
     }
     if (combatActive) {
-      interactive?.clickCell(cell);
+      interactive?.clickCell(cell, {
+        ...(pointerContext(point) ?? {}),
+        touch: event?.pointerType === "touch",
+      });
       return;
     }
     if (exitConfirm !== null || !answering() || !Array.isArray(cell) || cell.length !== 2) {
@@ -4512,7 +4619,15 @@ export function createMission(options) {
   function chooseDraw(slot, offSlot = null) {
     if (combatActive) {
       interactive?.chooseDraw(slot, offSlot);
+      return;
     }
+    const chosen = exploreDrawChoice(latestState, selectedHero, slot, offSlot);
+    if (chosen.reason !== null) {
+      toast = chosen.reason;
+      notify();
+      return;
+    }
+    sendIntent(chosen.intent);
   }
 
   function chooseStance(stance, defenceSlot) {
@@ -4525,6 +4640,13 @@ export function createMission(options) {
     if (combatActive) {
       interactive?.chooseRage();
     }
+  }
+
+  function chooseShield(action, amount) {
+    if (combatActive) {
+      return interactive?.chooseShield(action, amount) === true;
+    }
+    return false;
   }
 
   function weaponIcon(weapon) {
@@ -4643,6 +4765,9 @@ export function createMission(options) {
   function anchoredPlaybackIds(playback, events) {
     const ids = new Set();
     for (const event of events) {
+      if (explorationEventDuration(event) <= 0) {
+        continue;
+      }
       if (typeof event?.actor === "string") {
         ids.add(event.actor);
       }
@@ -4706,6 +4831,9 @@ export function createMission(options) {
   }
 
   function tick(now) {
+    if (!combatActive && canvas?.style) {
+      canvas.style.cursor = "";
+    }
     if (previewPlayback !== null) {
       drainDeferredMessages();
       const state = exploreHudState(previewPlayback.state(), null);
@@ -4735,6 +4863,9 @@ export function createMission(options) {
       const tween = interactive.advance(now);
       const fightState = combatPlayback.state();
       const ui = interactive.state();
+      if (canvas?.style) {
+        canvas.style.cursor = ui.cursor ?? "";
+      }
       const vision = combatVisionSets();
       lastHudState = fightState;
       if (renderer !== null) {
@@ -4742,8 +4873,11 @@ export function createMission(options) {
           selectedId: markerActorId(ui, fightState),
           eligibleIds: ui.eligibleActors,
           path: ui.previewPath,
+          pathHazardCells: ui.previewHazardCells ?? [],
           hover: ui.hover,
           previewText: ui.previewText,
+          pointer: ui.pointer ?? null,
+          chanceLabel: ui.chanceLabel ?? null,
           seen: vision.seen,
           visible: vision.visible,
           hiddenFighters: hiddenFightersFor(fightState),
@@ -4758,21 +4892,30 @@ export function createMission(options) {
           castTargets: ui.cast?.targetMarkers ?? [],
           castCells: ui.cast?.allowedCells ?? [],
           castArea: ui.cast?.areaCells ?? [],
+          runes: runes.follow(combatPlayback, fightState.index),
+          intervenerRunes: intervenerRunes(fightState),
+          ...intervenerMarkers(fightState),
+          ...siegeUi.markers(),
         });
       }
       signalSceneReady();
-      if (fightState.log.length > combatLogSeen) {
-        missionLog = appendLog(
-          missionLog,
-          fightState.log.slice(combatLogSeen).map((text) => ({ text })),
-        );
-        combatLogSeen = fightState.log.length;
-      }
+      const previousLogSeen = combatLogSeen;
+      combatLogSeen = revealCombatLog(missionLog, combatPlayback, combatLogSeen, {
+        fighters: combatRoster,
+        hidden: hiddenFightersFor(fightState),
+      });
+      siegeUi.revealEvents(combatPlayback, previousLogSeen, combatLogSeen, now);
+      siegeUi.update(
+        {
+          goals: goalsAtRound(combatGoals, fightState.index < 0 ? null : fightState.round),
+          waves: pendingWaves(combatWaves, combatPlayback, fightState.index),
+          ended: ui.ended !== null,
+        },
+        now,
+      );
       if (ui.notice === true) {
         if (!combatNoticeLogged) {
-          missionLog = appendLog(missionLog, [
-            { text: "Nem látsz ellenfelet, de a harc még tart." },
-          ]);
+          missionLog.appendLine("Nem látsz ellenfelet, de a harc még tart.", { withinRound: true });
           combatNoticeLogged = true;
         }
       } else {
@@ -4782,7 +4925,7 @@ export function createMission(options) {
       hud?.setEligible(ui.eligibleActors);
       const requestKey =
         ui.request !== null && typeof ui.request === "object"
-          ? `${ui.request.request_id ?? ""}|${ui.request.actor ?? ""}`
+          ? `${ui.request.request_id ?? ""}|${ui.request.actor ?? ""}|${ui.playing}`
           : "";
       if (
         fightState.index !== lastHudIndex ||
@@ -4791,6 +4934,7 @@ export function createMission(options) {
       ) {
         hud?.update(fightState, ui.request, missionLog, {
           hidden: hiddenFightersFor(fightState),
+          playedRound: ui.playing && fightState.index >= 0 ? fightState.round : null,
         });
         lastHudIndex = fightState.index;
         lastHudLogLength = missionLog.length;
@@ -4837,12 +4981,29 @@ export function createMission(options) {
     tick(performance.now());
   }
 
+  function explorationPreviewText(live, hoverValue, actorId) {
+    const base =
+      panels.dialogue !== null || targetMenuOpen
+        ? null
+        : exploreCast !== null
+          ? (exploreCastState()?.hint ?? null)
+          : hoverHint(live, hoverValue, actorId);
+    const warning =
+      hoverValue === null ? null : (exploreMoveForecast(latestState, hoverValue, actorId)?.warning ?? null);
+    if (warning === null) {
+      return base;
+    }
+    return base === null ? warning : `${base} · ${warning}`;
+  }
+
   function drawExploration(tween) {
     if (renderer === null || playback === null || pacer === null) {
       return;
     }
     const nowMs = clockOffset === null ? latestState?.now_ms : currentServerNow();
-    const live = latestState === null ? null : liveExploreState(latestState, nowMs);
+    const live = pendingCombatLive(
+      latestState === null ? null : liveExploreState(latestState, nowMs),
+    );
     const playbackState = playback.state();
     const anchoredIds = playing ? anchoredPlaybackIds(playback, pendingEvents) : new Set();
     const shownLive = playbackAnchoredLive(playbackState, live, anchoredIds);
@@ -4854,29 +5015,28 @@ export function createMission(options) {
       if (snapshot === undefined || drawn === undefined) {
         continue;
       }
-      drawn.motion = snapshot.motion ?? null;
+      const motion = snapshot.motion ?? null;
+      drawn.motion = motion;
       const lastEvent = playbackState.lastEvent;
       drawn.moving =
-        snapshot.motion !== null &&
-        snapshot.motion !== undefined &&
+        motion !== null &&
         lastEvent?.type === "move" &&
-        lastEvent.actor === id
+        lastEvent.actor === id &&
+        tween < 1 &&
+        pathHasDisplacement(motion.path, motion.from, motion.to)
           ? (lastEvent.data?.mode ?? "walk")
           : null;
     }
     const signature = hudSignature(state);
     const castView = exploreCastState();
-    const hint =
-      panels.dialogue !== null || targetMenuOpen
-        ? null
-        : exploreCast !== null
-          ? (castView?.hint ?? null)
-          : hoverHint(live, hover, selectedHero);
+    const forecast = hover === null ? null : exploreMoveForecast(latestState, hover, selectedHero);
+    const hint = explorationPreviewText(live, hover, selectedHero);
     const extras = exploreExtrasFor(latestState, live, hover);
     extras.selected = selectedHero;
     extras.hover = hover;
     extras.highlight = dialogueSpeakerId;
     extras.previewText = hint;
+    extras.pathHazardCells = forecast?.cells ?? [];
     extras.exits = exploreExitMarkers(latestState);
     extras.sensedMarks = sensedMarks(latestState?.sensed_cells, latestState?.fighters);
     extras.guideCells = guideCellsFor(state.fighters);
@@ -4884,11 +5044,13 @@ export function createMission(options) {
     extras.castTargets = castView?.targetMarkers ?? [];
     extras.castCells = castView?.allowedCells ?? [];
     extras.castArea = castView?.areaCells ?? [];
+    extras.runes = runes.exploring();
     const noticeCells = activeNoticeCells();
     if (noticeCells.length > 0) {
       extras.guideCells = [...extras.guideCells, ...noticeCells];
     }
     renderer.draw(state, tween, false, extras);
+    subtitle.render();
     signalSceneReady();
     if (panels.dialogue !== null) {
       updateDialogueAnchor();
@@ -4955,7 +5117,12 @@ export function createMission(options) {
       paused: awaiting,
       playing,
       answerable: awaiting,
-      weaponHud: null,
+      weaponHud:
+        barState === null
+          ? null
+          : exploreWeaponHudModel(barState, selectedHero, actor?.character_sheet ?? null, {
+              answerable: awaiting,
+            }),
       moveMode,
       ability: "move",
       activeSlot: null,
@@ -4965,12 +5132,7 @@ export function createMission(options) {
           : [],
       hover: hover === null ? null : [...hover],
       previewPath: null,
-      previewText:
-        panels.dialogue !== null || targetMenuOpen
-          ? null
-          : exploreCast !== null
-            ? (exploreCastState()?.hint ?? null)
-            : hoverHint(live, hover, selectedHero),
+      previewText: explorationPreviewText(live, hover, selectedHero),
       cast: exploreCastState(),
       hazards: exploreHazards.map((hazard) => ({
         ...hazard,
@@ -5008,6 +5170,7 @@ export function createMission(options) {
       return;
     }
     stopped = true;
+    steppedClock.reset();
     clearPendingCombat();
     pendingMissionState = null;
     pendingKarmaShifts.length = 0;
@@ -5051,6 +5214,7 @@ export function createMission(options) {
     exploreGate.clear();
     combatFow = null;
     combatRoster = [];
+    runes.reset();
     dialogueSpeakerId = null;
     pendingSceneView = null;
     pendingHint = null;
@@ -5071,6 +5235,7 @@ export function createMission(options) {
     renderer = null;
     portraitIcons.dispose();
     weaponIcons.dispose();
+    siegeUi.dispose();
     hud = null;
     playback = null;
     exploreLogSeen = 0;
@@ -5088,6 +5253,7 @@ export function createMission(options) {
     exploreHazards = [];
     hideAllPanels();
     bark.hide();
+    subtitle.hide();
     hideChrome();
   }
 
@@ -5102,6 +5268,7 @@ export function createMission(options) {
         return session.on(type, (message) => {
           if (type === "explore_state" && Number.isFinite(message?.now_ms)) {
             clockOffset = message.now_ms - clockNow();
+            steppedClock.receive(message);
           }
           if (IMMEDIATE_SESSION_TYPES.has(type)) {
             handler(message);
@@ -5112,7 +5279,7 @@ export function createMission(options) {
             pendingCombat === null &&
             combatStartWaitsForExploration()
           ) {
-            pendingCombat = { queue: [] };
+            pendingCombat = { queue: [], started: message };
           }
           if (pendingCombat !== null) {
             pendingCombat.queue.push(() => handler(message));
@@ -5150,6 +5317,9 @@ export function createMission(options) {
       playerSide,
       onStarted: handleCombatStarted,
       onFighters: handleCombatFighters,
+      onGoals: (goals) => {
+        combatGoals = Array.isArray(goals) ? goals : [];
+      },
       onUpdate: notify,
       onFow: handleCombatFow,
       onCard: onRollCard,
@@ -5233,6 +5403,7 @@ export function createMission(options) {
     chooseDraw,
     chooseStance,
     chooseRage,
+    chooseShield,
     weaponIcon,
     choosePotion,
     clearToast,

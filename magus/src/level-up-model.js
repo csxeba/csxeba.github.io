@@ -72,15 +72,34 @@ function weaponsMatch(rowWeapon, actionWeapon, skill) {
 }
 
 function sameTarget(entry, action) {
-  return (
-    entry?.skill === action.skill && weaponsMatch(entry.weapon, action.weapon, action.skill)
-  );
+  if (entry?.skill !== action.skill) {
+    return false;
+  }
+  if (typeof action.group === "string" && action.group !== "") {
+    return (
+      entry.group === action.group &&
+      (entry.weapon === null || entry.weapon === undefined)
+    );
+  }
+  if (entry.group !== null && entry.group !== undefined) {
+    return false;
+  }
+  return weaponsMatch(entry.weapon, action.weapon, action.skill);
 }
 
 function findSkill(sheet, action) {
   const rows = skillRows(sheet);
   for (const row of rows) {
     if (!row || typeof row !== "object" || row.id !== action.skill) {
+      continue;
+    }
+    if (typeof action.group === "string" && action.group !== "") {
+      if (row.entry === "group" && row.weapon_group === action.group) {
+        return row;
+      }
+      continue;
+    }
+    if (row.entry === "group") {
       continue;
     }
     if (weaponsMatch(row.weapon_id, action.weapon, action.skill)) {
@@ -92,6 +111,10 @@ function findSkill(sheet, action) {
 
 function targetFields(action) {
   const fields = { skill: action.skill };
+  if (typeof action.group === "string" && action.group !== "") {
+    fields.group = action.group;
+    return fields;
+  }
   if (!isUnarmedTarget(action.skill, action.weapon)) {
     fields.weapon = action.weapon;
   }
@@ -183,9 +206,50 @@ export function createLevelUpDraft(sheet) {
   };
 }
 
+export function recommendedPools(sheet) {
+  const source = sheet?.level_up?.recommended_pools;
+  if (!source || typeof source !== "object" || Array.isArray(source)) {
+    return {};
+  }
+  const result = {};
+  for (const [pool, amount] of Object.entries(source)) {
+    if (Number.isFinite(amount) && amount > 0) {
+      result[pool] = amount;
+    }
+  }
+  return result;
+}
+
+export function takeRecommendedPool(sheet, selection, pool) {
+  const next = cloneSelection(selection);
+  const recommended = recommendedPools(sheet);
+  const amount = Number.isFinite(recommended[pool]) ? recommended[pool] : 0;
+  const costs = sheet?.level_up?.costs;
+  const cost = costs && typeof costs === "object" && Number.isFinite(costs[pool]) ? costs[pool] : 0;
+  if (amount <= 0 || cost <= 0) {
+    return next;
+  }
+  const available = availableKap(sheet, null);
+  if (available === null) {
+    return next;
+  }
+  const field = `${pool}_purchase`;
+  const withoutPool = { ...cloneSelection(selection), [field]: 0 };
+  const otherCost = selectionCost(sheet, withoutPool);
+  if (otherCost === null) {
+    return next;
+  }
+  const budget = available - otherCost;
+  next[field] = Math.max(0, Math.min(amount, Math.floor(budget / cost)));
+  return next;
+}
+
 export function stepSelection(sheet, selection, action) {
   const next = cloneSelection(selection);
   const kind = action?.kind;
+  if (kind === "recommended_pool") {
+    return takeRecommendedPool(sheet, selection, action.pool);
+  }
   if (kind === "hm") {
     bumpStat(next.hm_purchases, action.stat, action.delta);
   } else if (kind === "fp") {
@@ -221,6 +285,10 @@ function nonZeroStats(source) {
 
 function cleanTarget(entry) {
   const result = { skill: entry.skill };
+  if (typeof entry.group === "string" && entry.group !== "") {
+    result.group = entry.group;
+    return result;
+  }
   if (!isUnarmedTarget(entry.skill, entry.weapon)) {
     result.weapon = entry.weapon;
   }
@@ -289,6 +357,34 @@ export function selectionForRequest(selection) {
     request.auto_hm = auto;
   }
   return request;
+}
+
+export function levelUpKapModel(sheet) {
+  const kap = sheet?.level_up?.kap;
+  if (kap === null || kap === undefined || typeof kap !== "object") {
+    return null;
+  }
+  const pool = Number.isFinite(kap.pool) ? kap.pool : 50;
+  const backgrounds = Number.isFinite(kap.backgrounds) ? kap.backgrounds : 0;
+  const perLevel = Number.isFinite(kap.per_level) ? kap.per_level : pool - backgrounds;
+  const reductionReason =
+    typeof kap.reduction_reason === "string" && kap.reduction_reason !== ""
+      ? kap.reduction_reason
+      : backgrounds > 0
+        ? `Szintenként ${backgrounds} KAP levonva.`
+        : null;
+  return {
+    pool,
+    backgrounds,
+    classCost: Number.isFinite(kap.class_cost) ? kap.class_cost : 0,
+    backgroundCost: Number.isFinite(kap.background_cost) ? kap.background_cost : 0,
+    perLevel,
+    reductionReason,
+    unspent: Number.isFinite(kap.unspent) ? kap.unspent : 0,
+    available: Number.isFinite(kap.available)
+      ? kap.available
+      : (Number.isFinite(kap.unspent) ? kap.unspent : 0) + pool - backgrounds,
+  };
 }
 
 function availableKap(sheet, preview) {

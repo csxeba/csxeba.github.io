@@ -5,6 +5,7 @@ export const CREATOR_STEPS = [
   { id: "class", label: "Kaszt" },
   { id: "attributes", label: "Tulajdonságok" },
   { id: "points", label: "Pontok" },
+  { id: "backgrounds", label: "Háttér" },
   { id: "skills", label: "Képzettségek" },
   { id: "identity", label: "Név és kinézet" },
 ];
@@ -28,6 +29,20 @@ function isObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+function cloneBackground(item) {
+  if (!isObject(item) || typeof item.id !== "string" || item.id === "") {
+    return null;
+  }
+  const entry = {
+    id: item.id,
+    points: Number.isFinite(item.points) ? item.points : 0,
+  };
+  if (typeof item.attribute === "string" && item.attribute !== "") {
+    entry.attribute = item.attribute;
+  }
+  return entry;
+}
+
 export function cloneDraft(draft) {
   const source = isObject(draft) ? draft : {};
   const attributes = {};
@@ -45,11 +60,9 @@ export function cloneDraft(draft) {
   for (const [key, value] of Object.entries(sourceSkills)) {
     skills[key] = value;
   }
-  const weaponSkills = {};
-  const sourceWeaponSkills = isObject(source.weapon_skills) ? source.weapon_skills : {};
-  for (const [key, value] of Object.entries(sourceWeaponSkills)) {
-    weaponSkills[key] = value;
-  }
+  const backgrounds = Array.isArray(source.backgrounds)
+    ? source.backgrounds.map(cloneBackground).filter((item) => item !== null)
+    : [];
   return {
     name: typeof source.name === "string" ? source.name : "",
     class_id: typeof source.class_id === "string" ? source.class_id : "",
@@ -60,10 +73,13 @@ export function cloneDraft(draft) {
     fp: Number.isFinite(source.fp) ? source.fp : 0,
     kp: Number.isFinite(source.kp) ? source.kp : 0,
     pools,
-    backgrounds: Array.isArray(source.backgrounds) ? source.backgrounds.filter((item) => typeof item === "string") : [],
+    backgrounds,
+    homeland: typeof source.homeland === "string" ? source.homeland : null,
+    religion: typeof source.religion === "string" ? source.religion : null,
     skills,
-    weapon_skills: weaponSkills,
     equipment: typeof source.equipment === "string" ? source.equipment : "",
+    alignment_first: typeof source.alignment_first === "string" ? source.alignment_first : null,
+    alignment_second: typeof source.alignment_second === "string" ? source.alignment_second : null,
   };
 }
 
@@ -74,6 +90,17 @@ export function stepForField(field) {
   if (field === "class_id" || field === "god_id" || field === "equipment") {
     return "class";
   }
+  if (
+    field === "backgrounds" ||
+    field.startsWith("backgrounds.") ||
+    field === "homeland" ||
+    field === "religion" ||
+    field === "alignment_first" ||
+    field === "alignment_second" ||
+    field === "alignment"
+  ) {
+    return "backgrounds";
+  }
   if (field === "attributes" || field.startsWith("attributes.")) {
     return "attributes";
   }
@@ -83,17 +110,11 @@ export function stepForField(field) {
     field === "kp" ||
     field === "kap" ||
     field === "pools" ||
-    field.startsWith("pools.") ||
-    field === "backgrounds"
+    field.startsWith("pools.")
   ) {
     return "points";
   }
-  if (
-    field === "skills" ||
-    field.startsWith("skills.") ||
-    field === "weapon_skills" ||
-    field.startsWith("weapon_skills.")
-  ) {
+  if (field === "skills" || field.startsWith("skills.")) {
     return "skills";
   }
   if (field === "name" || field === "appearance" || field.startsWith("name.")) {
@@ -140,6 +161,9 @@ export function creatorPoints(payload) {
     attributeRemaining: value("attribute_remaining"),
     kapTotal: value("kap_total"),
     classCost: value("class_cost"),
+    backgroundCost: value("background_cost"),
+    backgroundsKap: value("backgrounds_kap"),
+    perLevelKap: value("per_level_kap"),
     kapSpent: value("kap_spent"),
     kapRemaining: value("kap_remaining"),
     kpTotal: value("kp_total"),
@@ -181,7 +205,7 @@ export function skillOption(payload, skillId) {
 
 export function weaponSkillOption(payload, weaponId) {
   const rows = Array.isArray(payload?.weapon_skills) ? payload.weapon_skills : [];
-  return rows.find((row) => row?.id === weaponId) ?? null;
+  return rows.find((row) => row?.key === weaponId || row?.id === weaponId) ?? null;
 }
 
 export function equipmentOption(payload, equipmentId) {
@@ -194,10 +218,155 @@ export function appearanceOption(payload, appearanceId) {
   return rows.find((row) => row?.id === appearanceId) ?? null;
 }
 
+export function backgroundOptions(payload) {
+  return Array.isArray(payload?.backgrounds) ? payload.backgrounds : [];
+}
+
+export function homelandOptions(payload) {
+  return Array.isArray(payload?.homelands) ? payload.homelands : [];
+}
+
+export function religionOptions(payload) {
+  return Array.isArray(payload?.religions) ? payload.religions : [];
+}
+
+export function alignmentOptions(payload) {
+  return Array.isArray(payload?.alignments) ? payload.alignments : [];
+}
+
+export function alignmentRecommendation(payload) {
+  const recommendation = isObject(payload?.alignment_recommendation)
+    ? payload.alignment_recommendation
+    : {};
+  const label =
+    typeof recommendation.label === "string"
+      ? recommendation.label.replace(/^Jellem:\s*/, "")
+      : "";
+  return {
+    first: typeof recommendation.first === "string" ? recommendation.first : null,
+    second: typeof recommendation.second === "string" ? recommendation.second : null,
+    label,
+  };
+}
+
+export function stepBackground(draft, option, delta) {
+  const next = cloneDraft(draft);
+  const id = typeof option?.id === "string" ? option.id : "";
+  if (id === "") {
+    return next;
+  }
+  const costs = Array.isArray(option.costs)
+    ? option.costs.filter((value) => Number.isInteger(value) && value > 0).sort((a, b) => a - b)
+    : [];
+  const index = next.backgrounds.findIndex((item) => item.id === id);
+  const current = index >= 0 ? next.backgrounds[index] : null;
+  const currentPoints = current === null ? 0 : current.points;
+  const amount = Number.isFinite(delta) ? delta : 0;
+  let target = 0;
+  if (amount > 0) {
+    target = costs.find((value) => value > currentPoints) ?? currentPoints;
+  } else if (amount < 0 && current !== null) {
+    const lower = costs.filter((value) => value < currentPoints);
+    target = lower.length > 0 ? lower[lower.length - 1] : 0;
+  } else {
+    target = currentPoints;
+  }
+  if (target <= 0) {
+    if (index >= 0) {
+      next.backgrounds.splice(index, 1);
+    }
+    return next;
+  }
+  const entry = { id, points: target };
+  if (current !== null && typeof current.attribute === "string" && current.attribute !== "") {
+    entry.attribute = current.attribute;
+  }
+  if (index >= 0) {
+    next.backgrounds[index] = entry;
+  } else {
+    next.backgrounds.push(entry);
+  }
+  return next;
+}
+
+export function setBackgroundAttribute(draft, id, attribute) {
+  const next = cloneDraft(draft);
+  const entry = next.backgrounds.find((item) => item.id === id);
+  if (!entry) {
+    return next;
+  }
+  if (typeof attribute === "string" && attribute !== "") {
+    entry.attribute = attribute;
+  } else {
+    delete entry.attribute;
+  }
+  return next;
+}
+
+export function setHomeland(draft, homeland) {
+  const next = cloneDraft(draft);
+  next.homeland = typeof homeland === "string" && homeland !== "" ? homeland : null;
+  return next;
+}
+
+export function setReligion(draft, religion) {
+  const next = cloneDraft(draft);
+  next.religion = typeof religion === "string" && religion !== "" ? religion : null;
+  return next;
+}
+
+export function setAlignmentFirst(draft, first) {
+  const next = cloneDraft(draft);
+  next.alignment_first = typeof first === "string" && first !== "" ? first : null;
+  return next;
+}
+
+export function setAlignmentSecond(draft, second) {
+  const next = cloneDraft(draft);
+  next.alignment_second = typeof second === "string" && second !== "" ? second : null;
+  return next;
+}
+
 export function supportedPools(payload) {
   const classData = currentClass(payload);
   const pools = Array.isArray(classData?.supported_pools) ? classData.supported_pools : [];
   return pools.filter((pool) => typeof pool === "string");
+}
+
+export function recommendedPools(payload) {
+  const classData = currentClass(payload);
+  const source = isObject(classData?.recommended_pools) ? classData.recommended_pools : {};
+  const result = {};
+  for (const [pool, amount] of Object.entries(source)) {
+    if (Number.isFinite(amount) && amount > 0) {
+      result[pool] = amount;
+    }
+  }
+  return result;
+}
+
+export function recommendedPoolAmount(payload, pool) {
+  const recommended = recommendedPools(payload);
+  return Number.isFinite(recommended[pool]) ? recommended[pool] : 0;
+}
+
+export function takeRecommendedPool(draft, pool, payload) {
+  const next = cloneDraft(draft);
+  const recommended = recommendedPoolAmount(payload, pool);
+  const cost = purchaseCosts(payload)[pool] ?? 0;
+  if (recommended <= 0 || cost <= 0) {
+    return next;
+  }
+  const points = creatorPoints(payload);
+  const current = Number.isFinite(next.pools[pool]) ? next.pools[pool] : 0;
+  const budget = (points.kapRemaining ?? 0) + current * cost;
+  const target = Math.max(0, Math.min(recommended, Math.floor(budget / cost)));
+  if (target <= 0) {
+    delete next.pools[pool];
+  } else {
+    next.pools[pool] = target;
+  }
+  return next;
 }
 
 export function stepAttribute(draft, attributeId, delta, payload) {
@@ -242,37 +411,80 @@ export function stepCounter(draft, field, delta) {
   return next;
 }
 
+function skillOptionKey(option) {
+  if (isObject(option)) {
+    if (typeof option.key === "string" && option.key !== "") {
+      return option.key;
+    }
+    if (typeof option.id === "string" && option.id !== "") {
+      return option.id;
+    }
+  }
+  return null;
+}
+
 export function stepSkill(draft, option, delta) {
   const next = cloneDraft(draft);
-  if (!isObject(option) || typeof option.id !== "string") {
+  const key = skillOptionKey(option);
+  if (key === null) {
     return next;
   }
   const starting = Number.isFinite(option.starting) ? option.starting : 0;
   const max = Number.isFinite(option.max_level) ? option.max_level : starting;
-  const current = Number.isFinite(next.skills[option.id]) ? next.skills[option.id] : starting;
+  const current = Number.isFinite(next.skills[key])
+    ? next.skills[key]
+    : Number.isFinite(option.current)
+      ? option.current
+      : starting;
   const amount = Number.isFinite(delta) ? delta : 0;
   const step = option.kind === "percent" && Number.isFinite(option.percent_increment) ? option.percent_increment : 1;
   const target = Math.max(starting, Math.min(max, current + amount * step));
   if (target <= 0 && starting <= 0) {
-    delete next.skills[option.id];
+    delete next.skills[key];
   } else {
-    next.skills[option.id] = target;
+    next.skills[key] = target;
   }
   return next;
 }
 
 export function stepWeaponSkill(draft, option, delta) {
   const next = cloneDraft(draft);
-  if (!isObject(option) || typeof option.id !== "string") {
+  const key = skillOptionKey(option);
+  if (key === null) {
     return next;
   }
   const starting = Number.isFinite(option.starting) ? option.starting : 0;
   const max = Number.isFinite(option.max_level) ? option.max_level : starting;
-  const current = Number.isFinite(next.weapon_skills[option.id])
-    ? next.weapon_skills[option.id]
-    : starting;
+  const current = Number.isFinite(next.skills[key])
+    ? next.skills[key]
+    : Number.isFinite(option.current)
+      ? option.current
+      : starting;
   const amount = Number.isFinite(delta) ? delta : 0;
-  next.weapon_skills[option.id] = Math.max(starting, Math.min(max, current + amount));
+  const weaponDegree = option.skill === "fegyverhasznalat" && option.entry === "weapon";
+  if (weaponDegree) {
+    if (amount > 0) {
+      const desired = current < 3 ? 3 : current + amount;
+      const target = Math.min(max, Math.max(current, desired));
+      if (target > current) {
+        next.skills[key] = target;
+      }
+    } else if (amount < 0 && current > starting) {
+      const target = Math.max(starting, current + amount);
+      if (target < 3 && starting < 3) {
+        delete next.skills[key];
+      } else {
+        next.skills[key] = target;
+      }
+    }
+    return next;
+  }
+  const target = Math.max(starting, Math.min(max, current + amount));
+  if (target <= 0) {
+    delete next.skills[key];
+  } else {
+    next.skills[key] = target;
+  }
   return next;
 }
 

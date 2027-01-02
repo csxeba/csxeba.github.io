@@ -3,6 +3,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { lightFigure } from "./figure-light.js";
 import { applyLook, resolveLook } from "./figure-look.js";
+import { pieceLook, pieceSpec, wearPiece } from "./figure-piece.js";
 
 function stripDots(name) {
   return String(name ?? "").replace(/\./g, "");
@@ -241,10 +242,12 @@ function mergeSkinnedMeshes(model, rootInverse, skeletonIndex, owner) {
   }
 }
 
-export function createFigure(source, lookSpec, look) {
+export function createFigure(source, ownSpec, ownLook, piece = null) {
   if (source === null || source === undefined) {
     return null;
   }
+  const lookSpec = piece === null ? ownSpec : pieceSpec(ownSpec);
+  const look = piece === null ? ownLook : pieceLook(ownLook);
   const model = clone(source);
   const sourceMaterials = collectMaterials(source, new Set());
   model.traverse((node) => {
@@ -254,6 +257,10 @@ export function createFigure(source, lookSpec, look) {
     }
   });
   applyLook(model, lookSpec, look);
+  if (piece !== null) {
+    collectMaterials(piece.scene, sourceMaterials);
+    wearPiece(model, piece, { lookSpec, look }, cacheOwner(source).entries);
+  }
   lightFigure(model);
   const ownedMaterials = new Set();
   model.traverse((node) => {

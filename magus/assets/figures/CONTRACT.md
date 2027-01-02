@@ -2,7 +2,7 @@
 
 The game draws every character from one figure set: `client-web/assets/figures/quaternius/` with a `manifest.json` and GLB files, built by `client-web/tools/figures/quaternius/build.py`. Props and level pieces stay in `client-web/assets/3d/`. `client-web/figurak.html` shows the characters with every clip, light and look.
 
-New characters are made by modifying and extending this set (outfits, armour, hair, colours, clips). The Quaternius heads and faces are kept; human faces are not modelled from scratch.
+New characters are made by modifying and extending this set (outfits, armour, hair, colours, clips). The Quaternius heads and faces are kept; human faces are not modelled from scratch. The `aquir` is the only figure modelled entirely by code.
 
 ## manifest.json
 
@@ -39,7 +39,7 @@ New characters are made by modifying and extending this set (outfits, armour, ha
 
 ## Characters
 
-Required keys: `knight` (Arvil, warrior, mail), `barbarian` (Dorn, warrior, mail, mace), `ranger` (Kerreg, headhunter, hardened leather, dagger and throwing dagger; also a castle guard with a short bow), `rogue` (Selra, half-elf woman, longbow, leather), `rogue_hooded` (castle guard with a short sword, leather), `mage` (Aschar, fire mage, scale armour under a robe, longsword and long dagger), `princess` (Elara, the kidnapped noblewoman), `mortel` (clan headhunter, masked, two sequor), `brigand` (man, light fighter: guard, mercenary, smuggler, thief, bard), `scout` (woman, light fighter; the `rogue` GLB with round ears and no quiver), `shieldmaiden` (woman, warrior, mail with surcoat), `sorceress` (woman, mage or scholar priestess, quilted coat under a robe), `skeleton_warrior`, `skeleton_rogue`, `skeleton_mage`, `skeleton_minion`. Several keys may name the same GLB when only the default options of their `looks` differ; the colours stored in the GLB are then common.
+Required keys: `knight` (Arvil, warrior, mail), `barbarian` (Dorn, warrior, mail, mace), `ranger` (Kerreg, headhunter, hardened leather, dagger and throwing dagger; also a castle guard with a short bow), `rogue` (Selra, half-elf woman, longbow, leather), `rogue_hooded` (castle guard with a short sword, leather), `mage` (Aschar, fire mage, scale armour under a robe, longsword and long dagger), `princess` (Elara, the kidnapped noblewoman), `mortel` (clan headhunter, masked, two sequor), `brigand` (man, light fighter: guard, mercenary, smuggler, thief, bard), `scout` (woman, light fighter; the `rogue` GLB with round ears and no quiver), `shieldmaiden` (woman, warrior, mail with surcoat), `sorceress` (woman, mage or scholar priestess, quilted coat under a robe), `skeleton_warrior`, `skeleton_rogue`, `skeleton_mage`, `skeleton_minion`, `aquir` (an inhuman ancient, not built by `build.py`, see below). Several keys may name the same GLB when only the default options of their `looks` differ; the colours stored in the GLB are then common.
 
 - Y up, facing +Z, feet on y = 0, origin between the feet, rest pose is a T-pose or an A-pose.
 - One skin per GLB. All characters share bone names and rest orientation, so one clip file drives them all.
@@ -60,7 +60,16 @@ Required keys: `knight` (Arvil, warrior, mail), `barbarian` (Dorn, warrior, mail
 | `ears` | `round`, `elf` | `rogue`, `scout` |
 | `quiver` | `none`, `worn` | `rogue`, `scout` |
 
-`mortel` also has `mask` and `sash`. The skeletons have `headwear`, `armor` and `cloak` with their own lists. The manifest is the authority for the node names and defaults.
+`mortel` also has `mask` and `sash`. The skeletons have `headwear`, `armor` and `cloak` with their own lists. `aquir` has only `cloak`: `none`, `tattered`. The manifest is the authority for the node names and defaults.
+
+## Aquir
+
+`node client-web/tools/build-aquir.mjs` generates `characters/aquir.glb` and registers it in the manifest. It takes the bones from `characters/skeleton.glb`, so run it again after `build.py`, which rewrites the manifest of the whole set. `client-web/test/aquir-figure.test.mjs` fails when the shipped file differs from what the script makes.
+
+- The bone names and rest rotations are those of the set; only the neck, forearm and finger bones are longer, and the `Rig` node is scaled up. Every clip therefore works unchanged.
+- It hovers: the legs hang from the `skirt_*` bones and end above the floor, so the rule „feet on y = 0” does not apply, but nothing may reach below the floor in any clip. Lying clips still put the body on the ground.
+- It has vertex colours instead of textures. `skin`, `cloth_a`, `cloth_b` and `metal` can be recoloured; `bone`, `eyes` and `rune` are fixed.
+- The runes on its cloak are the glyphs of `client-web/src/runes-model.js`.
 
 ## Shared textures
 
@@ -114,6 +123,24 @@ Durations on screen: move step 450 ms walking and 300 ms running per cell, attac
 ## Weapon models
 
 `models` may override any weapon of `assets/3d/manifest.json`: `sword`, `dagger`, `rapier`, `axe`, `mace`, `warhammer`, `club`, `staff`, `bow`, `arrow`, `mug`. Needed in the scene: `sword`, `dagger`, `mace`, `bow`, `arrow`, `mug`. Units are those of the set's characters, blade or shaft along +Y, grip at the origin. The bow's belly and string follow the KayKit `bow_withString.gltf` orientation, because the client turns the bow by 180° around Z. The arrow follows `arrow_bow.gltf`.
+
+## Armour pieces
+
+Armours with their own shape are not part of a character. They live in `client-web/assets/armors/`, one GLB per armour and fit (`male`, `female`), with a `manifest.json`; `node client-web/tools/build-armors.mjs` generates all of it from the bodies and clothes of the set. The client loads a piece when somebody wears it, and binds it to the bones of any human figure by bone name. `client-web/src/armor-models.js` says which armour id uses which piece or which of the four `armor` options. An `armor` part given in the `appearance` of the mission data wins over the worn armour.
+
+- The folder has its own budget of 3 MiB. A dressed figure stays within the limits of a character: 14,000 visible triangles, 8 materials.
+- `strip` in the manifest lists what a piece covers: the figure's triangles of the named `materials` that belong to the named `bones` are left out, so the body cannot poke through. Bones that are not listed stay visible.
+- `cloakRoom` is the distance, in the units of the GLB, by which a cloak is moved away from the body when a piece is worn.
+- Metal is the material `plate`, with vertex colours and no texture. The materials `cloth_a`, `cloth_b`, `leather` and `metal` take the colours and the textures of the wearer.
+- The skeletons and the `aquir` do not wear pieces.
+- `client-web/test/armor-pieces.test.mjs` fails when a shipped file differs from what the script makes, or when a dressed figure is over the budget.
+
+## Weapons and shields by code
+
+`node client-web/tools/build-weapons.mjs` generates the weapons that have no KayKit or Quaternius model, and the three shields, into `client-web/assets/3d/models/weapons/` and `client-web/assets/3d/models/shields/`. `client-web/src/weapon-models.js` maps every weapon and shield id to a model, and lists the weapons that share one, with the reason. They have vertex colours and no texture.
+
+- A weapon follows the rule of the other models: blade or shaft along +Y, grip at the origin.
+- A shield has its handle at the origin, its face towards +Z and its top towards +Y. The client puts it on `handslot.l`, turned so that its top stays within 24° of upright (of the chest when the wearer lies), and only when the left hand is free and the weapon needs one hand.
 
 ## Style
 

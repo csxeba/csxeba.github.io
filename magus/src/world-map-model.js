@@ -13,7 +13,9 @@ function pinFromLocation(location) {
   const pos = Array.isArray(location?.pos) && location.pos.length === 2
     ? [numberOr(location.pos[0], 0), numberOr(location.pos[1], 0)]
     : [0, 0];
-  const status = STATUS_VALUES.has(location?.status) ? location.status : "locked";
+  const hub = location?.hub === true;
+  const rawStatus = STATUS_VALUES.has(location?.status) ? location.status : "locked";
+  const status = hub && rawStatus === "done" ? "available" : rawStatus;
   const reason =
     typeof location?.reason === "string" && location.reason !== "" ? location.reason : null;
   return {
@@ -21,6 +23,7 @@ function pinFromLocation(location) {
     name: typeof location?.name === "string" ? location.name : "",
     pos,
     status,
+    hub,
     reason,
     teaser: typeof location?.teaser === "string" ? location.teaser : "",
     icon: typeof location?.icon === "string" && location.icon !== "" ? location.icon : null,
@@ -121,26 +124,6 @@ export function togglePartyMember(state, selected, heroId) {
   return partySelection(state, next);
 }
 
-export function nextCampaignLabel(state) {
-  const next = state?.next_campaign;
-  if (!isObject(next) || typeof next.title !== "string" || next.title === "") {
-    return "";
-  }
-  return `Folytatás: ${next.title}`;
-}
-
-export function nextCampaign(state) {
-  const next = state?.next_campaign;
-  if (!isObject(next) || typeof next.id !== "string" || next.id === "") {
-    return null;
-  }
-  return {
-    id: next.id,
-    title: typeof next.title === "string" ? next.title : next.id,
-    label: nextCampaignLabel(state),
-  };
-}
-
 export function campaignFinishedView(state) {
   if (state?.finished !== true) {
     return null;
@@ -160,16 +143,15 @@ export function campaignFinishedView(state) {
       ? state.fallen
       : [];
   const fallen = rawFallen.filter((name) => typeof name === "string" && name !== "");
-  const next = nextCampaign(state);
+  const chronicle = isObject(state?.chronicle) ? state.chronicle : null;
+  const ending =
+    typeof chronicle?.ending === "string" && chronicle.ending !== "" ? chronicle.ending : null;
   return {
     title: "A kampány véget ért.",
     headline,
     fallen,
-    next,
-    closing:
-      next === null
-        ? "Köszönjük a játékot! Új kampányt a kezdőképernyőn indíthatsz."
-        : "",
+    ending,
+    closing: "Köszönjük a játékot! Új kampányt a kezdőképernyőn indíthatsz.",
   };
 }
 

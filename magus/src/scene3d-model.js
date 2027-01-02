@@ -11,6 +11,7 @@ export const WALL_THICKNESS = 0.8;
 const TILE_KINDS = {
   "#": "wall",
   g: "cell_bars",
+  m: "battlement",
   r: "floor_grate",
   p: "floor_grate_open",
   t: "table",
@@ -21,7 +22,7 @@ const TILE_KINDS = {
   s: "secret_wall",
 };
 
-const WALL_LIKE = new Set(["#", "d", "o", "s", "g"]);
+const WALL_LIKE = new Set(["#", "d", "o", "s", "g", "m"]);
 
 function clamped(tween) {
   return Math.max(0, Math.min(1, tween));
@@ -60,6 +61,15 @@ export function boardTiles(scene) {
 
 function wallLike(scene, x, y) {
   return WALL_LIKE.has(scene.rows?.[y]?.[x]);
+}
+
+export function enclosedWall(scene, x, y) {
+  return (
+    wallLike(scene, x - 1, y) &&
+    wallLike(scene, x + 1, y) &&
+    wallLike(scene, x, y - 1) &&
+    wallLike(scene, x, y + 1)
+  );
 }
 
 export function doorYaw(scene, x, y) {
@@ -113,7 +123,7 @@ function roomSide(scene, x, y) {
     return false;
   }
   const character = row[x];
-  return character !== "#" && character !== "t" && character !== "b" && character !== "s";
+  return character !== "#" && character !== "t" && character !== "b" && character !== "s" && character !== "m";
 }
 
 export function doorOpenYaw(scene, x, y) {
@@ -202,7 +212,13 @@ export function projectilePoint(from, to, tween) {
 }
 
 export const WALL_MOUNTED_PROPS = new Set(["torch_mounted", "lever", "sword"]);
-export const LIGHT_SOURCE_PROPS = new Set(["torch_mounted", "torch_lit", "candle_lit", "candle_thin_lit"]);
+export const LIGHT_SOURCE_PROPS = new Set(["torch_mounted", "torch_lit", "candle_lit", "candle_thin_lit", "signal_fire_lit"]);
+
+const PROP_YAWS = { n: Math.PI, e: Math.PI / 2, s: 0, w: -Math.PI / 2 };
+
+export function propYaw(facing) {
+  return Object.hasOwn(PROP_YAWS, facing) ? PROP_YAWS[facing] : null;
+}
 
 const MOUNT_DIRECTIONS = [
   [0, -1],

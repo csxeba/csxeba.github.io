@@ -364,6 +364,9 @@ export function createAuras(stage) {
     if (event.type === "gather_fire" && event.actor === id) {
       return "fire";
     }
+    if (fighterState.intervener === true && fighterState.announced?.length > 0) {
+      return "dark";
+    }
     const pending = fighterState.powerPending;
     return pending === null || pending === undefined ? null : elementOfPower(view.fighter, pending.id);
   }

@@ -41,6 +41,8 @@ function overheadWidth(name, tileSize, measureWidth) {
 
 function overheadBadges(fighter) {
   return [
+    ...(fighter.intervener === true ? ["Célzhatatlan"] : []),
+    ...(fighter.ally === true ? ["Szövetséges"] : []),
     ...(Array.isArray(fighter.badges) ? fighter.badges : []),
     ...(fighter.charging === true ? [CHARGE_PENDING_BADGE] : []),
   ];
@@ -132,6 +134,10 @@ export function drawOverhead(ctx, anchor, fighter, tileSize) {
     ctx.fillStyle = "#ffcf6b";
     ctx.strokeText(badgeText, nameX, nameTop - gap);
     ctx.fillText(badgeText, nameX, nameTop - gap);
+  }
+  if (fighter.intervener === true) {
+    ctx.restore();
+    return;
   }
   const barX = anchor.x - width / 2;
   const epY = nameTop + fontSize + gap;
@@ -341,6 +347,25 @@ export function drawPreviewLabel(ctx, center, text, tileSize) {
   const x = center.x;
   const y = center.y - tileSize * 0.8;
   ctx.fillStyle = "rgba(20, 14, 10, 0.82)";
+  ctx.fillRect(x - width / 2, y - fontSize, width, fontSize * 2);
+  ctx.strokeStyle = "rgba(201, 164, 92, 0.9)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x - width / 2 + 0.5, y - fontSize + 0.5, width - 1, fontSize * 2 - 1);
+  ctx.fillStyle = "#f5ecd8";
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+export function drawChanceLabel(ctx, point, text, tileSize) {
+  const fontSize = Math.max(11, Math.round(tileSize * 0.26));
+  ctx.save();
+  ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const width = ctx.measureText(text).width + fontSize;
+  const x = point.x;
+  const y = point.y + fontSize * 2.1;
+  ctx.fillStyle = "rgba(20, 14, 10, 0.86)";
   ctx.fillRect(x - width / 2, y - fontSize, width, fontSize * 2);
   ctx.strokeStyle = "rgba(201, 164, 92, 0.9)";
   ctx.lineWidth = 1;

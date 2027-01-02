@@ -45,6 +45,11 @@ function emptyModel() {
       active: false,
       roundsLeft: null,
       label: "Harci láz",
+      endLegal: false,
+      endReason: null,
+      allyInSight: false,
+      failureChance: null,
+      tooltip: null,
     },
     controlsEnabled: false,
   };
@@ -204,10 +209,35 @@ export function weaponHudModel(request, sheet, { viewedIsActor = true, answerabl
   const available = rawRage?.available === true;
   const active = rawRage?.active === true;
   const roundsLeft = rawRage?.rounds_left ?? null;
+  const endLegal = rawRage?.end_legal === true;
+  const endReason = rawRage?.end_reason ?? null;
+  const allyInSight = rawRage?.ally_in_sight === true;
+  const failureChance = Number.isInteger(rawRage?.failure_chance)
+    ? rawRage.failure_chance
+    : null;
+  const reason = active
+    ? endLegal
+      ? null
+      : (endReason ?? rawRage?.reason ?? null)
+    : (rawRage?.reason ?? null);
+  const tooltipParts = [];
+  if (active && endLegal && failureChance !== null) {
+    tooltipParts.push(
+      `Kattintásra megpróbálod megszakítani: ${100 - failureChance}% eséllyel sikerül.`,
+    );
+  }
+  if (allyInSight && failureChance !== null) {
+    tooltipParts.push(
+      `Társ a látómezőben: ${failureChance}% eséllyel elveszíted az uralmad.`,
+    );
+  }
+  if (reason !== null) {
+    tooltipParts.push(reason);
+  }
   const rage = {
     visible: available || active,
-    enabled: rawRage?.legal === true && controlsEnabled,
-    reason: rawRage?.reason ?? null,
+    enabled: (active ? endLegal : rawRage?.legal === true) && controlsEnabled,
+    reason,
     active,
     roundsLeft,
     label: active
@@ -215,6 +245,11 @@ export function weaponHudModel(request, sheet, { viewedIsActor = true, answerabl
         ? "Harci láz (végtelen)"
         : `Harci láz (${roundsLeft} kör)`
       : "Harci láz",
+    endLegal,
+    endReason,
+    allyInSight,
+    failureChance,
+    tooltip: tooltipParts.length > 0 ? tooltipParts.join(" ") : null,
   };
 
   return {

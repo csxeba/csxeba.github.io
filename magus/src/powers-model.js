@@ -75,15 +75,21 @@ export function normalizePowerOption(option) {
     school: typeof source.school === "string" ? source.school : null,
     pool: typeof source.pool === "string" ? source.pool : "",
     description: typeof source.description === "string" ? source.description : "",
+    element: typeof source.element === "string" ? source.element : null,
+    runes: Array.isArray(source.runes)
+      ? source.runes.filter((value) => typeof value === "string" && value !== "")
+      : [],
     enabled: source.enabled === true,
     legal: source.enabled === true,
     reason: source.reason ?? null,
     max_intensity: maxIntensity,
     costs: Array.isArray(source.costs) ? [...source.costs] : [],
     actions: Array.isArray(source.actions) ? [...source.actions] : [],
-    delayed: Array.isArray(source.delayed) ? source.delayed.map((value) => value === true) : [],
+    resolution: Array.isArray(source.resolution)
+      ? source.resolution.map((value) => (typeof value === "string" ? value : "now"))
+      : [],
     initiative_loss: Array.isArray(source.initiative_loss)
-      ? source.initiative_loss.map((value) => value === true)
+      ? source.initiative_loss.map((value) => (typeof value === "string" ? value : "none"))
       : [],
     intensity_label: typeof source.intensity_label === "string" ? source.intensity_label : "",
     cost_label: typeof source.cost_label === "string" ? source.cost_label : "",

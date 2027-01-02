@@ -34,10 +34,19 @@ export function dialogueView(dialogue, context = {}) {
     showTextInBar: isHeroSpeaker,
     choices: (Array.isArray(dialogue?.choices) ? dialogue.choices : [])
       .filter((choice) => choice !== null && choice !== undefined)
-      .map((choice) => ({
-        id: choice.id,
-        label: typeof choice.label === "string" ? choice.label : "",
-      })),
+      .map((choice) => {
+        const entry = {
+          id: choice.id,
+          label: typeof choice.label === "string" ? choice.label : "",
+        };
+        if (choice.once === true) {
+          entry.once = true;
+        }
+        if (typeof choice.warning === "string" && choice.warning !== "") {
+          entry.warning = choice.warning;
+        }
+        return entry;
+      }),
   };
 }
 
@@ -80,6 +89,10 @@ export function createDialoguePanel(dialogue, context, onChoose) {
   }
   for (const choice of view.choices) {
     const button = element("button", "dialogue-choice", choice.label);
+    if (typeof choice.warning === "string" && choice.warning !== "") {
+      button.classList.add("has-warning");
+      button.append(element("span", "dialogue-choice-warning", choice.warning));
+    }
     button.type = "button";
     button.addEventListener("click", (event) => {
       if ((event?.detail ?? 0) > 1) {

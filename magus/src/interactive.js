@@ -1,21 +1,15 @@
 import { createPlayback } from "./playback.js";
 import { createSession } from "./session.js";
-import { eventDuration } from "./anim-model.js";
+import { absentFighterIds, createSiegeSpeed, leverActionLabel } from "./siege-model.js";
 import { createPacer } from "./pacing.js";
 import { createTimeline, beatHoldsCamera } from "./combat-timeline-model.js";
 import { hazardAt, hazardTooltip } from "./mission-model.js";
-import {
-  attackCinematic,
-  damageCinematic,
-  feintDamage,
-  initiativeCinematic,
-} from "./attack-cinematic-model.js";
-import { cinematicFor, powerCinematic, powerResistCinematic } from "./dice-cinematic-model.js";
 import { cinematicDetailAllowed } from "./cinematic-mode-model.js";
+import { hiddenInterveners, intervenerEntries, isIntervener, targetReason } from "./intervener-model.js";
+import { descriptorForBeat } from "./interactive-beats.js";
 import {
   castAdvance,
   castAllowedCells,
-  castApplyPreview,
   castAutoChooseTarget,
   castChooseAttribute,
   castChooseTarget,
@@ -24,8 +18,6 @@ import {
   castHover,
   castHoverTarget,
   castIntent,
-  castPreviewIntensity,
-  castPreviewMatches,
   castSetIntensity,
   castTargetMarkers,
 } from "./cast-target-model.js";
@@ -35,26 +27,46 @@ import {
   defaultActiveSlot,
   defendIntent,
   delayIntent,
-  drawIntent,
+  drawChoice,
   drinkIntent,
+  endRageChoice,
   intentForDoor,
   intentForLever,
   enemyPreview,
   intentForEnemy,
   intentForGround,
   passIntent,
+  previewForecast,
   previewPath,
   previewText,
   stepCircles,
-  rageIntent,
+  rageChoice,
   reachableCells,
-  requestBanner,
-  stanceIntent,
+  playedBanner,
+  shieldChoice,
+  stanceChoice,
   turnIntent,
 } from "./decision-model.js";
 import { weaponHudModel } from "./weapon-hud-model.js";
 import { disabledMap, overlaySheet } from "./character-sheet-model.js";
-
+import {
+  cellKey,
+  downloadFileName,
+  eventData,
+  outcomeText, stalemateText,
+  sameCell,
+  visibleCellKeys,
+  visibleFighterAt,
+} from "./combat-view-helpers.js";
+import {
+  formatChance,
+  selectAttackSide,
+  sideActionFor,
+  stepEntryFor,
+  withFromCell,
+} from "./attack-side-model.js";
+import { applyHazardEvents, normalizeHazards } from "./combat-hazards.js";
+import { createCastPreviewController } from "./cast-preview-controller.js";
 const ABILITIES = new Set(["attack", "charge", "aim", "shield_bash", "disarm"]);
 const ACTIVE_ABILITIES = new Set([
   "attack",
@@ -65,93 +77,6 @@ const ACTIVE_ABILITIES = new Set([
   "disarm",
 ]);
 const DIRECTIONS = new Set(["n", "ne", "e", "se", "s", "sw", "w", "nw"]);
-
-function eventData(event) {
-  return event?.data !== null && typeof event?.data === "object" ? event.data : {};
-}
-
-function cellKey(cell) {
-  return `${cell[0]},${cell[1]}`;
-}
-
-function sameCell(left, right) {
-  return left[0] === right[0] && left[1] === right[1];
-}
-
-let visibleCacheSource = null;
-let visibleCache = null;
-
-function visibleCellKeys(fow) {
-  if (fow === visibleCacheSource) {
-    return visibleCache;
-  }
-  visibleCacheSource = fow;
-  visibleCache =
-    fow === null || fow === undefined || !Array.isArray(fow.visible_cells)
-      ? null
-      : new Set(fow.visible_cells.map(cellKey));
-  return visibleCache;
-}
-
-export function visibleFighterAt(fighters, state, fow, cell, playerSide) {
-  const visible = visibleCellKeys(fow);
-  let found = null;
-  for (const fighter of fighters) {
-    const current = state?.fighters?.[fighter.id];
-    if (current?.alive === false || current?.conscious === false) {
-      continue;
-    }
-    const position = current?.pos ?? fighter.position;
-    if (
-      position === null ||
-      position === undefined ||
-      position.length !== 2 ||
-      !sameCell(position, cell)
-    ) {
-      continue;
-    }
-    if (
-      fighter.side !== playerSide &&
-      (current?.unseen === true || (visible !== null && !visible.has(cellKey(position))))
-    ) {
-      continue;
-    }
-    found = fighter;
-  }
-  return found;
-}
-
-function sideMembers(fighters, side) {
-  return fighters
-    .filter((fighter) => fighter.side === side && fighter.bystander !== true)
-    .map((fighter) => fighter.name);
-}
-
-function outcomeText(outcome, fighters) {
-  const rounds = outcome?.rounds;
-  if (outcome?.kind === "win") {
-    const names = sideMembers(fighters, outcome.winner);
-    const label = names.length > 0 ? names.join(", ") : outcome.winner;
-    return `${label} győzött (${rounds}. kör)`;
-  }
-  if (outcome?.kind === "draw") {
-    return `döntetlen (${rounds}. kör)`;
-  }
-  if (outcome?.kind === "surrender") {
-    return `Az ellenfél megadta magát! (${rounds}. kör)`;
-  }
-  if (outcome?.kind === "exited") {
-    return `kilépés a harcból (${rounds}. kör)`;
-  }
-  return `nem dőlt el (${rounds} kör alatt)`;
-}
-
-function downloadFileName(fight) {
-  const scene = fight?.scene?.id ?? "harc";
-  const seed = fight?.seed ?? 0;
-  return `magus-harc-${scene}-seed-${seed}.json`;
-}
-
 export function createInteractive(options) {
   const {
     transport,
@@ -160,6 +85,7 @@ export function createInteractive(options) {
     playerSide,
     onStarted = () => {},
     onFighters = () => {},
+    onGoals = () => {},
     onUpdate = () => {},
     onFow = () => {},
     onCard = () => {},
@@ -171,7 +97,7 @@ export function createInteractive(options) {
   } = options;
   const ownsSession = providedSession === undefined;
   const session = providedSession ?? createSession(transport, schemas);
-
+  const siegeSpeed = createSiegeSpeed();
   let playback = null;
   let pacer = null;
   let timeline = null;
@@ -193,28 +119,28 @@ export function createInteractive(options) {
   let activeSlot = null;
   let hover = null;
   let preview = null;
+  let pointer = null;
+  let pointerContext = null;
+  let attackSide = null;
+  let hoverPreview = null;
+  let touchSelection = null;
   let toast = null;
   let ended = null;
   let pendingEnd = null;
   let fow = null;
   let lastPaceFactor = 1;
   let cast = null;
-  let castPreviewTimer = null;
-  let castPreviewKey = null;
   let hazards = [];
   let pendingPotionConfirm = null;
   let roundTrack = { round: null, sawEnemy: false };
   let blindRoundDone = false;
   let notice = false;
-
   function notify() {
     onUpdate();
   }
-
   function nameOf(id) {
     return names.get(id) ?? id ?? "—";
   }
-
   function viewingOther() {
     return (
       request !== null &&
@@ -222,7 +148,6 @@ export function createInteractive(options) {
       viewedActorId !== request.actor
     );
   }
-
   function statusText() {
     if (ended !== null) {
       return "■ Vége";
@@ -237,9 +162,13 @@ export function createInteractive(options) {
     if (request !== null && paused) {
       return `⏸ ${nameOf(request.actor)} dönt`;
     }
+    const playbackState = playing ? playback?.state?.() : null;
+    const lastActor = playbackState?.lastEvent?.actor;
+    if (typeof lastActor === "string" && playbackState?.fighters?.[lastActor]?.uncontrolled === true) {
+      return `${nameOf(lastActor)} elvesztette az uralmát maga felett`;
+    }
     return "Harc folyik…";
   }
-
   function barEntries() {
     if (request === null) {
       return [];
@@ -257,15 +186,12 @@ export function createInteractive(options) {
       ACTIVE_ABILITIES.has(entry.id) ? { ...entry, active: entry.id === ability } : entry,
     );
   }
-
   function defendEntry() {
     return barEntries().find((candidate) => candidate.id === "defend") ?? null;
   }
-
   function retreatCellsOf(entry) {
     return Array.isArray(entry?.retreats) ? entry.retreats : [];
   }
-
   function answerable() {
     return paused && request !== null && !answered;
   }
@@ -275,7 +201,10 @@ export function createInteractive(options) {
   }
 
   function playerFighter(id) {
-    return fighters.find((fighter) => fighter.id === id && fighter.side === playerSide) ?? null;
+    return fighters.find(
+      (fighter) =>
+        fighter.id === id && fighter.side === playerSide && !isIntervener(fighter),
+    ) ?? null;
   }
 
   function sheetFor(id) {
@@ -285,7 +214,7 @@ export function createInteractive(options) {
   function characterSheets() {
     const live = playback?.state()?.fighters ?? {};
     return fighters
-      .filter((fighter) => fighter.side === playerSide)
+      .filter((fighter) => fighter.side === playerSide && !isIntervener(fighter))
       .map((fighter) => {
         const current = live[fighter.id] ?? null;
         return {
@@ -298,91 +227,22 @@ export function createInteractive(options) {
       });
   }
 
-  function clearCastPreviewTimer() {
-    if (castPreviewTimer !== null) {
-      clearTimeout(castPreviewTimer);
-      castPreviewTimer = null;
-    }
-    castPreviewKey = null;
-  }
-
-  function castPreviewSelector(flow) {
-    if (flow === null || flow === undefined) {
-      return null;
-    }
-    if (flow.step === "cell" && Array.isArray(flow.hover) && flow.hover.length === 2) {
-      return {
-        selector: { cell: [flow.hover[0], flow.hover[1]] },
-        key: `cell:${flow.hover[0]},${flow.hover[1]}`,
-      };
-    }
-    if (flow.step === "target" && typeof flow.hoverTarget === "string" && flow.hoverTarget !== "") {
-      return { selector: { target: flow.hoverTarget }, key: `target:${flow.hoverTarget}` };
-    }
-    return null;
-  }
-
-  function scheduleCastPreview() {
-    const flow = cast;
-    const actor = request?.actor ?? null;
-    const pick = castPreviewSelector(flow);
-    if (
-      pick === null ||
-      typeof actor !== "string" ||
-      actor === "" ||
-      !answerable() ||
-      typeof session.castPreview !== "function"
-    ) {
-      clearCastPreviewTimer();
-      return;
-    }
-    const power = flow.option.power;
-    const intensity = castPreviewIntensity(flow);
-    const key = `${actor}|${power}|${intensity}|${pick.key}`;
-    if (key === castPreviewKey) {
-      return;
-    }
-    clearCastPreviewTimer();
-    castPreviewKey = key;
-    castPreviewTimer = setTimeout(() => {
-      castPreviewTimer = null;
-      if (
-        cast === null ||
-        cast.option.power !== power ||
-        castPreviewIntensity(cast) !== intensity ||
-        request?.actor !== actor ||
-        castPreviewKey !== key
-      ) {
-        return;
-      }
-      session.castPreview({
-        actor,
-        power,
-        intensity,
-        ...pick.selector,
-      });
-    }, 80);
-  }
-
-  function handleCastPreview(message) {
-    if (
-      cast === null ||
-      request === null ||
-      typeof message?.actor !== "string" ||
-      message.actor !== request.actor ||
-      !castPreviewMatches(cast, message)
-    ) {
-      return;
-    }
-    cast = castApplyPreview(cast, message);
-    notify();
-  }
+  const castPreview = createCastPreviewController({
+    getCast: () => cast,
+    setCast: (next) => {
+      cast = next;
+    },
+    getActor: () => request?.actor ?? null,
+    isAnswerable: answerable,
+    getSession: () => session,
+    notify,
+  });
 
   function bannerText() {
     if (ability === "defend" && answerable()) {
       return "Védekező harc: kattints egy hátrálási mezőre, vagy újra a gombra / saját meződre a helyben maradáshoz.";
     }
-    return requestBanner(request);
+    return playedBanner(playing ? playback?.state?.().round : null, request);
   }
 
   function requestActionsLeft() {
@@ -422,7 +282,7 @@ export function createInteractive(options) {
   function livingEnemies() {
     const state = playback?.state();
     return fighters.filter((fighter) => {
-      if (fighter.side === playerSide) {
+      if (fighter.side === playerSide || isIntervener(fighter)) {
         return false;
       }
       const current = state?.fighters?.[fighter.id];
@@ -470,13 +330,13 @@ export function createInteractive(options) {
 
   function hiddenFighterIds() {
     const visible = visibleCellKeys(fow);
-    const hiddenIds = new Set();
+    const state = playback?.state();
+    const hiddenIds = new Set([...absentFighterIds(state), ...hiddenInterveners(state)]);
     if (visible === null) {
       return hiddenIds;
     }
-    const state = playback?.state();
     for (const fighter of fighters) {
-      if (fighter.side === playerSide) {
+      if (fighter.side === playerSide || isIntervener(fighter)) {
         continue;
       }
       const current = state?.fighters?.[fighter.id];
@@ -489,47 +349,6 @@ export function createInteractive(options) {
       }
     }
     return hiddenIds;
-  }
-
-  function descriptorForBeat(beat, live, hidden = hiddenFighterIds()) {
-    if (beat.kind === "attack") {
-      return attackCinematic({ attack: beat.attack ?? null, fighters: live });
-    }
-    if (beat.kind === "damage") {
-      return damageCinematic({
-        attack: beat.attack ?? null,
-        location: beat.location ?? null,
-        damage: beat.damage ?? null,
-        fighters: live,
-      });
-    }
-    if (beat.kind === "feint_bonus") {
-      return feintDamage({
-        attack: beat.attack ?? null,
-        feint: beat.feint ?? null,
-        fighters: live,
-      });
-    }
-    if (beat.kind === "initiative") {
-      return initiativeCinematic({
-        initiative: beat.initiative ?? null,
-        fighters: live,
-        hidden,
-      });
-    }
-    if (beat.kind === "power") {
-      return powerCinematic(beat.power ?? null, live);
-    }
-    if (beat.kind === "power_resist") {
-      return powerResistCinematic(beat.resist ?? null, live);
-    }
-    return cinematicFor(beat.kind, {
-      fighters: live,
-      wear: beat.wear ?? null,
-      check: beat.check ?? null,
-      changes: beat.changes ?? null,
-      status: beat.status ?? null,
-    });
   }
 
   function onBeat(beat) {
@@ -551,7 +370,7 @@ export function createInteractive(options) {
       }
       const hidden = hiddenFighterIds();
       const descriptor = descriptorForBeat(beat, liveFighters(), hidden);
-      if (descriptor === null) {
+      if (descriptor === null || siegeSpeed.isBackground(descriptor, beat.wear)) {
         return null;
       }
       if (
@@ -627,6 +446,102 @@ export function createInteractive(options) {
     return visibleFighterAt(fighters, playback.state(), fow, cell, playerSide);
   }
 
+  function playbackPosition(id) {
+    const current = playback?.state()?.fighters?.[id];
+    if (Array.isArray(current?.pos)) {
+      return current.pos;
+    }
+    const fighter = fighters.find((candidate) => candidate.id === id);
+    return Array.isArray(fighter?.position) ? fighter.position : null;
+  }
+
+  function activeSideAction() {
+    return sideActionFor({
+      ability,
+      activeSlot,
+      weapons: request?.weapons,
+      cast,
+    });
+  }
+
+  function sideMatches(side, targetId, action) {
+    return (
+      side !== null &&
+      action !== null &&
+      side.targetId === targetId &&
+      side.kind === action.kind &&
+      (action.kind !== "power" || side.powerId === action.powerId)
+    );
+  }
+
+  function updateHoverSide(context = null, target = null, automatic = false) {
+    const resolved = target ?? (hover === null ? null : fighterAt(hover));
+    if (
+      !answerable() ||
+      resolved === null ||
+      resolved.bystander === true ||
+      isIntervener(resolved)
+    ) {
+      attackSide = null;
+      return;
+    }
+    if (
+      resolved.side === playerSide &&
+      !(cast !== null && cast.step === "target" && resolved.id !== request.actor)
+    ) {
+      attackSide = null;
+      return;
+    }
+    const action = activeSideAction();
+    if (action === null || request === null) {
+      attackSide = null;
+      return;
+    }
+    const entry = stepEntryFor(request.reach, resolved.id, action);
+    if (entry === null) {
+      attackSide = null;
+      return;
+    }
+    const targetPos = playbackPosition(resolved.id);
+    if (targetPos === null) {
+      attackSide = null;
+      return;
+    }
+    attackSide = selectAttackSide({
+      entry,
+      targetId: resolved.id,
+      action,
+      targetPos,
+      pointer: context?.pointer ?? null,
+      pointerOrigin: context?.bodyScreenOf?.(resolved.id) ?? null,
+      targetScreen:
+        context?.targetScreen ??
+        (typeof context?.targetScreenOf === "function"
+          ? context.targetScreenOf(resolved.id)
+          : null),
+      screenOf: context?.screenOf ?? null,
+      gridDirection: context?.gridDirection ?? null,
+      automatic,
+    });
+  }
+
+  function hoverChancePreview(castView) {
+    if (attackSide !== null && attackSide.preview !== null) {
+      return attackSide.preview;
+    }
+    if (
+      castView !== null &&
+      castView !== undefined &&
+      Number.isInteger(castView.hitChance)
+    ) {
+      return {
+        hit_chance: castView.hitChance,
+        overhit_chance: castView.overhitChance ?? null,
+      };
+    }
+    return hoverPreview;
+  }
+
   function visibleEnemyIds(live) {
     const visible = visibleCellKeys(fow);
     return fighters
@@ -635,6 +550,7 @@ export function createInteractive(options) {
         return (
           fighter.side !== playerSide &&
           fighter.bystander !== true &&
+          !isIntervener(fighter) &&
           current !== undefined &&
           current.alive !== false &&
           current.conscious !== false &&
@@ -655,19 +571,28 @@ export function createInteractive(options) {
   }
 
   function refreshPreview() {
+    hoverPreview = null;
     if (!answerable() || hover === null || ability === "defend") {
       preview = null;
       return;
     }
     const target = fighterAt(hover);
     if (target !== null) {
+      if (isIntervener(target)) {
+        preview = { path: [], text: targetReason(target), cell: hover };
+        hoverPreview = null;
+        return;
+      }
       if (target.side === playerSide) {
         if (target.id === request.actor) {
           const leverResult = intentForLever(request.options, hover);
           if (leverResult !== null) {
             preview = {
               path: [],
-              text: leverResult.intent === undefined ? leverResult.reason : "Kar meghúzása",
+              text:
+                leverResult.intent === undefined
+                  ? leverResult.reason
+                  : leverActionLabel(request.options, hover, request.goals),
               cell: hover,
             };
             return;
@@ -680,6 +605,8 @@ export function createInteractive(options) {
         preview = null;
         return;
       }
+      const action = activeSideAction();
+      const side = sideMatches(attackSide, target.id, action) ? attackSide : null;
       const result = intentForEnemy(
         request.options,
         request.reach,
@@ -688,14 +615,20 @@ export function createInteractive(options) {
         request.weapons,
         target.id,
       );
-      preview = enemyPreview(result, request.reach, target.id, hover);
+      const base = enemyPreview(result, request.reach, target.id, hover);
+      preview =
+        base !== null && side !== null ? { ...base, path: side.path } : base;
+      hoverPreview = side?.preview ?? result?.preview ?? null;
       return;
     }
     const leverResult = intentForLever(request.options, hover);
     if (leverResult !== null) {
       preview = {
         path: [],
-        text: leverResult.intent === undefined ? leverResult.reason : "Kar meghúzása",
+        text:
+          leverResult.intent === undefined
+            ? leverResult.reason
+            : leverActionLabel(request.options, hover, request.goals),
         cell: hover,
       };
       return;
@@ -709,20 +642,24 @@ export function createInteractive(options) {
       preview = { path: [], text: doorResult.reason, cell: hover };
       return;
     }
+    const forecast = previewForecast(request.reach, moveMode, hover);
     const hazard = hazardAt(hazards, hover);
+    const path = previewPath(request.reach, moveMode, hover);
     if (hazard !== null) {
-      const path = previewPath(request.reach, moveMode, hover);
+      const parts = [hazardTooltip(hazard), forecast?.warning].filter(
+        (part) => typeof part === "string" && part !== "",
+      );
       preview = {
         path: path ?? [],
-        text: hazardTooltip(hazard),
+        text: parts.join(" · "),
         cell: hover,
+        hazardCells: forecast?.cells ?? [],
       };
       return;
     }
-    const path = previewPath(request.reach, moveMode, hover);
     if (path !== null) {
       const text = previewText(request.reach, moveMode, hover);
-      preview = { path, text, cell: hover };
+      preview = { path, text, cell: hover, hazardCells: forecast?.cells ?? [] };
       return;
     }
     preview = null;
@@ -734,6 +671,9 @@ export function createInteractive(options) {
     }
     answered = true;
     preview = null;
+    attackSide = null;
+    hoverPreview = null;
+    touchSelection = null;
     toast = null;
     session.decide(request.request_id, intent);
     notify();
@@ -744,57 +684,17 @@ export function createInteractive(options) {
     notify();
   }
 
-  function normalizeHazards(list) {
-    if (!Array.isArray(list)) {
-      return [];
-    }
-    return list
-      .filter((hazard) => hazard !== null && typeof hazard === "object")
-      .map((hazard) => ({
-        id: typeof hazard.id === "string" ? hazard.id : "",
-        cells: Array.isArray(hazard.cells)
-          ? hazard.cells
-              .filter((cell) => Array.isArray(cell) && cell.length === 2)
-              .map((cell) => [cell[0], cell[1]])
-          : [],
-        rounds_left: Number.isInteger(hazard.rounds_left) ? hazard.rounds_left : 0,
-        element: typeof hazard.element === "string" ? hazard.element : "none",
-        ...(typeof hazard.name === "string" && hazard.name !== ""
-          ? { name: hazard.name }
-          : {}),
-        ...(typeof hazard.damage === "string" && hazard.damage !== ""
-          ? { damage: hazard.damage }
-          : {}),
-        ...(Number.isInteger(hazard.dice) ? { dice: hazard.dice } : {}),
-      }));
-  }
-
-  function applyHazardEvents(events) {
-    if (!Array.isArray(events) || events.length === 0) {
-      return;
-    }
-    let next = [...hazards];
-    for (const event of events) {
-      const data = event?.data !== null && typeof event?.data === "object" ? event.data : {};
-      if (event?.type === "hazard_start") {
-        const entry = normalizeHazards([data])[0];
-        if (entry !== undefined && entry.id !== "") {
-          next = [...next.filter((hazard) => hazard.id !== entry.id), entry];
-        }
-      } else if (event?.type === "hazard_end" && typeof data.id === "string") {
-        next = next.filter((hazard) => hazard.id !== data.id);
-      }
-    }
-    hazards = next;
-  }
-
   function handleStarted(message) {
     if (playback !== null) {
       while (playback.step()) {}
       cinematic?.clear?.();
       getScene3d()?.setTimeScale?.(1 / lastPaceFactor);
     }
-    fighters = Array.isArray(message.fighters) ? message.fighters : [];
+    fighters = [
+      ...(Array.isArray(message.fighters) ? message.fighters : []),
+      ...intervenerEntries(message.interveners),
+    ];
+    siegeSpeed.setFighters(fighters, message.waves);
     names = new Map(fighters.map((fighter) => [fighter.id, fighter.name]));
     sheets = new Map();
     for (const fighter of fighters) {
@@ -802,9 +702,9 @@ export function createInteractive(options) {
         sheets.set(fighter.id, fighter.character_sheet);
       }
     }
-    playback = createPlayback({ scene: message.scene, fighters, events: [] });
+    playback = createPlayback({ scene: message.scene, fighters, events: [], roundEvents: message.round_events });
     timeline = createTimeline();
-    pacer = createPacer({ playback, durationOf: eventDuration, beats: timeline, onBeat });
+    pacer = createPacer({ playback, durationOf: siegeSpeed.durationOf, beats: timeline, onBeat });
     appendedEvents = [];
     lastStartedIndex = -1;
     request = null;
@@ -819,7 +719,7 @@ export function createInteractive(options) {
     pendingEnd = null;
     fow = null;
     lastPaceFactor = 1;
-    clearCastPreviewTimer();
+    castPreview.clear();
     cast = null;
     pendingPotionConfirm = null;
     hazards = normalizeHazards(message.hazards);
@@ -829,7 +729,7 @@ export function createInteractive(options) {
     cinematic?.clear?.();
     applyFow(message);
     updateNotice(null);
-    onStarted({ scene: message.scene, fighters, playback, fow: message.fow ?? null });
+    onStarted({ scene: message.scene, fighters, playback, fow: message.fow ?? null, goals: message.goals, waves: message.waves, round: message.round ?? null });
     notify();
   }
 
@@ -857,6 +757,7 @@ export function createInteractive(options) {
       return;
     }
     fighters = [...fighters, ...novel];
+    siegeSpeed.addFighters(novel);
     playback?.addFighters?.(novel);
     onFighters(novel);
   }
@@ -869,9 +770,10 @@ export function createInteractive(options) {
     }
     localReply = false;
     clearLocalChoice();
-    applyHazardEvents(message.events);
+    hazards = applyHazardEvents(message.events, hazards);
     timeline.add(message.events);
     appendedEvents.push(...message.events);
+    siegeSpeed.addEvents(message.events);
     playback.append(message.events);
     updateNotice(null);
     if (!playing) {
@@ -884,17 +786,26 @@ export function createInteractive(options) {
   }
 
   function clearLocalChoice() {
-    clearCastPreviewTimer();
+    castPreview.clear();
     cast = null;
     pendingPotionConfirm = null;
     preview = null;
     hover = null;
+    pointer = null;
+    pointerContext = null;
+    attackSide = null;
+    hoverPreview = null;
+    touchSelection = null;
     ability = "attack";
   }
 
   function handleRequest(message) {
     applyFow(message);
     addFighters(message.fighters);
+    if (Array.isArray(message.goals)) {
+      onGoals(message.goals);
+    }
+    siegeSpeed.addWaves(message.waves);
     if (
       typeof message.actor === "string" &&
       message.character_sheet !== null &&
@@ -962,7 +873,7 @@ export function createInteractive(options) {
     eligibleActors = [];
     hover = null;
     preview = null;
-    clearCastPreviewTimer();
+    castPreview.clear();
     cast = null;
     hazards = [];
     roundTrack = { round: null, sawEnemy: false };
@@ -986,7 +897,7 @@ export function createInteractive(options) {
     toast = reason;
     answered = false;
     localReply = false;
-    clearCastPreviewTimer();
+    castPreview.clear();
     cast = null;
     pendingPotionConfirm = null;
     if (request !== null) {
@@ -1013,7 +924,7 @@ export function createInteractive(options) {
     session.on("started", handleStarted),
     session.on("events", handleEvents),
     session.on("decision_request", handleRequest),
-    session.on("cast_preview", handleCastPreview),
+    session.on("cast_preview", castPreview.handle),
     session.on("invalid", handleInvalid),
     session.on("end", handleEnd),
     session.on("server_error", handleServerError),
@@ -1120,6 +1031,7 @@ export function createInteractive(options) {
       affectedIds: [...cast.affectedIds],
       harmful: cast.harmful === true,
       hitChance: cast.hitChance,
+      overhitChance: cast.overhitChance ?? null,
       resistChance: cast.resistChance,
       needsConfirm: cast.needsConfirm === true,
       confirming: cast.confirming === true,
@@ -1129,8 +1041,8 @@ export function createInteractive(options) {
     };
   }
 
-  function finishCastIfReady() {
-    clearCastPreviewTimer();
+  function finishCastIfReady(fromCell = null) {
+    castPreview.clear();
     if (cast === null || cast.step !== "ready") {
       notify();
       return false;
@@ -1139,61 +1051,81 @@ export function createInteractive(options) {
       showToast(cast.reason);
       return false;
     }
-    const intent = castIntent(cast);
+    const intent = fromCell === null ? castIntent(cast) : withFromCell(castIntent(cast), fromCell);
     cast = null;
     send(intent);
     return true;
   }
 
-  function hoverCell(cell) {
+  function hoverCell(cell, context = null) {
+    pointerContext = context;
+    if (context?.pointer !== null && context?.pointer !== undefined) pointer = context.pointer;
+    if (context?.touch !== true && context?.pointer !== null && context?.pointer !== undefined) {
+      touchSelection = null;
+    }
     hover = Array.isArray(cell) && cell.length === 2 ? [cell[0], cell[1]] : null;
     if (cast !== null && answerable()) {
       if (cast.step === "cell") {
         cast = castHover(cast, hover, castContext());
-        scheduleCastPreview();
+        castPreview.schedule();
         preview = null;
+        attackSide = null;
+        hoverPreview = null;
         return;
       }
       if (cast.step === "target") {
+        attackSide = null;
+        hoverPreview = null;
         if (hover === null) {
           cast = castHoverTarget(cast, null, null);
           cast = { ...cast, hover: null, hint: null };
-          clearCastPreviewTimer();
+          castPreview.clear();
         } else {
           const target = fighterAt(hover);
           if (target === null) {
             cast = castHoverTarget(cast, null, null);
             cast = { ...cast, hover, hint: null };
-            clearCastPreviewTimer();
+            castPreview.clear();
           } else {
             const entry = cast.option.targets.find((candidate) => candidate.id === target.id) ?? null;
-            const hint =
-              entry === null
+            const hint = isIntervener(target)
+              ? targetReason(target)
+              : entry === null
                 ? null
                 : entry.enabled === true
                   ? target.name
                   : (entry.reason ?? target.name);
             cast = castHoverTarget(cast, target.id, hint);
             cast = { ...cast, hover };
-            scheduleCastPreview();
+            updateHoverSide(context, target);
+            castPreview.schedule();
           }
         }
         preview = null;
         return;
       }
     }
+    updateHoverSide(context);
     refreshPreview();
   }
 
-  function clickCell(cell) {
+  function clickCell(cell, context = null) {
     if (!Array.isArray(cell) || cell.length !== 2) {
       return;
     }
+    if (context?.pointer !== null && context?.pointer !== undefined) {
+      pointer = context.pointer;
+    }
+    const touch = context?.touch === true;
     if (cast !== null && answerable()) {
       if (cast.step === "target") {
         const target = fighterAt(cell);
         if (target === null) {
           showToast("Válassz célpontot a kijelöltek közül.");
+          return;
+        }
+        if (isIntervener(target)) {
+          showToast(targetReason(target));
           return;
         }
         const entry = cast.option.targets.find((candidate) => candidate.id === target.id) ?? null;
@@ -1209,6 +1141,27 @@ export function createInteractive(options) {
           showToast(entry.reason ?? "Ez a célpont most nem választható.");
           return;
         }
+        if (touch) {
+          const key = `cast:${cast.option.power}:${target.id}`;
+          if (touchSelection !== key) {
+            hover = [cell[0], cell[1]];
+            cast = castHoverTarget(cast, target.id, target.name);
+            cast = { ...cast, hover: [cell[0], cell[1]] };
+            updateHoverSide(null, target, true);
+            touchSelection = key;
+            castPreview.schedule();
+            notify();
+            return;
+          }
+          touchSelection = null;
+        }
+        const action = activeSideAction();
+        if (!sideMatches(attackSide, target.id, action)) {
+          updateHoverSide(touch ? null : context, target, touch);
+        }
+        const fromCell = sideMatches(attackSide, target.id, action)
+          ? attackSide.cell.dest
+          : null;
         const lowers =
           Number.isInteger(entry.max_intensity) &&
           entry.max_intensity >= 1 &&
@@ -1228,9 +1181,9 @@ export function createInteractive(options) {
         const nextIntensity = cast.intensity;
         const adjusted = nextIntensity !== beforeIntensity;
         if (cast.step !== "ready") {
-          scheduleCastPreview();
+          castPreview.schedule();
         }
-        const finished = finishCastIfReady();
+        const finished = finishCastIfReady(fromCell);
         if (adjusted && finished) {
           showToast(`A célpont miatt az erősség ${nextIntensity} lett.`);
         }
@@ -1251,7 +1204,7 @@ export function createInteractive(options) {
           if (cast.step === "ready") {
             finishCastIfReady();
           } else {
-            scheduleCastPreview();
+            castPreview.schedule();
             notify();
           }
         }
@@ -1260,6 +1213,10 @@ export function createInteractive(options) {
       return;
     }
     const target = fighterAt(cell);
+    if (target !== null && isIntervener(target)) {
+      showToast(targetReason(target));
+      return;
+    }
     if (target !== null && target.bystander === true) {
       showToast("Erre most nem lehet támadni.");
       return;
@@ -1295,6 +1252,22 @@ export function createInteractive(options) {
       return;
     }
     if (target !== null) {
+      const action = activeSideAction();
+      if (touch) {
+        const key = `attack:${action?.kind ?? ""}:${action?.powerId ?? ""}:${target.id}`;
+        if (touchSelection !== key) {
+          hover = [cell[0], cell[1]];
+          touchSelection = key;
+          updateHoverSide(null, target, true);
+          refreshPreview();
+          notify();
+          return;
+        }
+        touchSelection = null;
+      }
+      if (!sideMatches(attackSide, target.id, action)) {
+        updateHoverSide(touch ? null : context, target, touch);
+      }
       const result = intentForEnemy(
         request.options,
         request.reach,
@@ -1304,7 +1277,11 @@ export function createInteractive(options) {
         target.id,
       );
       if (result.intent !== undefined && result.intent !== null) {
-        send(result.intent);
+        let intent = result.intent;
+        if (sideMatches(attackSide, target.id, action)) {
+          intent = withFromCell(intent, attackSide.cell.dest);
+        }
+        send(intent);
       } else {
         showToast(result.reason ?? "Erre most nem lehet támadni.");
       }
@@ -1399,6 +1376,12 @@ export function createInteractive(options) {
     }
     ability = id;
     toast = null;
+    attackSide = null;
+    hoverPreview = null;
+    updateHoverSide(pointerContext);
+    if (hover !== null) {
+      refreshPreview();
+    }
     notify();
   }
 
@@ -1412,52 +1395,43 @@ export function createInteractive(options) {
     notify();
   }
 
+  function applyChoice(choice) {
+    if (choice.reason !== null) {
+      showToast(choice.reason);
+      return false;
+    }
+    send(choice.intent);
+    return true;
+  }
+
   function chooseDraw(slot, offSlot = null) {
     if (!answerable()) {
       return false;
     }
-    const draws = Array.isArray(request.options?.draws) ? request.options.draws : [];
-    const option =
-      draws.find(
-        (entry) => entry.slot === slot && (entry.off_slot ?? null) === (offSlot ?? null),
-      ) ?? null;
-    if (option === null || option.legal !== true) {
-      showToast(option?.reason ?? "Erre most nem válthat.");
-      return false;
+    const choice = drawChoice(request.options, slot, offSlot);
+    if (choice.reason === null) {
+      activeSlot = slot;
     }
-    activeSlot = slot;
-    send(drawIntent(slot, offSlot));
-    return true;
+    return applyChoice(choice);
   }
 
   function chooseStance(stance, defenceSlot) {
-    if (!answerable()) {
-      return false;
-    }
-    const stances = Array.isArray(request.options?.stances) ? request.options.stances : [];
-    const option =
-      stances.find(
-        (entry) => entry.stance === stance && entry.defence_slot === defenceSlot,
-      ) ?? null;
-    if (option === null || option.legal !== true) {
-      showToast(option?.reason ?? "Most nem válthat állást.");
-      return false;
-    }
-    send(stanceIntent(stance, defenceSlot));
-    return true;
+    return answerable() && applyChoice(stanceChoice(request.options, stance, defenceSlot));
   }
 
   function chooseRage() {
     if (!answerable()) {
       return false;
     }
-    const rage = request.options?.rage ?? null;
-    if (rage?.legal !== true) {
-      showToast(rage?.reason ?? "A Harci láz most nem használható.");
-      return false;
-    }
-    send(rageIntent());
-    return true;
+    const choice =
+      request.options?.rage?.active === true
+        ? endRageChoice(request.options)
+        : rageChoice(request.options);
+    return applyChoice(choice);
+  }
+
+  function chooseShield(action, amount) {
+    return answerable() && applyChoice(shieldChoice(request.options, action, amount));
   }
 
   function chooseTurn(direction) {
@@ -1557,7 +1531,7 @@ export function createInteractive(options) {
       : lowered
         ? `A tulajdonság miatt az erősség ${nextIntensity} lett.`
         : null;
-    clearCastPreviewTimer();
+    castPreview.clear();
     cast = flow;
     toast = null;
     preview = null;
@@ -1617,7 +1591,7 @@ export function createInteractive(options) {
     if (cast === null) {
       return false;
     }
-    clearCastPreviewTimer();
+    castPreview.clear();
     cast = null;
     toast = null;
     preview = null;
@@ -1668,6 +1642,18 @@ export function createInteractive(options) {
             answerable: canAct,
           });
     const castView = castState();
+    const sideView =
+      attackSide === null
+        ? null
+        : {
+            targetId: attackSide.targetId,
+            kind: attackSide.kind,
+            power: attackSide.powerId,
+            from: [...attackSide.cell.dest],
+            path: attackSide.path.map((cell) => [cell[0], cell[1]]),
+            direction: attackSide.direction,
+            cursor: attackSide.cursor,
+          };
     return {
       ready: playback !== null,
       request,
@@ -1686,6 +1672,7 @@ export function createInteractive(options) {
       actionLocked: false,
       banner: bannerText(),
       notice,
+      stalemate: stalemateText(request?.stalemate_rounds_left),
       paused,
       playing,
       answerable: canAct,
@@ -1698,7 +1685,17 @@ export function createInteractive(options) {
       activeSlot,
       bar: barEntries(),
       hover: hover === null ? null : [...hover],
-      previewPath: castView === null ? (preview?.path ?? null) : null,
+      pointer: pointer === null ? null : { x: pointer.x, y: pointer.y },
+      attackSide: sideView,
+      chanceLabel: formatChance(hoverChancePreview(castView)),
+      cursor: attackSide === null ? null : attackSide.cursor,
+      previewPath:
+        attackSide !== null
+          ? attackSide.path.map((cell) => [cell[0], cell[1]])
+          : castView === null
+            ? (preview?.path ?? null)
+            : null,
+      previewHazardCells: preview?.hazardCells ?? [],
       previewText:
         castView === null
           ? (preview?.text ?? null)
@@ -1735,6 +1732,7 @@ export function createInteractive(options) {
     chooseDraw,
     chooseStance,
     chooseRage,
+    chooseShield,
     chooseTurn,
     choosePotion,
     choosePower,

@@ -27,11 +27,45 @@ export function initiativeDisplayNames(names) {
   });
 }
 
+function orderForPass(data, viewPass) {
+  const base = Array.isArray(data.baseOrder)
+    ? data.baseOrder
+    : Array.isArray(data.order)
+      ? data.order
+      : [];
+  const byPass = data.delayedByPass ?? {};
+  const rawDelayed =
+    byPass[viewPass] !== undefined
+      ? byPass[viewPass]
+      : viewPass === data.pass && Array.isArray(data.delayed)
+        ? data.delayed
+        : [];
+  const delayedIds = rawDelayed.filter((id) => base.includes(id));
+  const delayedSet = new Set(delayedIds);
+  const chargeByPass = data.chargersByPass ?? {};
+  const rawChargers = Array.isArray(chargeByPass[viewPass])
+    ? chargeByPass[viewPass]
+    : viewPass === data.pass && Array.isArray(data.chargers)
+      ? data.chargers
+      : [];
+  const chargerIds = rawChargers.filter(
+    (id) => base.includes(id) && !delayedSet.has(id),
+  );
+  const chargerSet = new Set(chargerIds);
+  const ids = base.filter((id) => !delayedSet.has(id) && !chargerSet.has(id));
+  for (const id of chargerIds) {
+    ids.push(id);
+  }
+  for (const id of delayedIds) {
+    ids.push(id);
+  }
+  return { ids, delayedIds, chargerIds };
+}
+
 export function initiativeEntries(snapshot, override = null) {
   const data = snapshot ?? {};
   const entries = [];
-  const ids = Array.isArray(data.order) ? data.order : [];
-  if (ids.length === 0) {
+  if (!Array.isArray(data.order) || data.order.length === 0) {
     return entries;
   }
   const viewPass = Number.isInteger(override?.pass)
@@ -45,7 +79,8 @@ export function initiativeEntries(snapshot, override = null) {
       : typeof data.currentActor === "string"
         ? data.currentActor
         : null;
-  const delayedSet = new Set(Array.isArray(data.delayed) ? data.delayed : []);
+  const { ids, delayedIds } = orderForPass(data, viewPass);
+  const delayedSet = new Set(delayedIds);
   const facts = data.fighters ?? {};
   const totals = data.totals ?? {};
   const currentIndex = viewActor === null ? -1 : ids.indexOf(viewActor);
@@ -60,6 +95,7 @@ export function initiativeEntries(snapshot, override = null) {
       status = "done";
     } else if (
       viewPass === 2 &&
+      !delayedSet.has(id) &&
       ((fact.passOneCost ?? 0) >= 2 || (currentIndex >= 0 && index < currentIndex))
     ) {
       status = "done";
@@ -78,7 +114,8 @@ export function createInitiativeTracker() {
   let round = 1;
   let pass = 1;
   let order = [];
-  let delayed = [];
+  let delayedByPass = new Map();
+  let chargersByPass = new Map();
   let actedByPass = new Map();
   let passOneCosts = new Map();
   let currentActor = null;
@@ -87,7 +124,8 @@ export function createInitiativeTracker() {
   function clearRound(nextRound) {
     round = Number.isInteger(nextRound) ? nextRound : round;
     pass = 1;
-    delayed = [];
+    delayedByPass = new Map();
+    chargersByPass = new Map();
     actedByPass = new Map();
     passOneCosts = new Map();
     currentActor = null;
@@ -98,7 +136,8 @@ export function createInitiativeTracker() {
     round = 1;
     pass = 1;
     order = [];
-    delayed = [];
+    delayedByPass = new Map();
+    chargersByPass = new Map();
     actedByPass = new Map();
     passOneCosts = new Map();
     currentActor = null;
@@ -152,15 +191,45 @@ export function createInitiativeTracker() {
       if (actor === null) {
         return;
       }
-      if (!actedByPass.has(actionPass)) {
-        actedByPass.set(actionPass, new Set());
-      }
-      actedByPass.get(actionPass).add(actor);
-      if (actionPass === 1) {
-        const cost = Number.isInteger(event.data?.cost) ? event.data.cost : 1;
-        passOneCosts.set(actor, (passOneCosts.get(actor) ?? 0) + cost);
+      const cost = Number.isInteger(event.data?.cost) ? event.data.cost : 1;
+      if (cost > 0) {
+        if (!actedByPass.has(actionPass)) {
+          actedByPass.set(actionPass, new Set());
+        }
+        actedByPass.get(actionPass).add(actor);
+        if (actionPass === 1) {
+          passOneCosts.set(actor, (passOneCosts.get(actor) ?? 0) + cost);
+        }
       }
       currentActor = actor;
+      return;
+    }
+    if (event.type === "charge_start") {
+      const actor = typeof event.actor === "string" ? event.actor : null;
+      if (actor !== null) {
+        const delayed = delayedByPass.get(pass) ?? [];
+        if (!delayed.includes(actor)) {
+          const list = chargersByPass.get(pass) ?? [];
+          if (!list.includes(actor)) {
+            list.push(actor);
+          }
+          chargersByPass.set(pass, list);
+        }
+      }
+      return;
+    }
+    if (event.type === "charge_broken") {
+      const actor = typeof event.actor === "string" ? event.actor : null;
+      if (actor !== null) {
+        for (const [key, list] of chargersByPass) {
+          const next = list.filter((id) => id !== actor);
+          if (next.length > 0) {
+            chargersByPass.set(key, next);
+          } else {
+            chargersByPass.delete(key);
+          }
+        }
+      }
       return;
     }
     if (event.type === "delay") {
@@ -168,20 +237,50 @@ export function createInitiativeTracker() {
         round = event.round;
       }
       const actor = typeof event.actor === "string" ? event.actor : null;
-      if (actor !== null && !delayed.includes(actor)) {
-        delayed.unshift(actor);
+      if (event.data?.reason === "cast_next_round") {
+        return;
       }
-      currentActor = null;
+      if (event.data?.reason === "charge" && actor !== null) {
+        const cost = passOneCosts.get(actor) ?? 0;
+        if (cost > 0) {
+          passOneCosts.set(actor, cost - 1);
+        }
+      }
+      const delayPass = Number.isInteger(event.data?.pass) ? event.data.pass : pass;
+      if (actor !== null) {
+        const list = delayedByPass.get(delayPass) ?? [];
+        if (!list.includes(actor)) {
+          list.unshift(actor);
+        }
+        delayedByPass.set(delayPass, list);
+      }
+      if (delayPass === pass) {
+        currentActor = null;
+      }
     }
   }
 
   function snapshot(fighters = {}, override = null) {
-    const delayedIds = delayed.filter((id) => order.includes(id));
-    const delayedSet = new Set(delayedIds);
-    const ids = order.filter((id) => !delayedSet.has(id));
-    for (const id of delayedIds) {
-      ids.push(id);
+    const viewPass = Number.isInteger(override?.pass) ? override.pass : pass;
+    const passDelayed = Object.fromEntries(delayedByPass);
+    const delayedMaps = {};
+    for (const [key, list] of delayedByPass) {
+      const filtered = list.filter((id) => order.includes(id));
+      if (filtered.length > 0) {
+        delayedMaps[key] = filtered;
+      }
     }
+    const chargerMaps = {};
+    for (const [key, list] of chargersByPass) {
+      const filtered = list.filter((id) => order.includes(id));
+      if (filtered.length > 0) {
+        chargerMaps[key] = filtered;
+      }
+    }
+    const { ids, delayedIds, chargerIds } = orderForPass(
+      { baseOrder: order, delayedByPass: delayedMaps, chargersByPass: chargerMaps },
+      viewPass,
+    );
     const fighterFacts = {};
     for (const id of order) {
       const fighter = fighters?.[id];
@@ -201,10 +300,14 @@ export function createInitiativeTracker() {
     }
     const data = {
       round,
-      pass: Number.isInteger(override?.pass) ? override.pass : pass,
+      pass: viewPass,
       currentActor,
       order: ids,
+      baseOrder: [...order],
       delayed: delayedIds,
+      delayedByPass: delayedMaps,
+      chargers: chargerIds,
+      chargersByPass: chargerMaps,
       fighters: fighterFacts,
       totals: { ...totals },
     };

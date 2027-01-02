@@ -1,5 +1,6 @@
 import { clanName, heroTitle } from "./clan-model.js";
 import { formatWeaponStats, partyErrors, raceName, requiredHeroIds } from "./mission-model.js";
+import { potionDetailLines } from "./potion-option-view.js";
 
 export { createPowerPanel } from "./power-panel.js";
 
@@ -321,7 +322,7 @@ export function createMissionSelectorPanel(missions, onSelect) {
   const grid = element("div", "mission-grid");
   const entries = Array.isArray(missions) ? missions : [];
   for (const mission of entries) {
-    const item = element("article", "mission-select-card");
+    const item = element("article", `mission-select-card${mission?.id === "gyakorlo-csempeszpince" ? " is-featured" : ""}`);
     if (typeof mission?.cover === "string" && mission.cover !== "") {
       const cover = element("img", "mission-select-cover");
       cover.src = mission.cover;
@@ -871,8 +872,7 @@ export function createInventoryPanel(view, onClose, onDrink = null) {
           onDrink(hero.id, option.tier);
         });
         entry.append(button);
-        appendText(entry, option.description, "mission-potion-description");
-        appendText(entry, option.warning, "mission-potion-warning");
+        for (const [kind, text] of potionDetailLines(option)) appendText(entry, text, `mission-potion-${kind}`);
         buttons.append(entry);
       }
       entry.append(buttons);

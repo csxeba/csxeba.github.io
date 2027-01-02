@@ -1,223 +1,24 @@
 import { isDowningBeforeDeath, isDowningEvent } from "./anim-model.js";
 import { applyCharge, chargeLogText } from "./charge-model.js";
 import { createInitiativeTracker } from "./initiative-model.js";
+import {
+  applyHealing,
+  applyLive,
+  applyMagicDamage,
+  applyPowerActive,
+  applyPowerPools,
+  cloneActiveList,
+  copyDisabled,
+  copyMotion,
+  copyPosition,
+  hazardEntry,
+  initialAmmo,
+  powerPoolsFrom,
+} from "./playback-state.js";
+import { applyGatherFire, applyPoolEvent } from "./playback-power.js";
+import { applyIntervenerEvent, copyAnnouncements, targetReason } from "./intervener-model.js";
 
-function initialAmmo(fighter) {
-  const ammo = {};
-  for (const weapon of fighter.weapons ?? []) {
-    if (typeof weapon.count === "number") {
-      ammo[weapon.id] = weapon.count;
-    }
-  }
-  return ammo;
-}
-
-function copyDisabled(list) {
-  if (!Array.isArray(list)) {
-    return [];
-  }
-  const result = [];
-  for (const entry of list) {
-    if (
-      entry !== null &&
-      typeof entry === "object" &&
-      typeof entry.part === "string" &&
-      typeof entry.kind === "string"
-    ) {
-      result.push({ part: entry.part, kind: entry.kind });
-    }
-  }
-  return result;
-}
-
-function copyPosition(position) {
-  return Array.isArray(position) ? [...position] : null;
-}
-
-function copyMotion(motion) {
-  if (motion === null) {
-    return null;
-  }
-  return {
-    from: copyPosition(motion.from),
-    to: copyPosition(motion.to),
-    path: motion.path.map((cell) => copyPosition(cell)),
-  };
-}
-
-function powerPoolsFrom(powers) {
-  const pools = {};
-  if (!Array.isArray(powers?.pools)) {
-    return pools;
-  }
-  for (const pool of powers.pools) {
-    if (pool !== null && typeof pool === "object" && typeof pool.id === "string") {
-      pools[pool.id] = Number.isFinite(pool.current) ? pool.current : 0;
-    }
-  }
-  return pools;
-}
-
-function cloneActiveList(active) {
-  if (!Array.isArray(active)) {
-    return [];
-  }
-  return active
-    .filter((entry) => entry !== null && typeof entry === "object")
-    .map((entry) => ({ ...entry }));
-}
-
-function applyPowerPools(fighter, event) {
-  const data = event.data ?? {};
-  if (data.pools !== null && typeof data.pools === "object" && !Array.isArray(data.pools)) {
-    for (const [pool, value] of Object.entries(data.pools)) {
-      if (Number.isInteger(value)) {
-        fighter.powerPools[pool] = value;
-      }
-    }
-  }
-  if (
-    typeof data.pool === "string" &&
-    data.pool !== "" &&
-    Number.isInteger(data.points_after)
-  ) {
-    fighter.powerPools[data.pool] = data.points_after;
-  }
-}
-function applyPowerActive(fighter, event, caster) {
-  const data = event.data ?? {};
-  const id = typeof data.power === "string" && data.power !== "" ? data.power : null;
-  if (id === null) {
-    return;
-  }
-  if (data.active === true) {
-    const index = fighter.powerActive.findIndex((item) => item?.id === id);
-    const existing = index >= 0 ? fighter.powerActive[index] : null;
-    const entry = {
-      id,
-      name:
-        typeof data.name === "string" && data.name.length > 0
-          ? data.name
-          : (existing?.name ?? id),
-      rounds_left: Number.isInteger(data.rounds_left)
-        ? data.rounds_left
-        : (existing?.rounds_left ?? null),
-    };
-    if (typeof caster === "string" && caster !== "") {
-      entry.caster = caster;
-    }
-    if (typeof data.detail === "string") {
-      entry.detail = data.detail;
-    }
-    if (index >= 0) {
-      fighter.powerActive[index] = { ...existing, ...entry };
-    } else {
-      fighter.powerActive = [...fighter.powerActive, entry];
-    }
-    if (fighter.powerPending !== null && fighter.powerPending.id === id) {
-      fighter.powerPending = null;
-    }
-  } else if (data.active === false) {
-    fighter.powerActive = fighter.powerActive.filter((item) => item?.id !== id);
-  }
-}
-
-function applyMeditate(fighter, event) {
-  const data = event.data ?? {};
-  const pool =
-    typeof data.pool === "string" && data.pool !== ""
-      ? data.pool
-      : event.type === "meditate"
-        ? "psi"
-        : null;
-  if (pool !== null && Number.isInteger(data.points_after)) {
-    fighter.powerPools[pool] = data.points_after;
-  }
-}
-
-function applyGatherFire(fighter, event) {
-  const data = event.data ?? {};
-  if (Number.isInteger(data.psi_after)) {
-    fighter.powerPools.psi = data.psi_after;
-  }
-  if (Number.isInteger(data.points_after)) {
-    fighter.powerPools.mana = data.points_after;
-  }
-}
-
-function applyMagicDamage(target, data) {
-  if (Number.isInteger(data.fp_after)) {
-    target.fp = data.fp_after;
-  } else if (Number.isFinite(data.fp_loss)) {
-    target.fp = Math.max(0, target.fp - data.fp_loss);
-  }
-  if (Number.isInteger(data.ep_after)) {
-    target.ep = data.ep_after;
-  } else if (Number.isFinite(data.ep_loss)) {
-    target.ep = Math.max(0, target.ep - data.ep_loss);
-  }
-}
-
-function applyHealing(target, data) {
-  if (Number.isInteger(data.fp_after)) {
-    target.fp = data.fp_after;
-  }
-  if (Number.isInteger(data.ep_after)) {
-    target.ep = data.ep_after;
-  }
-}
-
-function applyLive(fighters, live) {
-  const byId = new Map(live.map((entry) => [entry.id, entry]));
-  for (const [id, fighter] of Object.entries(fighters)) {
-    const entry = byId.get(id);
-    if (entry === undefined) {
-      fighter.unseen = !fighter.bystander && fighter.alive && fighter.conscious;
-      continue;
-    }
-    fighter.unseen = false;
-    fighter.pos = copyPosition(entry.position);
-    fighter.facing = entry.facing;
-    fighter.posture = entry.posture;
-    fighter.alive = entry.alive;
-    fighter.conscious = entry.conscious;
-    fighter.fp = entry.fp;
-    fighter.ep = entry.ep;
-    fighter.disabled = copyDisabled(entry.disabled);
-    if (Array.isArray(entry.status_effects)) {
-      fighter.status_effects = [...entry.status_effects];
-    }
-    if (entry.potions !== undefined) {
-      fighter.potions = { ...entry.potions };
-    }
-    if (entry.pools !== undefined) {
-      fighter.powerPools = { ...entry.pools };
-    }
-    if (Array.isArray(entry.active_powers)) {
-      const known = new Map(fighter.powerActive.map((item) => [item?.id, item]));
-      fighter.powerActive = entry.active_powers.map((item) => ({
-        ...known.get(item.id),
-        ...item,
-      }));
-    }
-  }
-}
-
-function hazardEntry(data) {
-  if (data === null || typeof data !== "object" || typeof data.id !== "string") {
-    return null;
-  }
-  return {
-    id: data.id,
-    cells: Array.isArray(data.cells)
-      ? data.cells
-          .filter((cell) => Array.isArray(cell) && cell.length === 2)
-          .map((cell) => [cell[0], cell[1]])
-      : [],
-    rounds_left: Number.isInteger(data.rounds_left) ? data.rounds_left : 0,
-    element: typeof data.element === "string" ? data.element : "none",
-  };
-}
+const ARRIVAL_EVENTS = new Set(["wave_arrival", "intervener_gate"]);
 
 export function createPlayback(response) {
   const events = [...response.events];
@@ -236,10 +37,11 @@ export function createPlayback(response) {
   let log = [];
   let hazards = [];
   let pits = [];
+  const playedBefore = Array.isArray(response.roundEvents) ? response.roundEvents : [];
   const syncs = new Map();
+  const arrivals = new Set();
   let syncRevision = 0;
   const tracker = createInitiativeTracker();
-
   function nameOf(id) {
     return baseFighters.find((fighter) => fighter.id === id)?.name ?? id ?? "";
   }
@@ -265,6 +67,7 @@ export function createPlayback(response) {
       armorDestroyed: fighter.character_sheet?.armor?.destroyed ?? false,
       rageActive: fighter.character_sheet?.effects?.rage_active ?? false,
       rageRoundsLeft: fighter.character_sheet?.effects?.rage_rounds_left ?? null,
+      uncontrolled: fighter.uncontrolled === true,
       defending: null,
       ammo: initialAmmo(fighter),
       pendingCharge: fighter.pending_charge === true,
@@ -282,9 +85,14 @@ export function createPlayback(response) {
           ? { ...fighter.character_sheet.powers.pending }
           : null,
       wasDown: false,
+      absent: false,
       bystander: fighter.bystander === true,
       unseen: false,
       status_effects: [...(fighter.status_effects ?? [])],
+      intervener: fighter.intervener === true,
+      untouchable: targetReason(fighter),
+      present: fighter.present !== false,
+      announced: copyAnnouncements(fighter.announced),
     };
   }
 
@@ -305,13 +113,21 @@ export function createPlayback(response) {
         new Map((fighter.weapons ?? []).map((weapon) => [weapon.id, weapon])),
       );
       fighters[fighter.id] = createFighterState(fighter);
+      fighters[fighter.id].absent = arrivalAhead(fighter.id);
     }
+  }
+
+  function arrivalAhead(id) {
+    return events
+      .slice(index + 1)
+      .some((event) => ARRIVAL_EVENTS.has(event?.type) && event.data?.members?.includes(id));
   }
 
   function reset() {
     fighters = {};
     for (const fighter of baseFighters) {
       fighters[fighter.id] = createFighterState(fighter);
+      fighters[fighter.id].absent = arrivals.has(fighter.id);
     }
     log = [];
     hazards = [];
@@ -320,6 +136,9 @@ export function createPlayback(response) {
     actor = null;
     index = -1;
     tracker.reset();
+    for (const event of playedBefore) {
+      tracker.apply(event);
+    }
   }
 
   function applySync() {
@@ -385,8 +204,18 @@ export function createPlayback(response) {
     const retained = retainedWasDown(event, previousEvent);
     clearMotions();
     tracker.apply(event);
-    if (event.type === "round_start") {
+    applyIntervenerEvent(fighters, event);
+    if (event.type === "wave_arrival") {
+      for (const id of event.data?.members ?? []) {
+        const arrived = fighters[id];
+        if (arrived !== undefined) {
+          arrived.absent = false;
+          arrived.pos = copyPosition(event.data.positions?.[id]) ?? arrived.pos;
+        }
+      }
+    } else if (event.type === "round_start") {
       pass = 1;
+      for (const fighter of Object.values(fighters)) fighter.uncontrolled = false;
     } else if (event.type === "action") {
       pass = event.data.pass;
       const current = fighters[event.actor];
@@ -395,6 +224,7 @@ export function createPlayback(response) {
       }
       actor = event.actor ?? null;
     } else if (event.type === "delay") {
+      pass = event.data.reason === "yield" ? event.data.pass : pass;
       const current = fighters[event.actor];
       if (current !== undefined && event.data.pass === 1) {
         current.defending = null;
@@ -414,12 +244,12 @@ export function createPlayback(response) {
         target.conscious = false;
         target.posture = "lying";
       }
-    } else if (event.type === "move") {
-      const mover = fighters[event.actor];
+    } else if (event.type === "move" || (event.type === "shield_bash" && Array.isArray(event.data?.to))) {
+      const mover = event.type === "move" ? fighters[event.actor] : fighters[event.target];
       if (mover !== undefined) {
-        mover.unseen = false;
+        mover.unseen = event.type === "move" ? false : mover.unseen;
         mover.pos = copyPosition(event.data.to);
-        mover.facing = event.data.facing;
+        mover.facing = event.type === "move" ? event.data.facing : mover.facing;
         mover.motion = {
           from: copyPosition(event.data.from),
           to: copyPosition(event.data.to),
@@ -454,6 +284,18 @@ export function createPlayback(response) {
       if (fighter !== undefined) {
         fighter.rageActive = event.data.active === true;
         fighter.rageRoundsLeft = event.data.rounds ?? null;
+        if (fighter.rageActive === false) {
+          fighter.uncontrolled = false;
+        }
+      }
+    } else if (event.type === "attribute_check") {
+      const fighter = fighters[event.actor];
+      if (fighter !== undefined) {
+        if (event.data.reason === "rage_sparing") {
+          fighter.uncontrolled = event.data.success === false;
+        } else if (event.data.reason === "rage_end" && event.data.success === true) {
+          fighter.uncontrolled = false;
+        }
       }
     } else if (event.type === "attack") {
       consumeAmmo(event);
@@ -485,7 +327,30 @@ export function createPlayback(response) {
         if (cured.includes("weapon_arm") || cured.includes("head")) {
           drinker.conscious = true;
         }
+        const curedStatuses = Array.isArray(event.data.cured_statuses)
+          ? event.data.cured_statuses
+          : [];
+        if (curedStatuses.length > 0) {
+          drinker.status_effects = drinker.status_effects.filter(
+            (status) => !curedStatuses.includes(status),
+          );
+        }
         drinker.potions[event.data.tier] = event.data.remaining;
+      }
+    } else if (event.type === "aid") {
+      for (const entry of Array.isArray(event.data?.heals) ? event.data.heals : []) {
+        if (
+          entry === null ||
+          typeof entry !== "object" ||
+          typeof entry.fighter !== "string" ||
+          !Number.isInteger(entry.fp_after)
+        ) {
+          continue;
+        }
+        const healed = fighters[entry.fighter];
+        if (healed !== undefined) {
+          healed.fp = entry.fp_after;
+        }
       }
     } else if (event.type === "power_use") {
       const user =
@@ -518,11 +383,15 @@ export function createPlayback(response) {
       if (healed !== undefined) {
         applyHealing(healed, data);
       }
-    } else if (event.type === "meditate" || event.type === "pray") {
+    } else if (
+      event.type === "meditate" ||
+      event.type === "pray" ||
+      event.type === "psi_shield"
+    ) {
       const user =
         event.actor === null || event.actor === undefined ? undefined : fighters[event.actor];
       if (user !== undefined) {
-        applyMeditate(user, event);
+        applyPoolEvent(user, event);
       }
     } else if (event.type === "gather_fire") {
       const user =
@@ -587,11 +456,13 @@ export function createPlayback(response) {
         if (state === "dead") {
           target.alive = false;
           target.conscious = false;
+          target.uncontrolled = false;
         } else if (state === "conscious") {
           target.conscious = true;
           target.wasDown = false;
         } else if (isDowningEvent(event)) {
           target.conscious = false;
+          target.uncontrolled = false;
         }
         const part = typeof event.data.part === "string" ? event.data.part : null;
         if (
@@ -671,7 +542,7 @@ export function createPlayback(response) {
   }
 
   function state() {
-    const current = index >= 0 ? events[index] : events[0];
+    const current = index >= 0 ? events[index] : (playedBefore.at(-1) ?? events[0]);
     const round = current === undefined ? 1 : current.round;
     const snapshot = {};
     for (const [id, fighter] of Object.entries(fighters)) {
@@ -691,6 +562,7 @@ export function createPlayback(response) {
           fighter.powerPending !== null && typeof fighter.powerPending === "object"
             ? { ...fighter.powerPending }
             : null,
+        announced: copyAnnouncements(fighter.announced),
       };
     }
     return {
@@ -705,7 +577,7 @@ export function createPlayback(response) {
         cells: hazard.cells.map((cell) => [cell[0], cell[1]]),
       })),
       pits: pits.map((cell) => [cell[0], cell[1]]),
-      initiative: tracker.snapshot(fighters),
+      initiative: tracker.snapshot(fighters, { pass }),
       log: [...log],
       lastEvent: index >= 0 ? events[index] : null,
       previousEvent: index > 0 ? events[index - 1] : null,
@@ -735,8 +607,23 @@ export function createPlayback(response) {
     return index >= events.length - 1;
   }
 
+  function expectArrivals(batch) {
+    for (const event of batch) {
+      if (!ARRIVAL_EVENTS.has(event?.type) || !Array.isArray(event.data?.members)) {
+        continue;
+      }
+      for (const id of event.data.members) {
+        arrivals.add(id);
+        if (fighters[id] !== undefined) {
+          fighters[id].absent = true;
+        }
+      }
+    }
+  }
+
   function append(newEvents) {
     events.push(...newEvents);
+    expectArrivals(newEvents);
   }
 
   function rebaseFighters(list) {
@@ -792,11 +679,17 @@ export function createPlayback(response) {
     }
   }
 
+  expectArrivals(events);
   reset();
+
+  function eventAt(index) {
+    return Number.isInteger(index) ? (events[index] ?? null) : null;
+  }
 
   return {
     state,
     step,
+    eventAt,
     stepBack,
     seek,
     done,

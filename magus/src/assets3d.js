@@ -1,4 +1,5 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { createArmorStore } from "./armor-store.js";
 
 async function loadManifest(base) {
   const url = `${base}manifest.json`;
@@ -68,12 +69,14 @@ async function loadClips(loader, cache, base, entries) {
 export async function loadAssets3d({
   base = "assets/3d/",
   figuresBase = "assets/figures/quaternius/",
+  armorsBase = "assets/armors/",
 } = {}) {
   const loader = new GLTFLoader();
   const cache = new Map();
-  const [manifest, figures] = await Promise.all([
+  const [manifest, figures, armors] = await Promise.all([
     loadManifest(base),
     loadManifest(figuresBase),
+    loadManifest(armorsBase),
   ]);
   const [models, dungeon, characters, figureModels, clipData] = await Promise.all([
     loadScenes(loader, cache, base, manifest.models),
@@ -94,6 +97,7 @@ export async function loadAssets3d({
     characters,
     rig,
     looks: new Map(Object.entries(figures.looks ?? {})),
+    armors: createArmorStore({ loader, base: armorsBase, manifest: armors }),
     models,
     dungeon,
   };

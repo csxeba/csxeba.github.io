@@ -1,4 +1,6 @@
 import { powerIconPath } from "./character-sheet-icons.js";
+import { powerDurationText } from "./power-countdown-model.js";
+import { createRuneRow } from "./runes-view.js";
 
 let powerPanelInstanceSeq = 0;
 
@@ -34,17 +36,28 @@ function actionText(row, intensity) {
   if (!Number.isInteger(actions)) {
     return "";
   }
-  const initiative =
-    Array.isArray(row.initiative_loss) && row.initiative_loss[intensity - 1] === true;
-  return initiative
-    ? `${actions} cselekedet (kezdeményezés-vesztés)`
-    : `${actions} cselekedet`;
+  const loss = Array.isArray(row.initiative_loss)
+    ? row.initiative_loss[intensity - 1]
+    : undefined;
+  const lost = typeof loss === "string" && loss !== "none";
+  if (actions === 0) {
+    return lost ? "kezdeményezésvesztés" : "szabad";
+  }
+  if (actions === 1) {
+    return lost ? "1 cselekedet + kezdeményezésvesztés" : "1 cselekedet";
+  }
+  return `${actions} cselekedet`;
 }
 
 function delayedText(row, intensity) {
-  return Array.isArray(row.delayed) && row.delayed[intensity - 1] === true
-    ? "a kör végén hat"
-    : "";
+  const resolution = Array.isArray(row.resolution) ? row.resolution[intensity - 1] : undefined;
+  if (resolution === "pass_end") {
+    return "a menet végén hat";
+  }
+  if (resolution === "round_end") {
+    return "a kör végén hat";
+  }
+  return "";
 }
 
 const EFFECTIVE_TITLE = "Ennyivel hat a szinted és a befektetett pont alapján.";
@@ -256,8 +269,7 @@ export function createPowerPanel(
       }
       const chip = element("span", "powers-active-chip");
       const name = activeName(entry);
-      const rounds = Number.isInteger(entry.rounds_left) ? ` (${entry.rounds_left} kör)` : "";
-      chip.textContent = `${name}${rounds}`;
+      chip.textContent = `${name}${powerDurationText(entry)}`;
       if (typeof entry.detail === "string" && entry.detail !== "") {
         chip.title = entry.detail;
       }
@@ -491,6 +503,13 @@ export function createPowerPanel(
     setCostLabel(costNode, costText(row, selected));
     head.append(costNode);
     main.append(head);
+    const runeRow = createRuneRow(row.runes, {
+      element: row.element,
+      school: row.school,
+    });
+    if (runeRow !== null) {
+      main.append(runeRow);
+    }
 
     const controls = element("div", "powers-row-controls");
     const stepper = element("div", "powers-intensity-stepper");

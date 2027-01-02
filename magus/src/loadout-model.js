@@ -10,6 +10,8 @@ export const LOADOUT_TEXTS = {
   noArmor: "Nincs vért",
   emptyHand: "Üres",
   armorLabel: "Páncél",
+  shieldLabel: "Pajzs",
+  noShield: "Nincs pajzs",
   weaponsLabel: "Fegyverek",
   more: "Növelés",
   fewer: "Csökkentés",
@@ -24,6 +26,9 @@ export const LOADOUT_ERRORS = {
   offHandCount: "Ugyanabból a fegyverből legalább két darab kell a két kézbe.",
   offHandPair: "A két kézbe választott fegyverek nem használhatók együtt.",
   armor: "A választott páncél nem szerepel a felszerelésben.",
+  shield: "A választott pajzs nem szerepel a felszerelésben.",
+  shieldTwoHand: "Pajzzsal nem használhatsz kétkezes fegyvert.",
+  shieldOffHand: "Pajzzsal nem vihetsz másik fegyvert a másik kézbe.",
 };
 
 export const BODY_PART_LABELS = {
@@ -49,6 +54,11 @@ function rosterHero(rules, hero) {
 }
 
 export function heroWeaponIds(rules, hero) {
+  const heroId = heroIdOf(hero);
+  const allowed = rules?.hero_weapons?.[heroId];
+  if (Array.isArray(allowed)) {
+    return new Set(allowed.filter((id) => typeof id === "string" && id !== ""));
+  }
   const entry = rosterHero(rules, hero);
   if (entry === null) {
     return null;
@@ -75,6 +85,22 @@ export function armorById(rules, armorId) {
   return armors.find((armor) => armor !== null && armor?.id === armorId) ?? null;
 }
 
+export function shieldById(rules, shieldId) {
+  if (shieldId === null || shieldId === undefined) {
+    return null;
+  }
+  const shields = Array.isArray(rules?.shields) ? rules.shields : [];
+  return shields.find((shield) => shield !== null && shield?.id === shieldId) ?? null;
+}
+
+function effectiveShield(rules, heroId, heroState) {
+  if (heroState && Object.hasOwn(heroState, "shield")) {
+    return typeof heroState.shield === "string" ? heroState.shield : null;
+  }
+  const own = rules?.own_shields?.[heroId];
+  return typeof own === "string" ? own : null;
+}
+
 export function cloneHeroLoadout(loadout) {
   const source = loadout && typeof loadout === "object" ? loadout : {};
   const weapons = {};
@@ -85,12 +111,16 @@ export function cloneHeroLoadout(loadout) {
       }
     }
   }
-  return {
+  const copy = {
     weapons,
     armor: typeof source.armor === "string" ? source.armor : null,
     main_hand: typeof source.main_hand === "string" ? source.main_hand : null,
     off_hand: typeof source.off_hand === "string" ? source.off_hand : null,
   };
+  if (Object.hasOwn(source, "shield")) {
+    copy.shield = typeof source.shield === "string" ? source.shield : null;
+  }
+  return copy;
 }
 
 export function cloneLoadoutState(state) {
@@ -167,21 +197,46 @@ export function setHand(state, rules, heroId, hand, weaponId) {
   return next;
 }
 
+function armorAllowedForHero(rules, heroId, armorId) {
+  const allowed = rules?.allowed_armors?.[heroId];
+  if (Array.isArray(allowed)) {
+    return allowed.some((value) => value === armorId);
+  }
+  if (armorId === null || armorId === undefined) {
+    return Array.isArray(rules?.armors) && rules.armors.includes(null);
+  }
+  return armorById(rules, armorId) !== null;
+}
+
 export function setArmor(state, rules, heroId, armorId) {
   const next = cloneLoadoutState(state);
   const hero = next[heroId];
   if (!hero) {
     return next;
   }
-  if (armorId === null || armorId === undefined) {
-    if (Array.isArray(rules?.armors) && rules.armors.includes(null)) {
-      hero.armor = null;
-    }
+  const value = armorId === null || armorId === undefined ? null : armorId;
+  if (armorAllowedForHero(rules, heroId, value)) {
+    hero.armor = value;
+  }
+  return next;
+}
+
+export function setShield(state, rules, heroId, shieldId) {
+  const next = cloneLoadoutState(state);
+  const hero = next[heroId];
+  if (!hero) {
     return next;
   }
-  if (typeof armorId === "string" && armorById(rules, armorId) !== null) {
-    hero.armor = armorId;
+  const value = typeof shieldId === "string" && shieldId !== "" ? shieldId : null;
+  const allowed = rules?.allowed_shields?.[heroId];
+  if (Array.isArray(allowed)) {
+    if (!allowed.some((entry) => entry === value)) {
+      return next;
+    }
+  } else if (value !== null && shieldById(rules, value) === null) {
+    return next;
   }
+  hero.shield = value;
   return next;
 }
 
@@ -200,13 +255,27 @@ export function heroLoadoutErrors(rules, heroRef, heroState, heroEntry = null) {
   const heroId = heroIdOf(heroRef);
   const ownedWeapons = heroWeaponIds(rules, heroEntry ?? heroRef);
   const loadout = cloneHeroLoadout(heroState);
-  const armorList = Array.isArray(rules?.armors) ? rules.armors : [];
-  if (loadout.armor === null) {
-    if (!armorList.includes(null)) {
-      errors.push(LOADOUT_ERRORS.armor);
-    }
-  } else if (armorById(rules, loadout.armor) === null) {
+  if (!armorAllowedForHero(rules, heroId, loadout.armor)) {
     errors.push(LOADOUT_ERRORS.armor);
+  }
+  if (Object.hasOwn(loadout, "shield") && loadout.shield !== null) {
+    const allowed = rules?.allowed_shields?.[heroId] ?? rules?.shields ?? [];
+    const own = rules?.own_shields?.[heroId];
+    if (loadout.shield !== own && !allowed.some((entry) => entry === loadout.shield)) {
+      errors.push(LOADOUT_ERRORS.shield);
+    }
+  }
+  const activeShield = effectiveShield(rules, heroId, loadout);
+  if (activeShield !== null) {
+    for (const [weaponId] of Object.entries(loadout.weapons)) {
+      const weapon = weaponById(rules, weaponId);
+      if (weapon?.two_handed === true) {
+        errors.push(LOADOUT_ERRORS.shieldTwoHand);
+      }
+    }
+    if (loadout.off_hand !== null) {
+      errors.push(LOADOUT_ERRORS.shieldOffHand);
+    }
   }
   for (const [weaponId, count] of Object.entries(loadout.weapons)) {
     const weapon = weaponById(rules, weaponId);
@@ -287,6 +356,9 @@ export function loadoutPayload(state, party) {
       main_hand: loadout.main_hand ?? "",
       off_hand: loadout.off_hand,
     };
+    if (Object.hasOwn(loadout, "shield")) {
+      payload[heroId].shield = loadout.shield;
+    }
   }
   return payload;
 }
@@ -319,5 +391,10 @@ export function heroLoadoutSummary(rules, heroId, heroState) {
   const mainName = mainWeapon?.name ?? LOADOUT_TEXTS.emptyHand;
   const offName = offWeapon?.name ?? LOADOUT_TEXTS.emptyHand;
   const armorName = armor?.name ?? LOADOUT_TEXTS.noArmor;
-  return `${LOADOUT_TEXTS.rightHand}: ${mainName} · ${LOADOUT_TEXTS.leftHand}: ${offName} · ${LOADOUT_TEXTS.armorLabel}: ${armorName}`;
+  let summary = `${LOADOUT_TEXTS.rightHand}: ${mainName} · ${LOADOUT_TEXTS.leftHand}: ${offName} · ${LOADOUT_TEXTS.armorLabel}: ${armorName}`;
+  if (Array.isArray(rules?.shields)) {
+    const shield = shieldById(rules, effectiveShield(rules, heroId, loadout));
+    summary += ` · ${LOADOUT_TEXTS.shieldLabel}: ${shield?.name ?? LOADOUT_TEXTS.noShield}`;
+  }
+  return summary;
 }

@@ -19,7 +19,8 @@
     "skeleton_rogue": "characters/skeleton.glb",
     "skeleton_mage": "characters/skeleton.glb",
     "skeleton_minion": "characters/skeleton.glb",
-    "mage": "characters/mage.glb"
+    "mage": "characters/mage.glb",
+    "aquir": "characters/aquir.glb"
   },
   "clips": {
     "Idle_A": {
@@ -1780,6 +1781,31 @@
             "none": [],
             "robe": [
               "robe"
+            ]
+          }
+        }
+      }
+    },
+    "aquir": {
+      "colors": [
+        "skin",
+        "cloth_a",
+        "cloth_b",
+        "metal"
+      ],
+      "defaults": {
+        "skin": "#7f7f86",
+        "cloth_a": "#3b3348",
+        "cloth_b": "#6d5a68",
+        "metal": "#8d8778"
+      },
+      "parts": {
+        "cloak": {
+          "default": "tattered",
+          "options": {
+            "none": [],
+            "tattered": [
+              "cloak_tattered"
             ]
           }
         }

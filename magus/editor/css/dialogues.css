@@ -1,0 +1,257 @@
+.dlg-view {
+  display: grid;
+  grid-template-columns: 250px minmax(260px, 330px) minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.dlg-list-col,
+.dlg-flow-col,
+.dlg-edit-col {
+  min-height: 0;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.dlg-list-col {
+  background: #151b26;
+}
+
+.dlg-list-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.dlg-list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dlg-list-scroll {
+  flex: 1 1 auto;
+  min-height: 120px;
+  overflow-y: auto;
+}
+
+.dlg-voices {
+  border-top: 1px solid var(--border-subtle);
+  padding: 10px 12px;
+  max-height: 40%;
+  overflow-y: auto;
+}
+
+.dlg-voices > summary {
+  cursor: pointer;
+}
+
+.dlg-voices > summary::marker {
+  color: var(--ink-muted);
+}
+
+.dlg-voice {
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--border-subtle);
+}
+
+.dlg-subhead {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: var(--accent-brass);
+}
+
+.dlg-flow-col .pane-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dlg-card {
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-panel);
+  cursor: pointer;
+}
+
+.dlg-card:hover,
+.dlg-card.is-selected {
+  border-color: var(--accent-brass-dim);
+  background: var(--bg-elevated);
+}
+
+.dlg-card:focus-visible {
+  outline: 2px solid var(--accent-brass);
+  outline-offset: -2px;
+}
+
+.dlg-card-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dlg-card-id {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.dlg-card-speaker {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--accent-brass);
+}
+
+.dlg-card-text {
+  margin: 4px 0 6px;
+  color: var(--ink-primary);
+  line-height: 1.4;
+}
+
+.dlg-exits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dlg-exit {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.dlg-exit.is-bad {
+  color: var(--accent-crimson);
+}
+
+.dlg-jump {
+  font-family: var(--font-mono);
+}
+
+.dlg-play {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+}
+
+.dlg-play-speaker {
+  margin: 8px 0 2px;
+  font-size: 12px;
+  color: var(--accent-brass);
+}
+
+.dlg-play-text {
+  margin: 0 0 8px;
+  line-height: 1.4;
+}
+
+.dlg-play-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dlg-play-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.dlg-play-end {
+  font-family: var(--font-display);
+  color: var(--accent-brass);
+}
+
+.dlg-edit-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dlg-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  color: var(--ink-primary);
+}
+
+.dlg-node-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-panel);
+}
+
+.dlg-node-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dlg-node-head h3 {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--ink-primary);
+}
+
+.dlg-problem {
+  margin: 0;
+  padding: 6px 8px;
+  border-left: 3px solid var(--accent-crimson);
+  color: var(--accent-crimson);
+  font-size: 13px;
+}
+
+.dlg-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dlg-choice {
+  padding: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dlg-choice-head {
+  justify-content: space-between;
+}
+
+.dlg-target {
+  flex-wrap: wrap;
+}
+
+.dlg-target select {
+  min-width: 180px;
+}
+
+.dlg-usages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

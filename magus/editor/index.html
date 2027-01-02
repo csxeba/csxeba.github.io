@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Ynevi Küldetés-Műhely — M.A.G.U.S. Tactical</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="css/shell.css">
+<link rel="stylesheet" href="css/campaign.css">
+<link rel="stylesheet" href="css/graph.css">
+<link rel="stylesheet" href="css/story.css">
+<link rel="stylesheet" href="css/map.css">
+<link rel="stylesheet" href="css/dialogues.css">
+<link rel="stylesheet" href="css/items.css">
+<link rel="stylesheet" href="css/characters.css">
+<link rel="stylesheet" href="css/props.css">
+<link rel="stylesheet" href="css/issues.css">
+<link rel="stylesheet" href="css/verifier.css">
+<link rel="stylesheet" href="css/history.css">
+<link rel="stylesheet" href="css/json.css">
+<link rel="stylesheet" href="css/forms.css">
+<link rel="stylesheet" href="../chat.css">
+<link rel="stylesheet" href="../feedback.css">
+<link rel="stylesheet" href="css/preview.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-crest" aria-hidden="true">❖</span>
+    <h1 class="brand-title">Ynevi Küldetés-Műhely</h1>
+  </div>
+
+  <button id="scope-button" type="button" class="btn scope-button" popovertarget="scope-tree" aria-haspopup="true">Betöltés…</button>
+  <nav id="scope-tree" class="scope-tree" popover aria-label="Hatókör választása"></nav>
+
+  <div class="toolbar" role="toolbar" aria-label="Szerkesztő műveletek">
+    <button id="btn-new" type="button" class="btn btn-primary">Új…</button>
+    <span class="toolbar-sep" aria-hidden="true"></span>
+    <button id="btn-undo" type="button" class="btn btn-ghost" title="Visszavonás (Ctrl+Z)">↶ Visszavonás</button>
+    <button id="btn-redo" type="button" class="btn btn-ghost" title="Újra (Ctrl+Shift+Z)">↷ Újra</button>
+    <button id="btn-issues" type="button" class="btn btn-ghost">Hibák <span id="badge-errors" class="pill pill-neutral">—</span></button>
+    <span id="connection-state" class="connection-state" role="status"></span>
+    <span id="save-actions" class="save-actions" hidden>
+      <button id="btn-retry" type="button" class="btn btn-sm">Újra</button>
+      <button id="btn-discard" type="button" class="btn btn-sm btn-danger">Elvetés</button>
+    </span>
+    <button id="btn-bug-report" type="button" class="btn btn-ghost" title="Hiba jelentése (F8)">Hiba jelentése</button>
+    <button id="btn-chat" type="button" class="btn btn-ghost" aria-pressed="false">Claude</button>
+  </div>
+</header>
+
+<div id="workspace" class="workspace">
+  <nav id="rail" class="rail" aria-label="Szerkesztő nézetek"></nav>
+  <main class="stage">
+    <section id="view" class="view" tabindex="-1"></section>
+  </main>
+</div>
+
+<div id="toast-region" class="toast-region" popover="manual" role="status" aria-live="polite"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "../vendor/three/three.module.js",
+    "three/addons/": "../vendor/three/addons/"
+  }
+}
+</script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

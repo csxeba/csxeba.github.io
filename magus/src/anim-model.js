@@ -1,3 +1,5 @@
+import { INTERVENER_MS, stepsOutOfGate } from "./intervener-motion.js";
+
 export const MOVE_STEP_MS = {
   walk: 450,
   sprint: 300,
@@ -5,6 +7,27 @@ export const MOVE_STEP_MS = {
 
 export function moveStepMs(mode) {
   return Object.hasOwn(MOVE_STEP_MS, mode) ? MOVE_STEP_MS[mode] : MOVE_STEP_MS.walk;
+}
+
+export function pathHasDisplacement(path, from = null, to = null) {
+  if (Array.isArray(path) && path.length > 1) {
+    for (let index = 1; index < path.length; index += 1) {
+      const previous = path[index - 1];
+      const next = path[index];
+      if (
+        Array.isArray(previous) &&
+        Array.isArray(next) &&
+        (previous[0] !== next[0] || previous[1] !== next[1])
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+  if (Array.isArray(from) && Array.isArray(to)) {
+    return from[0] !== to[0] || from[1] !== to[1];
+  }
+  return false;
 }
 
 export function isCast(event) {
@@ -177,9 +200,6 @@ function castClipFor(shape) {
 }
 
 function actorPose(event, grip, attack, tween) {
-  if (event.type === "move") {
-    return movementPose(grip, event.data.mode);
-  }
   if (event.type === "charge_start") {
     return scrub(grip === "bow" ? "Ranged_Bow_Draw" : meleeClip(grip, attack), CHARGE_READY_T);
   }
@@ -231,6 +251,15 @@ function actorPose(event, grip, attack, tween) {
   if (isCast(event)) {
     return scrub(castClipFor(event.data?.shape), tween);
   }
+  if (event.type === "intervener_warning") {
+    return loop("Cast_Charge");
+  }
+  if (event.type === "intervener_gate" || event.type === "intervener_word") {
+    return scrub("Cast_Area", tween);
+  }
+  if (event.type === "intervener_leave") {
+    return scrub("Cast_Self", tween);
+  }
   if (event.type === "meditate") {
     return loop("Meditate");
   }
@@ -250,7 +279,11 @@ export function eventDuration(event) {
       return 250;
     case "attack":
       return event.data.kind === "ranged" ? 1000 : 800;
+    case "power_attack":
+      return event.data.kind === "ranged" ? 1000 : 800;
     case "damage":
+      return 450;
+    case "shield_bash":
       return 450;
     case "status":
       return 700;
@@ -288,6 +321,8 @@ export function eventDuration(event) {
       return 1200;
     case "gather_fire":
       return 900;
+    case "psi_shield":
+      return 500;
     case "cast_start":
     case "cast_broken":
       return 600;
@@ -306,6 +341,11 @@ export function eventDuration(event) {
       return 0;
     case "combat_end":
       return 500;
+    case "intervener_warning":
+    case "intervener_gate":
+    case "intervener_word":
+    case "intervener_leave":
+      return INTERVENER_MS[event.type];
     default:
       return 0;
   }
@@ -346,29 +386,48 @@ export function poseFor({
     return loop("Lie_Idle");
   }
   if (typeof fighter.moving === "string" && fighter.moving.length > 0) {
-    return movementPose(grip, fighter.moving, fighter.crouchWalk === true && fighter.moving === "walk");
+    const motionPath = Array.isArray(fighter.motion?.path) ? fighter.motion.path : null;
+    if (
+      motionPath === null ||
+      (tween < 1 && pathHasDisplacement(motionPath, fighter.motion?.from, fighter.motion?.to))
+    ) {
+      return movementPose(
+        grip,
+        fighter.moving,
+        fighter.crouchWalk === true && fighter.moving === "walk",
+      );
+    }
   }
   if (fighter.posture === "sitting" || fighter.posture === "bound") {
     return loop("Sit_Chair_Idle");
   }
-  if (event?.actor === fighterId) {
+  if (event?.type === "move" && event.actor === fighterId) {
+    const motion = fighter.motion;
+    if (Array.isArray(motion?.path)) {
+      if (tween < 1 && pathHasDisplacement(motion.path, motion.from, motion.to)) {
+        return movementPose(grip, event.data.mode);
+      }
+    } else if (motion === undefined) {
+      const data = event.data ?? {};
+      if (tween < 1 && pathHasDisplacement(data.path, data.from, data.to)) {
+        return movementPose(grip, data.mode);
+      }
+    }
+  } else if (event?.actor === fighterId) {
     const pose = actorPose(event, grip, attack, tween);
     if (pose !== null) {
       return pose;
     }
   }
   if (
-    previousEvent?.actor === fighterId &&
-    isMovementBridge(event, previousEvent, nextEvent)
-  ) {
-    return movementPose(grip, previousEvent.data.mode);
-  }
-  if (
-    (event.type === "damage" ||
+    ((event.type === "damage" ||
       event.type === "magic_damage" ||
       event.type === "hazard_damage" ||
       event.type === "status") &&
-    (event.target ?? event.actor) === fighterId
+      (event.target ?? event.actor) === fighterId) ||
+    (event.type === "shield_bash" &&
+      event.target === fighterId &&
+      event.data?.success === true)
   ) {
     return scrub("Hit_A", tween);
   }
@@ -386,6 +445,12 @@ export function poseFor({
     grip !== "bow"
   ) {
     return loop("Melee_Blocking");
+  }
+  if (stepsOutOfGate(event, fighterId, tween)) {
+    return movementPose(grip, "walk");
+  }
+  if (fighter.intervener === true && fighter.announced?.length > 0) {
+    return loop("Cast_Charge");
   }
   if (fighter.powerPending !== null && fighter.powerPending !== undefined) {
     return loop("Cast_Charge");

@@ -15,7 +15,10 @@ import {
   skillGroups,
   vitalModels,
 } from "./character-sheet-model.js";
+import { renderWeaponSkillBranches } from "./weapon-skill-tree-view.js";
+import { weaponSkillBranches } from "./weapon-skill-tree.js";
 import { clanName } from "./clan-model.js";
+import { powerDurationText } from "./power-countdown-model.js";
 import {
   alignmentIconPath,
   ornamentIconPath,
@@ -24,9 +27,9 @@ import {
 import {
   attributeLore,
   combatValueLore,
-  KAP_LORE,
   MAGIC_RESISTANCE_LORE,
 } from "./character-sheet-lore.js";
+import { levelUpKapText, renderKapBlock } from "./character-sheet-kap.js";
 import {
   createPowersDialog,
   createSkillGraphDialog,
@@ -262,64 +265,6 @@ function renderHeader(activeHero, portraitIcon, headerState = {}) {
   return container;
 }
 
-function renderKapBlock(kap) {
-  const block = element("div", "sheet-card sheet-block-kap");
-  const head = element("div", "sheet-block-head");
-  head.append(element("h4", "sheet-block-title", "Karakteralkotó pontok"));
-  head.append(
-    infoTip({
-      id: "sheet-kap-tip",
-      ariaLabel: "Karakteralkotó pontok ismertetője",
-      title: KAP_LORE.title,
-      lines: [KAP_LORE.summary],
-    }),
-  );
-  block.append(head);
-  const list = element("div", "kap-backgrounds");
-  const backgrounds = Array.isArray(kap.backgrounds) ? kap.backgrounds : [];
-  if (backgrounds.length > 0) {
-    backgrounds.forEach((background, index) => {
-      const entry = background !== null && typeof background === "object" ? background : {};
-      const name = entry.name ?? "";
-      const item = element("div", "kap-background");
-      item.append(element("span", "kap-background-name", String(name)));
-      item.append(
-        element(
-          "span",
-          "kap-background-cost",
-          `-${Number.isFinite(entry.kap) ? entry.kap : 0} KAP`,
-        ),
-      );
-      item.append(
-        infoTip({
-          id: `sheet-kap-bg-${index}`,
-          ariaLabel: `${name} háttér ismertetője`,
-          title: String(name),
-          lines: [entry.summary ?? ""],
-        }),
-      );
-      list.append(item);
-    });
-  } else {
-    list.append(element("div", "kap-empty", "Nincs felvett háttér"));
-  }
-  block.append(list);
-  const summary = element("div", "kap-summary");
-  const spentRow = element("div", "kap-summary-row");
-  spentRow.append(
-    element("span", "kap-summary-label", "Hátterekre költött KAP"),
-    element("span", "kap-summary-value", String(kap.spentOnBackgrounds)),
-  );
-  const perLevelRow = element("div", "kap-summary-row");
-  perLevelRow.append(
-    element("span", "kap-summary-label", "Szintenként elosztható KAP"),
-    element("span", "kap-summary-value", String(kap.perLevel)),
-  );
-  summary.append(spentRow, perLevelRow);
-  block.append(summary);
-  return block;
-}
-
 function renderAttributes(sheet, openGraph) {
   const column = element("section", "sheet-column");
   column.setAttribute("data-section", "attributes");
@@ -389,7 +334,7 @@ function renderMagicResistance(sheet) {
   const table = element("table", "sheet-me-table");
   const thead = element("thead");
   const headRow = element("tr");
-  for (const label of ["Ellenállás", "Alap", "Mód.", "Össz"]) {
+  for (const label of ["Ellenállás", "Természetes", "Statikus", "Dinamikus", "Aura", "Össz"]) {
     headRow.append(element("th", "sheet-me-th", label));
   }
   thead.append(headRow);
@@ -410,8 +355,10 @@ function renderMagicResistance(sheet) {
     );
     tr.append(
       label,
-      element("td", "sheet-me-base", String(row.base)),
-      element("td", "sheet-me-mod", signed(row.modifier)),
+      element("td", "sheet-me-base", String(row.natural)),
+      element("td", "sheet-me-mod", String(row.static)),
+      element("td", "sheet-me-mod", String(row.dynamic)),
+      element("td", "sheet-me-mod", String(row.aura)),
       element("td", "sheet-me-total", String(row.total)),
     );
     tbody.append(tr);
@@ -476,8 +423,7 @@ function renderPowerChips(active, pending, known) {
     const source = entry !== null && typeof entry === "object" ? entry : { name: String(entry) };
     const knownEntry = source.id ? knownById.get(source.id) : null;
     const name = source.name ?? knownEntry?.name ?? source.id ?? "";
-    const rounds = Number.isInteger(source.rounds_left) ? ` (${source.rounds_left} kör)` : "";
-    const chip = element("span", "powers-active-chip", `${name}${rounds}`);
+    const chip = element("span", "powers-active-chip", `${name}${powerDurationText(source)}`);
     if (typeof source.detail === "string" && source.detail !== "") {
       chip.title = source.detail;
     }
@@ -510,7 +456,7 @@ function renderPoolHero(section, quantityLabel) {
     element(
       "span",
       "pool-sub",
-      `Alap: ${pool.base ?? 0} · Mód.: ${signed(pool.modifier ?? 0)}`,
+      pool.parts ?? `Alap: ${pool.base ?? 0} · Mód.: ${signed(pool.modifier ?? 0)}`,
     ),
   );
   wrap.append(hero);
@@ -680,6 +626,18 @@ function renderVitals(sheet) {
   return card;
 }
 
+function breakdownText(row) {
+  const parts = [
+    ["Fegyver", row.weapon],
+    ["Képzettség", row.skill],
+    ["MGT", row.armor_mgt],
+    ["Tulajdonságok az állapotok miatt", row.status_attributes],
+    ["Állapot", row.status],
+    ["Módosítók", row.modifiers],
+  ].filter(([, value]) => value !== 0);
+  return [`Alap: ${row.base}`, ...parts.map(([label, value]) => `${label}: ${signed(value)}`)].join(", ");
+}
+
 function renderCombatCard(sheet) {
   const card = element("div", "sheet-card sheet-block-combat");
   card.append(element("h3", "sheet-column-title", "Harcértékek"));
@@ -705,7 +663,7 @@ function renderCombatCard(sheet) {
       element(
         "span",
         "combat-breakdown",
-        `Alap: ${row.base}, Fegyver: ${row.weapon}, Képzettség: ${row.skill}, MGT: ${row.armor_mgt}, Állapot: ${row.status}`,
+        breakdownText(row),
       ),
     );
     item.append(main);
@@ -758,7 +716,7 @@ function renderCombat(activeHero, sheet, openPowers) {
   return column;
 }
 
-function renderJellemGauge(axis, percent, left, right) {
+function renderJellemGauge(axis, percent, left, right, startPercent, startLabel) {
   const gauge = element("div", `jellem-gauge jellem-gauge-${axis}`);
   const leftPole = element("span", "jellem-pole jellem-pole-left");
   const leftIcon = alignmentIconPath(left.id);
@@ -771,6 +729,10 @@ function renderJellemGauge(axis, percent, left, right) {
   leftPole.append(element("span", "jellem-pole-label", left.label));
   gauge.append(leftPole);
   const track = element("div", `jellem-track jellem-track-${axis}`);
+  const startMarker = element("span", "jellem-start-marker");
+  startMarker.style.left = `${startPercent}%`;
+  startMarker.title = `Kezdő: ${startLabel}`;
+  track.append(startMarker);
   const marker = element("span", "jellem-marker");
   marker.style.left = `${percent}%`;
   marker.title = `${left.label} – ${right.label}`;
@@ -800,7 +762,7 @@ function renderJellemBlock(sheet) {
   const badgeText =
     typeof model.displayLabel === "string" && model.displayLabel !== ""
       ? model.displayLabel
-      : "Semleges";
+      : model.label ?? "";
   head.append(element("span", "jellem-summary-badge", badgeText));
   block.append(head);
   const gauges = element("div", "jellem-gauges");
@@ -810,6 +772,8 @@ function renderJellemBlock(sheet) {
       model.orderPercent,
       { id: "kaosz", label: "Káosz" },
       { id: "rend", label: "Rend" },
+      model.startOrderPercent,
+      model.startLabel,
     ),
   );
   gauges.append(
@@ -818,6 +782,8 @@ function renderJellemBlock(sheet) {
       model.lifePercent,
       { id: "halal", label: "Halál" },
       { id: "elet", label: "Élet" },
+      model.startLifePercent,
+      model.startLabel,
     ),
   );
   block.append(gauges);
@@ -826,14 +792,14 @@ function renderJellemBlock(sheet) {
     element(
       "span",
       "jellem-value jellem-value-order",
-      `Káosz–Rend: ${signed(model.orderChaos)}`,
+      `Káosz–Rend: ${signed(model.orderChaos)} (kezdő: ${signed(model.startOrderChaos)})`,
     ),
   );
   values.append(
     element(
       "span",
       "jellem-value jellem-value-life",
-      `Halál–Élet: ${signed(model.lifeDeath)}`,
+      `Halál–Élet: ${signed(model.lifeDeath)} (kezdő: ${signed(model.startLifeDeath)})`,
     ),
   );
   block.append(values);
@@ -853,22 +819,26 @@ function renderSkills(sheet) {
     const groupNode = element("div", "skill-group");
     groupNode.setAttribute("data-group", group.group);
     groupNode.append(element("h4", "skill-group-title", group.label));
-    for (const skill of group.skills) {
-      const row = element("div", "skill-row");
-      row.setAttribute("data-skill", skill.id);
-      if (typeof skill.hint === "string") {
-        row.title = skill.hint;
+    if (Array.isArray(group.branches) && group.branches.length > 0) {
+      renderWeaponSkillBranches(groupNode, group, element);
+    } else {
+      for (const skill of group.skills) {
+        const row = element("div", "skill-row");
+        row.setAttribute("data-skill", skill.id);
+        if (typeof skill.hint === "string") {
+          row.title = skill.hint;
+        }
+        const iconPath = skillIconPath(skill.id);
+        if (iconPath !== null) {
+          const icon = element("img", "skill-row-icon");
+          icon.src = iconPath;
+          icon.alt = "";
+          row.append(icon);
+        }
+        row.append(element("span", "skill-name", skill.displayName));
+        row.append(element("span", "skill-level", skill.levelText));
+        groupNode.append(row);
       }
-      const iconPath = skillIconPath(skill.id);
-      if (iconPath !== null) {
-        const icon = element("img", "skill-row-icon");
-        icon.src = iconPath;
-        icon.alt = "";
-        row.append(icon);
-      }
-      row.append(element("span", "skill-name", skill.displayName));
-      row.append(element("span", "skill-level", skill.levelText));
-      groupNode.append(row);
     }
     card.append(groupNode);
   }
@@ -889,6 +859,10 @@ function attributeName(sheet, id) {
   return row?.name ?? id;
 }
 
+function isGroupSkill(skill) {
+  return skill.id === "fegyverhasznalat" && skill.entry === "group";
+}
+
 function isUnarmedSkill(skill) {
   return skill.id === "pusztakezes_harc" || skill.weapon_id === "unarmed";
 }
@@ -897,13 +871,22 @@ function sameSkillTarget(entry, skill) {
   if (!entry || entry.skill !== skill.id) {
     return false;
   }
+  if (isGroupSkill(skill)) {
+    return (
+      entry.group === skill.weapon_group &&
+      (entry.weapon === null || entry.weapon === undefined)
+    );
+  }
   if (isUnarmedSkill(skill)) {
     return true;
   }
   if (skill.weapon_id === null || skill.weapon_id === undefined) {
-    return entry.weapon === null || entry.weapon === undefined;
+    return (
+      (entry.weapon === null || entry.weapon === undefined) &&
+      (entry.group === null || entry.group === undefined)
+    );
   }
-  return entry.weapon === skill.weapon_id;
+  return entry.weapon === skill.weapon_id && (entry.group === null || entry.group === undefined);
 }
 
 function findSkillPurchase(draft, skill) {
@@ -916,6 +899,10 @@ function findAttributeRaise(draft, skill) {
 
 function skillTargetFields(skill) {
   const fields = { skill: skill.id };
+  if (isGroupSkill(skill)) {
+    fields.group = skill.weapon_group;
+    return fields;
+  }
   if (
     !isUnarmedSkill(skill) &&
     skill.weapon_id !== null &&
@@ -1021,17 +1008,30 @@ function levelUpSkillGroups(skills) {
   const unknown = [...buckets.keys()].filter(
     (group) => !SKILL_GROUP_ORDER.includes(group),
   );
-  return [...known, ...unknown].map((group) => ({
-    group,
-    label: SKILL_GROUP_LABELS[group] ?? (group === "egyeb" ? "Egyéb" : group),
-    skills: buckets.get(group),
-  }));
+  return [...known, ...unknown].map((group) => {
+    const rows = buckets.get(group);
+    if (group === "fegyverhasznalat") {
+      return {
+        group,
+        label: SKILL_GROUP_LABELS[group] ?? "Fegyverhasználat",
+        skills: rows,
+        branches: weaponSkillBranches(rows),
+      };
+    }
+    return {
+      group,
+      label: SKILL_GROUP_LABELS[group] ?? (group === "egyeb" ? "Egyéb" : group),
+      skills: rows,
+    };
+  });
 }
 
-function renderLevelUpSkillRow(sheet, skill, draft, handlers) {
-  const row = element("div", "sheet-skill-tree-row");
+function renderLevelUpSkillRow(sheet, skill, draft, handlers, tagName = "div") {
+  const row = element(tagName, "sheet-skill-tree-row");
   row.setAttribute("data-skill", skill.id);
   row.setAttribute("data-kind", skill.kind);
+  if (skill.entry !== null && skill.entry !== undefined) row.setAttribute("data-entry", String(skill.entry));
+  if (skill.weapon_group !== null && skill.weapon_group !== undefined) row.setAttribute("data-group", String(skill.weapon_group));
   if (skill.weapon_id !== null && skill.weapon_id !== undefined) {
     row.setAttribute("data-weapon", String(skill.weapon_id));
   }
@@ -1086,6 +1086,9 @@ function renderLevelUpSkillRow(sheet, skill, draft, handlers) {
       () => handlers.onChange({ kind: "skill_percent", skill: skill.id, delta: 1 }),
     );
     controls.append(minus, plus);
+    if (tagName === "summary") {
+      controls.addEventListener("click", (event) => event.stopPropagation?.());
+    }
     row.append(controls);
   } else {
     const current = Number.isFinite(skill.current_level) ? skill.current_level : 0;
@@ -1126,6 +1129,9 @@ function renderLevelUpSkillRow(sheet, skill, draft, handlers) {
     );
     plus.disabled = selected >= max;
     controls.append(minus, plus);
+    if (tagName === "summary") {
+      controls.addEventListener("click", (event) => event.stopPropagation?.());
+    }
     row.append(controls);
     const needsRaise =
       skill.attribute_raise_needed === true || (current < 4 && selected >= 4);
@@ -1185,6 +1191,10 @@ function renderLevelUpEditor(activeHero, draft, preview, handlers) {
 
   const summary = levelUpSummary(sheet, preview, currentDraft);
   const previewBox = element("div", "sheet-levelup-preview");
+  const kapText = levelUpKapText(levelUp);
+  if (kapText !== null) {
+    previewBox.append(element("span", "sheet-levelup-kap-pool", kapText));
+  }
   const validityText =
     preview === null || preview === undefined
       ? "Válassz vásárlást."
@@ -1292,6 +1302,10 @@ function renderLevelUpEditor(activeHero, draft, preview, handlers) {
       }),
     );
   }
+  const recommendedPools =
+    levelUp.recommended_pools && typeof levelUp.recommended_pools === "object"
+      ? levelUp.recommended_pools
+      : {};
   for (const [kind, label] of [
     ["grace", "Kegy"],
     ["mana", "Mana"],
@@ -1299,19 +1313,37 @@ function renderLevelUpEditor(activeHero, draft, preview, handlers) {
     if (!hasPool(kind)) {
       continue;
     }
-    direct.append(
-      statControlRow({
-        rowClass: `sheet-levelup-${kind}-row`,
-        label,
-        value: currentDraft[`${kind}_purchase`] ?? 0,
-        minusClass: `sheet-${kind}-minus`,
-        plusClass: `sheet-${kind}-plus`,
-        data: { "data-kind": kind },
-        hint: `${costs[kind] ?? 0} Kp / pont`,
-        onMinus: () => handlers.onChange({ kind, delta: -1 }),
-        onPlus: () => handlers.onChange({ kind, delta: 1 }),
-      }),
-    );
+    const unitCost = costs[kind] ?? 0;
+    const recommendedAmount = Number.isFinite(recommendedPools[kind])
+      ? recommendedPools[kind]
+      : 0;
+    const hintParts = [`${unitCost} Kp / pont`];
+    if (recommendedAmount > 0) {
+      hintParts.push(
+        `Ajánlott: szintenként ${recommendedAmount} ${label} (${recommendedAmount * unitCost} Kp)`,
+      );
+    }
+    const row = statControlRow({
+      rowClass: `sheet-levelup-${kind}-row`,
+      label,
+      value: currentDraft[`${kind}_purchase`] ?? 0,
+      minusClass: `sheet-${kind}-minus`,
+      plusClass: `sheet-${kind}-plus`,
+      data: { "data-kind": kind },
+      hint: hintParts.join(" · "),
+      onMinus: () => handlers.onChange({ kind, delta: -1 }),
+      onPlus: () => handlers.onChange({ kind, delta: 1 }),
+    });
+    if (recommendedAmount > 0) {
+      const take = stepButton(
+        `sheet-levelup-recommended sheet-${kind}-recommended`,
+        "Ajánlott átvétele",
+        { "data-kind": "recommended_pool", "data-pool": kind },
+        () => handlers.onChange({ kind: "recommended_pool", pool: kind }),
+      );
+      row.append(take);
+    }
+    direct.append(row);
   }
   editor.append(direct);
 
@@ -1365,8 +1397,42 @@ function renderLevelUpEditor(activeHero, draft, preview, handlers) {
         const groupNode = element("div", "skill-group");
         groupNode.setAttribute("data-group", group.group);
         groupNode.append(element("h4", "skill-group-title", group.label));
-        for (const skill of group.skills) {
-          groupNode.append(renderLevelUpSkillRow(sheet, skill, currentDraft, handlers));
+        if (Array.isArray(group.branches) && group.branches.length > 0) {
+          for (const branch of group.branches) {
+            const details = element("details", "skill-tree-branch");
+            details.setAttribute("data-weapon-group", branch.group);
+            if (branch.open) {
+              details.open = true;
+              details.setAttribute("open", "");
+            }
+            if (branch.groupRow !== null) {
+              const summary = renderLevelUpSkillRow(
+                sheet,
+                branch.groupRow,
+                currentDraft,
+                handlers,
+                "summary",
+              );
+              summary.classList.add("skill-branch-summary");
+              details.append(summary);
+            } else {
+              const summary = element("summary", "skill-branch-summary");
+              summary.append(element("span", "sheet-skill-name", branch.title));
+              details.append(summary);
+            }
+            const children = element("div", "skill-tree-children");
+            for (const weapon of branch.weapons) {
+              children.append(
+                renderLevelUpSkillRow(sheet, weapon.row, currentDraft, handlers),
+              );
+            }
+            details.append(children);
+            groupNode.append(details);
+          }
+        } else {
+          for (const skill of group.skills) {
+            groupNode.append(renderLevelUpSkillRow(sheet, skill, currentDraft, handlers));
+          }
         }
         tree.append(groupNode);
       }

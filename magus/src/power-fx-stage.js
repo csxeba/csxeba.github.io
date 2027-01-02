@@ -37,7 +37,7 @@ export const SPRITE = {
   mindGlow: { tile: TILE.glow, palette: PALETTE.mind, additive: 1, heat: 0.4, alpha: 1 },
 };
 
-export const DECAL = { embers: 0, shock: 1, sigil: 2, ripple: 3, pool: 4, light: 5, hoop: 6 };
+export const DECAL = { embers: 0, shock: 1, sigil: 2, ripple: 3, pool: 4, light: 5, hoop: 6, rift: 7 };
 
 const SPRITE_VERTEX = `
 void main() {
@@ -129,6 +129,7 @@ void main() {
   vec3 side = cross(normal, tangent);
   world = i0.xyz + (tangent * position.x + side * position.y) * i0.w;
   vA.xy = world.xz;
+  vA.z = dot(normal, vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]));
   gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
 }
 `;
@@ -204,6 +205,23 @@ void main() {
     float d = max(0.0, 1.0 - r);
     alpha = d * d * 0.7;
     heat = 0.25 + d * 0.4;
+  } else if (kind > 6.5) {
+    float tall = 1.0 - vUv.y * vUv.y;
+    float sway = texture2D(noiseMap, vec2(vUv.y * 0.3 + vB.z, time * 0.04)).r - 0.5;
+    float fray = texture2D(noiseMap, vec2(vUv.y * 0.9 - time * 0.08, vB.z)).g - 0.5;
+    float span = sqrt(max(tall, 0.0)) * mix(0.015, 0.64, age) + fray * 0.16 * age * tall;
+    float x = abs(vUv.x + sway * 0.22 * (1.0 - age * 0.7) * tall);
+    float inside = smoothstep(span + 0.01, span - 0.03, x) * smoothstep(0.0, 0.05, tall);
+    float beyond = max(0.0, x - span);
+    float rim = smoothstep(0.055, 0.0, abs(x - span)) * smoothstep(0.0, 0.08, tall);
+    float halo = pow(max(0.0, 1.0 - beyond / 0.3), 3.0) * smoothstep(0.0, 0.3, tall) * (1.0 - inside);
+    float twist = angle + r * 2.6 - time * 0.7;
+    float vein = texture2D(noiseMap, vec2(twist * 0.3183, r * 0.4 - time * 0.12 + vB.z)).r;
+    float deep = inside * smoothstep(0.5, 0.95, vein) * smoothstep(0.05, 0.5, r);
+    cover = inside * mix(0.3, 0.97, step(0.0, vA.z)) * vB.y;
+    vec3 glow = ramp(vB.x, 0.95) * rim + ramp(vB.x, 0.6) * halo * 0.6 + ramp(vB.x, 0.55) * deep * 0.7;
+    gl_FragColor = vec4(glow * vB.y, cover);
+    return;
   } else {
     if (r > 1.0) discard;
     float n = texture2D(noiseMap, vec2(angle * 0.3183 + time * 0.2, vB.z)).r;

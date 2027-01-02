@@ -1,6 +1,7 @@
 import { statusBadges } from "./hud.js";
 import { karmaAxisModel } from "./karma-model.js";
 import { poolTheme } from "./character-sheet-icons.js";
+import { weaponSkillBranches } from "./weapon-skill-tree.js";
 
 export const ATTRIBUTE_HINTS = {
   strength: "Erő: TÉ és sebzés",
@@ -125,32 +126,27 @@ function skillLevelText(skill) {
   return String(skill.level);
 }
 
-function capitalizeFirst(text) {
-  const value = String(text ?? "");
-  if (value === "") {
-    return "";
-  }
-  return value[0].toLocaleUpperCase("hu-HU") + value.slice(1);
+export function poolPartsText(pool) {
+  return `Fokbónusz: ${pool.degree_bonus ?? 0} · Vásárolt: ${pool.bought ?? 0}`;
 }
 
 export function skillGroups(sheet) {
   const skills = Array.isArray(sheet?.skills) ? sheet.skills : [];
   const buckets = new Map();
+  const weaponRows = [];
   for (const skill of skills) {
-    const group = skill.id === "fegyverhasznalat" ? "fegyverhasznalat" : skill.group;
+    if (skill?.id === "fegyverhasznalat") {
+      weaponRows.push(skill);
+      continue;
+    }
+    const group = skill.group;
     if (!buckets.has(group)) {
       buckets.set(group, []);
     }
-    const displayName =
-      skill.id === "fegyverhasznalat" &&
-      typeof skill.weapon === "string" &&
-      skill.weapon !== ""
-        ? capitalizeFirst(skill.weapon)
-        : skill.name;
     buckets.get(group).push({
       id: skill.id,
       name: skill.name,
-      displayName,
+      displayName: skill.id === "harcmuveszet" && skill.weapon ? `${skill.name}: ${skill.weapon}` : skill.name,
       level: skill.level,
       levelText: skillLevelText(skill),
       weapon: skill.weapon ?? null,
@@ -158,13 +154,40 @@ export function skillGroups(sheet) {
       attributes: Array.isArray(skill.attributes) ? [...skill.attributes] : [],
     });
   }
+  const branches = weaponSkillBranches(weaponRows);
+  if (branches.length > 0) {
+    const flat = branches.flatMap((branch) =>
+      branch.weapons.map((weapon) => ({
+        id: weapon.id,
+        name: weapon.name,
+        displayName: weapon.displayName,
+        level: weapon.level,
+        levelText: weapon.levelText,
+        weapon: weapon.weapon,
+        hint: weapon.hint,
+        attributes: weapon.attributes,
+      })),
+    );
+    buckets.set("fegyverhasznalat", { branches, flat });
+  }
   const known = SKILL_GROUP_ORDER.filter((group) => buckets.has(group));
   const unknown = [...buckets.keys()].filter((group) => !SKILL_GROUP_ORDER.includes(group));
-  return [...known, ...unknown].map((group) => ({
-    group,
-    label: SKILL_GROUP_LABELS[group] ?? group,
-    skills: buckets.get(group),
-  }));
+  return [...known, ...unknown].map((group) => {
+    const bucket = buckets.get(group);
+    if (Array.isArray(bucket)) {
+      return {
+        group,
+        label: SKILL_GROUP_LABELS[group] ?? group,
+        skills: bucket,
+      };
+    }
+    return {
+      group,
+      label: SKILL_GROUP_LABELS[group] ?? group,
+      skills: bucket.flat,
+      branches: bucket.branches,
+    };
+  });
 }
 
 export function combatBreakdowns(sheet) {
@@ -186,7 +209,9 @@ export function combatBreakdowns(sheet) {
       weapon: row.weapon ?? 0,
       skill: row.skill ?? 0,
       armor_mgt: row.armor_mgt ?? 0,
+      status_attributes: row.status_attributes ?? 0,
       status: row.status ?? 0,
+      modifiers: row.modifiers ?? 0,
       modifier: total - base,
       total,
     };
@@ -243,8 +268,25 @@ export function magicResistanceRows(sheet) {
     const row = resistance[id] && typeof resistance[id] === "object" ? resistance[id] : {};
     const base = Number.isFinite(row.base) ? row.base : 0;
     const modifier = Number.isFinite(row.modifier) ? row.modifier : 0;
-    const total = Number.isFinite(row.total) ? row.total : base + modifier;
-    return { id, short, label, base, modifier, total };
+    const natural = Number.isFinite(row.natural) ? row.natural : base + modifier;
+    const staticShield = Number.isFinite(row.static) ? row.static : 0;
+    const dynamic = Number.isFinite(row.dynamic) ? row.dynamic : 0;
+    const aura = Number.isFinite(row.aura) ? row.aura : 0;
+    const total = Number.isFinite(row.total)
+      ? row.total
+      : natural + Math.max(staticShield + dynamic, aura);
+    return {
+      id,
+      short,
+      label,
+      base,
+      modifier,
+      natural,
+      static: staticShield,
+      dynamic,
+      aura,
+      total,
+    };
   });
 }
 
@@ -258,6 +300,8 @@ export function kapModel(sheet) {
     spentOnBackgrounds: Number.isFinite(kap.spent_on_backgrounds)
       ? kap.spent_on_backgrounds
       : 0,
+    classCost: Number.isFinite(kap.class_cost) ? kap.class_cost : 0,
+    backgroundCost: Number.isFinite(kap.background_cost) ? kap.background_cost : 0,
     perLevel: Number.isFinite(kap.per_level) ? kap.per_level : 50,
   };
 }
@@ -301,7 +345,7 @@ export function powerSections(sheet) {
     .map((pool) => {
       const max = Number.isFinite(pool.max) ? pool.max : 0;
       const current = Number.isFinite(pool.current) ? pool.current : 0;
-      return {
+      const result = {
         id: pool.id,
         label: pool.label ?? "",
         current,
@@ -309,6 +353,10 @@ export function powerSections(sheet) {
         base: pool.base ?? max,
         modifier: pool.modifier ?? 0,
       };
+      if (Number.isFinite(pool.bought)) {
+        result.parts = poolPartsText(pool);
+      }
+      return result;
     });
   const knownById = new Map();
   for (const item of known) {
@@ -510,11 +558,13 @@ export function martialRow(sheet) {
   }
   const sfe = martial.sfe_reduction ?? 0;
   const size = martial.size_bonus ?? 0;
+  const base = `Harcművészet: SFÉ-csökkentés −${sfe}, méretkategória +${size}`;
   return {
     degree: martial.degree ?? 0,
     sfeReduction: sfe,
     sizeBonus: size,
-    text: `Harcművészet: SFÉ-csökkentés −${sfe}, méretkategória +${size}`,
+    magical: martial.magical === true,
+    text: martial.magical === true ? `${base}, Mágikusnak számít` : base,
   };
 }
 

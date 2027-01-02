@@ -124,10 +124,10 @@ export function planPose(plan, nowMs, fallbackFacing = null) {
   const msPerCell =
     Number.isFinite(plan.ms_per_cell) && plan.ms_per_cell > 0 ? plan.ms_per_cell : null;
   const elapsed = nowMs - startMs;
-  const progress =
-    msPerCell === null || !Number.isFinite(elapsed)
-      ? 0
-      : Math.max(0, (elapsed * STRAIGHT_STEP_COST) / msPerCell);
+  if (msPerCell === null || !Number.isFinite(elapsed) || path.every((cell) => cell[0] === first[0] && cell[1] === first[1])) {
+    return { position: [first[0], first[1]], facing: fallbackFacing ?? directionBetween(path[0], path[1]), moving: false };
+  }
+  const progress = Math.max(0, (elapsed * STRAIGHT_STEP_COST) / msPerCell);
   let cumulative = 0;
   for (let index = 0; index < path.length - 1; index += 1) {
     const from = path[index];
@@ -351,7 +351,7 @@ export function mergeExploreState(previous, message, selected = null) {
       next[field] = message[field];
     }
   }
-  for (const field of ["scene", "seen", "sense_rings", "hazards", "exits", "sensed_cells"]) {
+  for (const field of ["scene", "seen", "sense_rings", "hazards", "exits", "sensed_cells", "conversation", "service"]) {
     if (Object.hasOwn(message, field)) {
       next[field] = message[field];
     }
@@ -1248,7 +1248,7 @@ export function explorePotions(state) {
                     ? detail.name
                     : (POTION_TIER_NAMES[tier] ?? tier),
                 description: typeof detail.description === "string" ? detail.description : "",
-                warning: typeof detail.warning === "string" ? detail.warning : null,
+                warning: typeof detail.warning === "string" ? detail.warning : null, cure_statuses: Array.isArray(detail.cure_statuses) ? detail.cure_statuses.filter((item) => typeof item === "string") : [],
                 count,
                 enabled,
                 reason,
@@ -1403,7 +1403,7 @@ export function combatHiddenFighters(fighters, state, fow, playerSide) {
   }
   const visible = new Set(fow.visible_cells.map((cell) => cellKey(cell)));
   for (const fighter of Array.isArray(fighters) ? fighters : []) {
-    if (fighter.side === playerSide) {
+    if (fighter.side === playerSide || fighter.intervener === true) {
       continue;
     }
     const current = state?.fighters?.[fighter.id];

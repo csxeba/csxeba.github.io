@@ -85,6 +85,60 @@ export function createBrowserEngine(worker) {
     });
   }
 
+  function exportCampaign(campaignId) {
+    return new Promise((resolve, reject) => {
+      const id = nextId;
+      nextId += 1;
+      pending.set(id, { resolve, reject });
+      worker.postMessage({ op: "export_campaign", id, campaign: campaignId });
+    });
+  }
+
+  function importPackage(encoded, confirm = false) {
+    return new Promise((resolve, reject) => {
+      const id = nextId;
+      nextId += 1;
+      pending.set(id, { resolve, reject });
+      worker.postMessage({ op: "import_package", id, package: encoded, confirm: Boolean(confirm) });
+    });
+  }
+
+  function deleteCampaign(campaignId) {
+    return new Promise((resolve, reject) => {
+      const id = nextId;
+      nextId += 1;
+      pending.set(id, { resolve, reject });
+      worker.postMessage({ op: "delete_campaign", id, campaign: campaignId });
+    });
+  }
+
+  function deletePack(packId) {
+    return new Promise((resolve, reject) => {
+      const id = nextId;
+      nextId += 1;
+      pending.set(id, { resolve, reject });
+      worker.postMessage({ op: "delete_pack", id, pack: packId });
+    });
+  }
+
+  function installedPackages() {
+    return new Promise((resolve, reject) => {
+      const id = nextId;
+      nextId += 1;
+      pending.set(id, { resolve, reject });
+      worker.postMessage({ op: "installed_packages", id });
+    });
+  }
+
+  function loadPreview(encoded) {
+    return new Promise((resolve, reject) => {
+      const id = nextId;
+      nextId += 1;
+      pending.set(id, { resolve, reject });
+      worker.postMessage({ op: "load_preview", id, package: encoded });
+    });
+  }
+
   function warmup() {
     return new Promise((resolve, reject) => {
       const id = nextId;
@@ -144,7 +198,19 @@ export function createBrowserEngine(worker) {
     };
   }
 
-  return { missions, campaigns, warmup, onProgress, transport };
+  return {
+    missions,
+    campaigns,
+    exportCampaign,
+    importPackage,
+    deleteCampaign,
+    deletePack,
+    installedPackages,
+    loadPreview,
+    warmup,
+    onProgress,
+    transport,
+  };
 }
 
 let sharedEngine = null;

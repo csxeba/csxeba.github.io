@@ -9,6 +9,8 @@ import {
 import { GLOW_INTENSITY, addCloned } from "./scene3d-objects.js";
 
 const WALL_FADE_OPACITY = 0.25;
+const TALL_HEIGHT = 1.05;
+const CELL_MARGIN = 0.2;
 const DOOR_LEAF_THICKNESS = 0.05;
 const DOOR_FRAME_DEPTH = 0.16;
 const STONE_COLOR = 0x8a8478;
@@ -189,45 +191,98 @@ export function doorLeafBody() {
   return createDoorBody(DOOR_LEAF_WIDTH, DOOR_LEAF_HEIGHT, DOOR_LEAF_THICKNESS, GLOW_INTENSITY);
 }
 
+export function doorHinge(x, y, yaw) {
+  const half = DOOR_LEAF_WIDTH / 2;
+  return new THREE.Vector3(x + 0.5 - half * Math.cos(yaw), 0, y + 0.5 + half * Math.sin(yaw));
+}
+
+function ownMaterials(node, materials) {
+  const list = Array.isArray(node.material) ? node.material : [node.material];
+  const cloned = list.map((material) => {
+    const copy = material.clone();
+    copy.transparent = true;
+    materials.push(copy);
+    return copy;
+  });
+  node.material = Array.isArray(node.material) ? cloned : cloned[0];
+}
+
+export function coveredCells(object) {
+  object.updateWorldMatrix(true, true);
+  const box = new THREE.Box3().setFromObject(object);
+  if (box.isEmpty() || box.max.y - Math.max(0, box.min.y) < TALL_HEIGHT) {
+    return [];
+  }
+  const cells = [];
+  for (let z = Math.floor(box.min.z + CELL_MARGIN); z < box.max.z - CELL_MARGIN; z += 1) {
+    for (let x = Math.floor(box.min.x + CELL_MARGIN); x < box.max.x - CELL_MARGIN; x += 1) {
+      cells.push([x, z]);
+    }
+  }
+  return cells;
+}
+
 export function createWallLayer(board, disposables) {
-  const views = [];
+  const views = new Set();
   const cells = [];
   const occluders = new Set();
 
-  function add(source, position, cell, yaw, scale) {
-    if (source === undefined) {
-      return null;
+  function refreshCells() {
+    cells.length = 0;
+    for (const view of views) {
+      cells.push(...view.cells);
     }
+  }
+
+  function add(source, position, cell, yaw, scale) {
     const materials = [];
     const meshes = [];
     const object = addCloned(board, source, position, scale, (node) => {
       node.receiveShadow = true;
       node.castShadow = true;
-      const cloned = Array.isArray(node.material)
-        ? node.material.map((material) => material.clone())
-        : node.material.clone();
-      node.material = cloned;
-      const list = Array.isArray(cloned) ? cloned : [cloned];
-      for (const material of list) {
-        material.transparent = true;
-        materials.push(material);
-        disposables.push(material);
-      }
+      ownMaterials(node, materials);
       meshes.push(node);
     });
     if (object === null) {
       return null;
     }
+    disposables.push(...materials);
     object.rotation.y = yaw;
-    views.push({ key: `${cell[0]},${cell[1]}`, materials, meshes });
+    views.add({ cells: [[cell[0], cell[1]]], materials, meshes });
     cells.push([cell[0], cell[1]]);
     return object;
+  }
+
+  function trackTall(object) {
+    const covered = coveredCells(object);
+    if (covered.length === 0) {
+      return null;
+    }
+    const materials = [];
+    const meshes = [];
+    object.traverse((node) => {
+      if (node.isMesh) {
+        ownMaterials(node, materials);
+        meshes.push(node);
+      }
+    });
+    const view = { cells: covered, materials, meshes };
+    views.add(view);
+    cells.push(...covered);
+    return {
+      release() {
+        if (views.delete(view)) {
+          refreshCells();
+          materials.forEach((material) => material.dispose());
+        }
+      },
+    };
   }
 
   function update(targets, directionX, directionZ) {
     occludingWallsAlong(cells, targets, directionX, directionZ, occluders);
     for (const view of views) {
-      const faded = occluders.has(view.key);
+      const faded = view.cells.some(([x, y]) => occluders.has(`${x},${y}`));
       const opacity = faded ? WALL_FADE_OPACITY : 1;
       for (const material of view.materials) {
         material.opacity = opacity;
@@ -238,5 +293,5 @@ export function createWallLayer(board, disposables) {
     }
   }
 
-  return { add, update };
+  return { add, trackTall, update };
 }

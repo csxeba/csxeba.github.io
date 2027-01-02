@@ -1,5 +1,7 @@
 import { powerIconPath, skillIconPath } from "./character-sheet-icons.js";
+import { powerDurationText } from "./power-countdown-model.js";
 import { SKILL_GRAPH_LORE } from "./character-sheet-lore.js";
+import { createRuneRow } from "./runes-view.js";
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -145,8 +147,11 @@ export function createPowersDialog({ title, subtitle, theme, known, active, pend
     const source = entry !== null && typeof entry === "object" ? entry : { name: String(entry) };
     const knownEntry = source.id ? knownById.get(source.id) : null;
     const name = source.name ?? knownEntry?.name ?? source.id ?? "";
-    const rounds = Number.isInteger(source.rounds_left) ? ` (${source.rounds_left} kör)` : "";
-    const chip = node("span", "powers-active-chip sheet-power-chip", `${name}${rounds}`);
+    const chip = node(
+      "span",
+      "powers-active-chip sheet-power-chip",
+      `${name}${powerDurationText(source)}`,
+    );
     if (typeof source.detail === "string" && source.detail !== "") {
       chip.title = source.detail;
     }
@@ -207,6 +212,13 @@ export function createPowersDialog({ title, subtitle, theme, known, active, pend
     }
     if (meta.children.length > 0) {
       body.append(meta);
+    }
+    const runeRow = createRuneRow(entry.runes, {
+      element: entry.element,
+      school: entry.school,
+    });
+    if (runeRow !== null) {
+      body.append(runeRow);
     }
     if (typeof entry.description === "string" && entry.description !== "") {
       body.append(node("p", "sheet-power-card-desc", entry.description));

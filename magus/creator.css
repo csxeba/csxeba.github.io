@@ -233,6 +233,18 @@
   gap: 0.15rem;
 }
 
+.creator-class-card:disabled,
+.creator-class-card.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.creator-class-reason {
+  font-size: 0.8rem;
+  color: #8a2b20;
+  font-weight: 600;
+}
+
 .creator-god-panel {
   margin: -0.15rem 0 0.2rem 0.7rem;
   padding: 0.1rem 0 0.45rem 0.55rem;
@@ -675,3 +687,118 @@
   }
 }
 
+.creator-background-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  background: var(--codex-card-solid);
+  border: 1px solid #d8c7a1;
+  border-radius: 8px;
+}
+
+.creator-background-option.is-selected {
+  background: var(--codex-active-wash);
+  border-color: var(--brass);
+}
+
+.creator-background-head {
+  display: flex;
+  flex: 1 0 100%;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.creator-background-cost {
+  font-weight: 700;
+  color: var(--accent-deep);
+  white-space: nowrap;
+}
+
+.creator-background-description,
+.creator-background-reason {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.creator-background-reason,
+.creator-origin-hint {
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.creator-background-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.creator-background-points {
+  min-width: 3.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.creator-background-attribute {
+  width: auto;
+}
+
+.creator-background-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.25rem;
+}
+
+.creator-origin-field {
+  margin-bottom: 0.5rem;
+}
+
+.creator-alignment-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+}
+
+.creator-alignment-first,
+.creator-alignment-second {
+  width: 100%;
+  font: inherit;
+  background: #fffdf7;
+  color: var(--ink);
+  border: 1px solid var(--brass);
+  border-radius: 7px;
+  padding: 0.45rem 0.55rem;
+  min-height: 2.25rem;
+}
+
+.creator-alignment-recommendation,
+.creator-alignment-hint {
+  margin: 0.15rem 0 0.35rem;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.creator-alignment-recommendation {
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+
+.creator-pool-recommended {
+  font: inherit;
+  color: var(--ink);
+  background: var(--codex-card-solid);
+  border: 1px solid var(--brass-light);
+  border-radius: 8px;
+  padding: 0.3rem 0.6rem;
+  cursor: pointer;
+}
+
+.creator-pool-recommended:hover,
+.creator-pool-recommended:focus-visible {
+  border-color: var(--brass);
+}

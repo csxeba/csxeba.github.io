@@ -1,4 +1,4 @@
-import { availableScenes, isStaticMode, loadFight as fetchFight } from "./fight-source.js";
+import { availableScenes, isStaticMode, loadFight as fetchFight, staticMeta } from "./fight-source.js";
 import { createMenuMusic } from "./menu-music.js";
 import { createTitleLoaderState, titleLoaderView } from "./title-loader-model.js";
 import { loadAssets3d } from "./assets3d.js";
@@ -7,9 +7,12 @@ import { createPlayback } from "./playback.js";
 import { createScene3d } from "./scene3d.js";
 import { potionIcon } from "./potion-icon.js";
 import { POTION_TIER_NAMES } from "./potion-model.js";
+import { potionDetailLines } from "./potion-option-view.js";
 import { createHud } from "./hud.js";
+import { createMissionLog, revealCombatLog } from "./mission-log.js";
 import { MODE_NAMES } from "./decision-model.js";
 import { eventDuration } from "./anim-model.js";
+import { backdropEnabled, setBackdropEnabled, watchBackdropPresence } from "./graphics-settings.js";
 import { createPacer } from "./pacing.js";
 import { createTimeline, beatHoldsCamera } from "./combat-timeline-model.js";
 import {
@@ -23,6 +26,7 @@ import { cinematicDetailAllowed, normalizeCinematicDetail } from "./cinematic-mo
 import { createDiceCinematic } from "./dice-cinematic.js";
 import { createCharacterSheetPanel } from "./character-sheet.js";
 import { overlaySheet } from "./character-sheet-model.js";
+import { createLoadoutIcons } from "./loadout-icons.js";
 import { createLoadoutPanel } from "./loadout-panel.js";
 import { openCreator } from "./creator.js";
 import {
@@ -47,7 +51,22 @@ import {
   shouldInitServerFeatures,
   signalReady,
 } from "./live-game.js";
-import { campaignCardMeta, protagonistId } from "./world-map-model.js";
+import { protagonistId } from "./world-map-model.js";
+import { campaignDefaultClass } from "./campaign-model.js";
+import { renderCampaignMenu } from "./campaign-menu-view.js";
+import { campaignTitle, chronicleImportValues } from "./campaign-menu-model.js";
+import {
+  downloadBlob,
+  loadChronicleEntries,
+  storeLocalChronicle,
+} from "./chronicle-store.js";
+import {
+  deleteCampaign,
+  downloadChronicle,
+  exportCampaignBytes,
+  importChronicle,
+  postCommunityPackage,
+} from "./campaign-actions.js";
 import {
   createMissionSelectorPanel,
   createPartyPanel,
@@ -55,6 +74,17 @@ import {
 } from "./mission-panels.js";
 import { partyErrors } from "./mission-model.js";
 import { fillModeOptions } from "./start-modes.js";
+import {
+  campaignLoadoutPanel,
+  campaignLocation,
+  campaignLocationRoster,
+} from "./campaign-travel.js";
+import {
+  applySeedBounds,
+  currentScene,
+  fillSceneOptions,
+  fillSideOptions,
+} from "./scene-options.js";
 import { createZoomGauge } from "./zoom-gauge.js";
 import { createRollFeed } from "./roll-feed.js";
 import { createSoundEngine } from "./sound.js";
@@ -63,7 +93,6 @@ import { createHeroPreviewStage } from "./hero-preview.js";
 import { createPortraitIcons } from "./portrait-icons.js";
 import { createWeaponHud } from "./weapon-hud.js";
 import { abilityLabelClass, createHudDetailsToggle } from "./hud-compact.js";
-import { createWeaponIcons } from "./weapon-icons.js";
 import { shouldIgnoreSyntheticClick } from "./touch-input-model.js";
 import {
   createPanInputState,
@@ -72,6 +101,7 @@ import {
 } from "./pan-input-model.js";
 import { createSavePanel, formatSavedAt, slotLabel } from "./save-panel.js";
 import { createConfirmDialog, createConnectionLostDialog } from "./confirm-dialog.js";
+import { createLegalUi } from "./legal-ui.js";
 import { autosaveExists } from "./campaign-guard.js";
 import { ABILITY_ICONS } from "./ability-icons.js";
 import {
@@ -99,6 +129,7 @@ const ABILITY_LABELS = {
   charge: "Roham",
   aim: "Célzás",
   shield_bash: "Pajzslökés",
+  shield: "Pszi-pajzs",
   disarm: "Lefegyverzés",
   defend: "Védekező harc",
   delay: "Kivárás",
@@ -125,8 +156,18 @@ const elements = {
   missionScreen: document.getElementById("mission-screen"),
   missionHeading: document.getElementById("mission-heading"),
   missionTagline: document.getElementById("mission-tagline"),
+  officialSection: document.getElementById("official-section"),
+  officialPicker: document.getElementById("official-picker"),
   campaignSection: document.getElementById("campaign-section"),
   campaignPicker: document.getElementById("campaign-picker"),
+  communitySection: document.getElementById("community-section"),
+  communityPicker: document.getElementById("community-picker"),
+  communityImportButton: document.getElementById("community-import"),
+  communityImportInput: document.getElementById("community-import-input"),
+  communityStatus: document.getElementById("community-status"),
+  chronicleSection: document.getElementById("chronicle-section"),
+  chronicleList: document.getElementById("chronicle-list"),
+  chronicleLoadInput: document.getElementById("chronicle-load-input"),
   standaloneSection: document.getElementById("standalone-section"),
   missionPicker: document.getElementById("mission-picker"),
   missionStatus: document.getElementById("mission-status"),
@@ -177,6 +218,10 @@ const elements = {
   stepForward: document.getElementById("step-forward"),
   speed: document.getElementById("speed-select"),
   cinematicMode: document.getElementById("cinematic-mode-select"),
+  backdropToggle: document.getElementById("backdrop-toggle"),
+  objectivePanel: document.getElementById("objective-panel"),
+  objectiveList: document.getElementById("objective-list"),
+  waveBanner: document.getElementById("wave-banner"),
   replayControls: document.getElementById("replay-controls"),
   abilityBar: document.getElementById("ability-bar"),
   powersFavorites: document.getElementById("powers-favorites"),
@@ -184,6 +229,7 @@ const elements = {
   weaponHud: document.getElementById("weapon-hud"),
   hudDetailsToggle: document.getElementById("hud-details-toggle"),
   actionBanner: document.getElementById("action-banner"),
+  stalemateWarning: document.getElementById("stalemate-warning"),
   startButton: document.getElementById("start-button"),
   sceneField: document.getElementById("scene-field"),
   sideField: document.getElementById("side-field"),
@@ -239,6 +285,15 @@ if (elements.cinematicMode !== null) {
   elements.cinematicMode.addEventListener("change", () => {
     cinematicDetail = normalizeCinematicDetail(elements.cinematicMode.value);
     persistCinematicDetail(cinematicDetail);
+  });
+}
+if (elements.backdropToggle !== null) {
+  elements.backdropToggle.checked = backdropEnabled();
+  elements.backdropToggle.addEventListener("change", () => {
+    setBackdropEnabled(elements.backdropToggle.checked);
+  });
+  watchBackdropPresence((present) => {
+    elements.backdropToggle.parentElement.hidden = !present;
   });
 }
 
@@ -367,6 +422,8 @@ let scenesPromise = null;
 let staticMode = false;
 let response = null;
 let playback = null;
+let replayLog = null;
+let replayLogSeen = 0;
 let pacer = null;
 let timeline = null;
 let renderer = null;
@@ -387,12 +444,19 @@ let missionList = [];
 let missionEntry = null;
 let missionPanel = null;
 let loadoutPanel = null;
-let loadoutWeaponIcons = null;
+const loadoutIcons = createLoadoutIcons({
+  loadAssets: async () => (assets ??= await loadAssets3d()),
+  onReady: () => loadoutPanel?.refresh(),
+});
 let loadoutParty = [];
 let loadoutScout = "";
 let missionsLoading = false;
 let missionsLoadingPromise = null;
 let campaignList = [];
+let chronicleList = [];
+let chosenChronicles = {};
+let communityStatusText = "";
+let communityStatusError = false;
 let campaignsLoading = false;
 let selectedCampaignId = null;
 let campaignConnection = null;
@@ -424,6 +488,13 @@ let attachedFight = null;
 let lastInterrupt = 0;
 const ATTACH_TIMEOUT_MS = 5000;
 const GAME_GONE_MESSAGE = "Ez a játék már nem fut.";
+
+const legalUi = createLegalUi({
+  storage: safeStorage(),
+  search: window.location.search,
+  onModalChange: (open) => mission?.setModalOpen?.("legal", open),
+});
+legalUi.bindControls();
 
 function serverTransport({ id = newGameId(), spectator = false } = {}) {
   const transport = webSocketTransport(gameSocketUrl(id, { spectator }));
@@ -625,12 +696,7 @@ function renderCaptureFrame() {
 }
 
 function feedbackVisible() {
-  return (
-    serverStatus?.playtest === true ||
-    previewId(window.location.search) !== null ||
-    debugMode ||
-    currentDebugSense
-  );
+  return true;
 }
 
 function updateFeedbackVisibility() {
@@ -658,61 +724,52 @@ function openAgentGame(gameId) {
   window.location.assign(target);
 }
 
-async function initServerFeatures() {
+async function initBugReporter({ mode, status = null, staticInfo = null }) {
   try {
-    const collector = await import("./feedback/collect.js");
-    errorCollector = collector.createErrorCollector(window, window.console);
-  } catch {
-    errorCollector = null;
-  }
-  let status = null;
-  try {
-    const response = await fetch("/api/play/status", {
-      cache: "no-store",
-      credentials: "same-origin",
-    });
-    if (response.ok) {
-      status = await response.json();
-    }
-  } catch {
-    status = null;
-  }
-  if (status === null || typeof status !== "object") {
-    return;
-  }
-  serverStatus = status;
-  debugMode = readDebugMode();
-  try {
-    const [captureModule, feedbackModule, panelModule] = await Promise.all([
-      import("./feedback/capture.js"),
-      import("./feedback/index.js"),
-      import("./play-panel.js"),
-    ]);
-    const capture = captureModule.createCapture({
-      document,
-      window,
-      render: renderCaptureFrame,
-    });
-    feedback = feedbackModule.createFeedback({
-      document,
-      window,
-      capture,
-      snapshot: appSnapshot,
-      errors: () => errorCollector?.list() ?? [],
+    const { createBugReporterRuntime } = await import("./feedback/runtime.js");
+    const result = createBugReporterRuntime({
+      document, window, mode, status, staticInfo, errorCollector,
+      render: renderCaptureFrame, snapshot: appSnapshot,
+      state: () => (mission === null ? null : mission.state()),
+      journal: () => (typeof mission?.journal === "function" ? mission.journal() : null),
       setModalOpen: (open) => {
-        if (open) {
-          clearPanInput();
-        }
+        if (open) clearPanInput();
         mission?.setModalOpen?.("feedback", open);
       },
     });
-    feedback.setVisible(feedbackVisible());
+    errorCollector = result.errorCollector;
+    feedback = result.feedback;
+    feedback.setVisible(true);
+    return result;
+  } catch {
+    return null;
+  }
+}
+
+async function initServerFeatures() {
+  let status = null;
+  try {
+    const response = await fetch("/api/play/status", { cache: "no-store", credentials: "same-origin" });
+    if (response.ok) status = await response.json();
+  } catch {
+    status = null;
+  }
+  if (status !== null && typeof status === "object") {
+    serverStatus = status;
+    debugMode = readDebugMode();
+  }
+  const reporter = await initBugReporter({
+    mode: "server", status: serverStatus, staticInfo: { bugReportUrl: window.MAGUS_BUG_REPORT_URL ?? null },
+  });
+  if (status === null || typeof status !== "object" || reporter === null) return;
+  try {
+    const panelModule = await import("./play-panel.js");
     playPanel = panelModule.createPlayPanel({
       document,
       window,
       context: appSnapshot,
       openGame: openAgentGame,
-      capture,
+      capture: reporter.capture,
     });
     playPanel.refresh();
   } catch {
@@ -843,6 +900,20 @@ function pause() {
   updatePlayButton();
 }
 
+function syncReplayLog(state) {
+  if (response === null || playback === null) {
+    return;
+  }
+  if (replayLog === null || state.index < replayLogSeen - 1) {
+    replayLog = createMissionLog(response.fighters ?? [], new Set(), response.scene ?? null);
+    replayLogSeen = 0;
+  }
+  replayLogSeen = revealCombatLog(replayLog, playback, replayLogSeen, {
+    fighters: response.fighters ?? [],
+    hidden: new Set(),
+  });
+}
+
 function drawFrame(tween) {
   if (playback === null || renderer === null || hud === null) {
     return;
@@ -854,7 +925,8 @@ function drawFrame(tween) {
     if (state.index > lastHudIndex && event && event.type !== "none") {
       sound.playEvent(event);
     }
-    hud.update(state);
+    syncReplayLog(state);
+    hud.update(state, null, replayLog);
     lastHudIndex = state.index;
     updateReplaySheet();
   }
@@ -1047,52 +1119,6 @@ function dismissTitleScreen() {
   syncMissionMode();
 }
 
-function currentScene() {
-  return scenes.find((scene) => scene.id === elements.scene.value) ?? scenes[0];
-}
-
-function sceneSeeds(scene) {
-  return Array.isArray(scene?.seeds) ? scene.seeds : null;
-}
-
-function fillSceneOptions() {
-  elements.scene.replaceChildren();
-  for (const scene of scenes) {
-    const option = document.createElement("option");
-    option.value = scene.id;
-    option.textContent = scene.name;
-    elements.scene.append(option);
-  }
-}
-
-function fillSideOptions(scene) {
-  const sides = scene?.sides ?? {};
-  elements.side.replaceChildren();
-  for (const [side, names] of Object.entries(sides)) {
-    const option = document.createElement("option");
-    option.value = side;
-    option.textContent = Array.isArray(names) && names.length > 0 ? names.join(", ") : side;
-    elements.side.append(option);
-  }
-  if (scene?.player_side !== undefined && Object.hasOwn(sides, scene.player_side)) {
-    elements.side.value = scene.player_side;
-  }
-}
-
-function applySeedBounds(scene) {
-  const seeds = sceneSeeds(scene);
-  if (seeds === null || seeds.length === 0) {
-    elements.replaySeed.min = "0";
-    elements.replaySeed.removeAttribute("max");
-    elements.replaySeed.value = "1";
-    return;
-  }
-  elements.replaySeed.min = String(Math.min(...seeds));
-  elements.replaySeed.max = String(Math.max(...seeds));
-  const value = Number(elements.replaySeed.value);
-  elements.replaySeed.value = String(seeds.includes(value) ? value : seeds[0]);
-}
-
 function showScene() {
   missionScreenToken += 1;
   showScreen("scene");
@@ -1113,6 +1139,8 @@ function clearSceneArtifacts() {
   weaponHud?.update(null);
   elements.portraits.replaceChildren();
   elements.log.replaceChildren();
+  replayLog = null;
+  replayLogSeen = 0;
   elements.round.textContent = "";
   clearInitiativeStrip();
 }
@@ -1469,6 +1497,8 @@ function enterReplay(fight, playerSide) {
   replayPlayerSide = playerSide;
   rollFeed.clear();
   response = fight;
+  replayLog = createMissionLog(fight.fighters ?? [], new Set(), fight.scene ?? null);
+  replayLogSeen = 0;
   playback = createPlayback(fight);
   timeline = createTimeline();
   timeline.add(fight.events ?? []);
@@ -1565,23 +1595,63 @@ function potionFlyout(entry) {
     label.className = "potion-option-name";
     label.textContent = `${name} (${option.count})`;
     content.append(label);
-    if (typeof option.description === "string" && option.description !== "") {
-      const description = document.createElement("span");
-      description.className = "potion-option-description";
-      description.textContent = option.description;
-      content.append(description);
-    }
-    if (typeof option.warning === "string" && option.warning !== "") {
-      const warning = document.createElement("span");
-      warning.className = "potion-option-warning";
-      warning.textContent = option.warning;
-      content.append(warning);
+    for (const [kind, text] of potionDetailLines(option)) {
+      const detailNode = document.createElement("span");
+      detailNode.className = `potion-option-${kind}`;
+      detailNode.textContent = text;
+      content.append(detailNode);
     }
     button.append(icon, content);
     button.addEventListener("click", () => {
       const sent = mission?.choosePotion(option.tier);
       if (sent !== false) {
         abilityOpen = null;
+      }
+    });
+    flyout.append(button);
+  }
+  return flyout;
+}
+
+function shieldFlyout(entry) {
+  const flyout = document.createElement("div");
+  flyout.className = "ability-flyout shield-flyout";
+  const info = document.createElement("div");
+  info.className = "shield-flyout-info";
+  info.textContent =
+    `Statikus ${entry.static} · Dinamikus ${entry.dynamic} · ` +
+    `Aura ${entry.aura} · Összesen ${entry.total}`;
+  flyout.append(info);
+  const row = document.createElement("label");
+  row.className = "shield-flyout-row";
+  row.textContent = "Védelem: ";
+  const input = document.createElement("input");
+  input.type = "number";
+  input.className = "shield-amount";
+  input.min = "1";
+  input.step = "1";
+  input.value = "1";
+  input.max = String(Math.max(entry.max_raise, entry.max_lower, 1));
+  row.append(input);
+  flyout.append(row);
+  for (const [action, label, enabled, reason] of [
+    ["raise", "Erősítés (1 cselekedet)", entry.raise_legal, entry.raise_reason],
+    ["lower", "Visszavétel (ingyenes)", entry.lower_legal, entry.lower_reason],
+  ]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.shieldAction = action;
+    button.textContent = label;
+    button.disabled = !enabled;
+    if (!enabled && typeof reason === "string" && reason !== "") {
+      button.title = reason;
+    }
+    button.addEventListener("click", () => {
+      const amount = Number.parseInt(input.value, 10);
+      const sent = mission?.chooseShield?.(action, amount);
+      if (sent !== false) {
+        abilityOpen = null;
+        syncMission();
       }
     });
     flyout.append(button);
@@ -1597,7 +1667,7 @@ function abilitySlot(entry, state) {
   button.className = "ability-button";
   button.dataset.ability = entry.id;
   const blocked = !state.answerable || state.actionLocked === true;
-  const flyout = entry.id === "move" || entry.id === "potion";
+  const flyout = entry.id === "move" || entry.id === "potion" || entry.id === "shield";
   const explainOnClick =
     !flyout &&
     !entry.enabled &&
@@ -1621,8 +1691,8 @@ function abilitySlot(entry, state) {
     button.title = entry.tooltip;
   }
   if (entry.id === "delay" && entry.enabled) {
-    wrap.title = "Feladod a kezdeményezést, és a kör végén következel.";
-    button.title = "Feladod a kezdeményezést, és a kör végén következel.";
+    wrap.title = "Feladod a kezdeményezést, és a menet végén következel.";
+    button.title = "Feladod a kezdeményezést, és a menet végén következel.";
   }
   const uiHighlights = new Set(
     Array.isArray(state.guide?.highlight?.ui) ? state.guide.highlight.ui : [],
@@ -1647,6 +1717,14 @@ function abilitySlot(entry, state) {
     button.setAttribute("aria-expanded", String(abilityOpen === "potion"));
     button.addEventListener("click", () => {
       abilityOpen = abilityOpen === "potion" ? null : "potion";
+      syncMission();
+    });
+  } else if (entry.id === "shield") {
+    icon.textContent = ABILITY_ICONS.shield;
+    label.textContent = ABILITY_LABELS.shield;
+    button.setAttribute("aria-expanded", String(abilityOpen === "shield"));
+    button.addEventListener("click", () => {
+      abilityOpen = abilityOpen === "shield" ? null : "shield";
       syncMission();
     });
   } else {
@@ -1685,6 +1763,9 @@ function abilitySlot(entry, state) {
   }
   if (entry.id === "potion" && abilityOpen === "potion") {
     wrap.append(potionFlyout(entry));
+  }
+  if (entry.id === "shield" && abilityOpen === "shield") {
+    wrap.append(shieldFlyout(entry));
   }
   return wrap;
 }
@@ -1746,6 +1827,7 @@ function renderAbilityBar(state) {
     "charge",
     "aim",
     "shield_bash",
+    "shield",
     "disarm",
     "defend",
     "potion",
@@ -1811,6 +1893,15 @@ function updateActionBanner(state) {
   }
   elements.actionBanner.textContent = state.banner;
   elements.actionBanner.hidden = false;
+}
+
+function updateStalemateWarning(state) {
+  if (elements.stalemateWarning === null) {
+    return;
+  }
+  const text = typeof state.stalemate === "string" ? state.stalemate : "";
+  elements.stalemateWarning.textContent = text;
+  elements.stalemateWarning.hidden = text === "";
 }
 
 function renderGuide(state) {
@@ -1951,6 +2042,7 @@ function syncMission() {
   renderAbilityBar(state);
   weaponHud?.update(state?.weaponHud ?? null);
   updateActionBanner(state);
+  updateStalemateWarning(state);
   updateToast(state);
   syncSaveControls(state);
   syncDebriefActions(state);
@@ -2152,14 +2244,12 @@ async function syncMissionMode() {
       ? "Válassz egy kalandot az induláshoz."
       : "Válassz jelenetet, seedet és oldalt.";
   }
-  if (elements.campaignSection !== null) {
-    elements.campaignSection.hidden = !selected || campaignList.length === 0;
-  }
   if (elements.standaloneSection !== null) {
     elements.standaloneSection.hidden = !selected;
   }
+  renderCampaignMenuNow(selected);
   if (selected) {
-    await Promise.all([loadMissionList(), loadCampaignList()]);
+    await Promise.all([loadMissionList(), loadCampaignList(), loadChronicleList()]);
   }
 }
 
@@ -2205,7 +2295,7 @@ function loadMissionList() {
 
 async function loadCampaignList() {
   if (campaignList.length > 0) {
-    renderCampaignPicker();
+    renderCampaignMenuNow(missionModeSelected());
     return;
   }
   if (campaignsLoading) {
@@ -2227,12 +2317,10 @@ async function loadCampaignList() {
       throw new Error("A kampányok listája hibás formátumú.");
     }
     campaignList = data;
-    renderCampaignPicker();
+    renderCampaignMenuNow(missionModeSelected());
   } catch (error) {
     campaignList = [];
-    if (elements.campaignSection !== null) {
-      elements.campaignSection.hidden = true;
-    }
+    renderCampaignMenuNow(missionModeSelected());
     if (elements.missionStatus !== null) {
       setMissionStatus(error.message, true);
     }
@@ -2241,22 +2329,9 @@ async function loadCampaignList() {
   }
 }
 
-function campaignCover(entry) {
-  if (typeof entry.cover !== "string" || entry.cover === "") {
-    const fallback = document.createElement("div");
-    fallback.className = "campaign-card-cover-fallback";
-    fallback.setAttribute("aria-hidden", "true");
-    return fallback;
-  }
-  const cover = document.createElement("img");
-  cover.className = "campaign-card-cover";
-  cover.src = entry.cover;
-  cover.alt =
-    typeof entry.cover_alt === "string" && entry.cover_alt !== ""
-      ? entry.cover_alt
-      : (entry.title ?? entry.id ?? "");
-  cover.decoding = "async";
-  return cover;
+async function loadChronicleList() {
+  chronicleList = await loadChronicleEntries(staticMode, safeStorage());
+  renderCampaignMenuNow(missionModeSelected());
 }
 
 function mountCodexOrnaments(container) {
@@ -2277,103 +2352,172 @@ for (const selector of [".mission-screen-card", ".party-screen-card", ".loadout-
   mountCodexOrnaments(document.querySelector(selector));
 }
 
-function renderCampaignPicker() {
-  if (elements.campaignPicker === null) {
-    return;
-  }
-  if (elements.campaignSection !== null) {
-    elements.campaignSection.hidden = campaignList.length === 0;
-  }
-  elements.campaignPicker.replaceChildren();
-  for (const entry of campaignList) {
-    const save = latestCampaignSave(safeStorage(), entry.id);
-    const card = document.createElement("article");
-    card.className = "campaign-card-wrap";
-    if (selectedCampaignId === entry.id) {
-      card.classList.add("is-expanded");
-    }
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "campaign-card";
-    button.setAttribute("data-campaign", entry.id);
-    button.append(campaignCover(entry));
-    const body = document.createElement("div");
-    body.className = "campaign-card-body";
-    const heading = document.createElement("h3");
-    heading.className = "campaign-card-title";
-    heading.textContent = entry.title ?? entry.id ?? "";
-    body.append(heading);
-    if (typeof entry.description === "string" && entry.description !== "") {
-      const description = document.createElement("p");
-      description.className = "campaign-card-description";
-      description.textContent = entry.description;
-      body.append(description);
-    }
-    const metaText = campaignCardMeta(entry);
-    if (metaText !== "") {
-      const meta = document.createElement("p");
-      meta.className = "campaign-card-meta";
-      meta.textContent = metaText;
-      body.append(meta);
-    }
-    if (save !== null) {
-      const badge = document.createElement("span");
-      badge.className = "campaign-card-resume";
-      badge.textContent = "Folytatás";
-      body.append(badge);
-    }
-    button.append(body);
-    button.addEventListener("click", () => {
+function renderCampaignMenuNow(visible) {
+  renderCampaignMenu(elements, {
+    campaigns: campaignList,
+    chronicles: chronicleList,
+    selectedId: selectedCampaignId,
+    chosen: chosenChronicles,
+    isStatic: staticMode,
+    missionMode: visible,
+    communityStatus: communityStatusText,
+    communityError: communityStatusError,
+    onToggle: (id) => {
       sound.play("ui_click");
-      selectedCampaignId = selectedCampaignId === entry.id ? null : entry.id;
-      renderCampaignPicker();
+      selectedCampaignId = selectedCampaignId === id ? null : id;
+      renderCampaignMenuNow(missionModeSelected());
+    },
+    onSelectChronicle: (entryId, campaign, value) => {
+      chosenChronicles = {
+        ...chosenChronicles,
+        [entryId]: { ...(chosenChronicles[entryId] ?? {}), [campaign]: value },
+      };
+      renderCampaignMenuNow(missionModeSelected());
+    },
+    onStart: (entry, heroId) => startCampaign(entry, heroId, null),
+    onStartDraft: (entry) => openCreatorForCampaign(entry),
+    onExport: (id) => exportCampaignEntry(id),
+    onDelete: (id) => deleteCommunityEntry(id),
+    onChronicleDownload: (chronicle) => downloadChronicleEntry(chronicle),
+    latestSave: (id) => latestCampaignSave(safeStorage(), id),
+    onResume: (save) => startMissionFromSave(save.snapshot),
+  });
+}
+
+async function exportCampaignEntry(campaignId) {
+  const entry = campaignList.find((item) => item?.id === campaignId);
+  try {
+    const result = await exportCampaignBytes(campaignId, {
+      isStatic: staticMode,
+      version: entry?.version,
+      engine: getBrowserEngine(),
     });
-    card.append(button);
-    if (save !== null) {
-      const resume = document.createElement("button");
-      resume.type = "button";
-      resume.className = "campaign-resume";
-      resume.textContent = "Folytatás";
-      resume.setAttribute("data-campaign-resume", entry.id);
-      resume.addEventListener("click", () => {
-        startMissionFromSave(save.snapshot);
+    downloadBlob(result.blob, result.filename);
+  } catch (error) {
+    setMissionStatus(error instanceof Error ? error.message : "Az export nem sikerült.", true);
+  }
+}
+
+function deleteCommunityEntry(campaignId) {
+  const title = campaignTitle(campaignList, campaignId);
+  showConfirmDialog({
+    titleText: "Kampány törlése",
+    questionText: `Biztosan törlöd ezt a kampányt: ${title}?`,
+    confirmText: "Törlés",
+    cancelText: "Mégse",
+    onConfirm: () => {
+      void (async () => {
+        try {
+          await deleteCampaign(campaignId);
+          communityStatusText = `Törölve: ${title}`;
+          communityStatusError = false;
+          campaignList = [];
+          selectedCampaignId = null;
+          await loadCampaignList();
+        } catch (error) {
+          communityStatusText =
+            error instanceof Error ? error.message : "A törlés nem sikerült.";
+          communityStatusError = true;
+          renderCampaignMenuNow(missionModeSelected());
+        }
+      })();
+    },
+    onCancel: () => {},
+  });
+}
+
+async function downloadChronicleEntry(chronicle) {
+  try {
+    await downloadChronicle(chronicle);
+  } catch (error) {
+    setMissionStatus(
+      error instanceof Error ? error.message : "A krónika letöltése nem sikerült.",
+      true,
+    );
+  }
+}
+
+function campaignChronicleValues(entry) {
+  return chronicleImportValues(
+    entry,
+    chosenChronicles[entry?.id] ?? {},
+    chronicleList,
+    staticMode,
+  );
+}
+
+async function importCommunityFile(file, confirm = false) {
+  communityStatusText = "Csomag importálása…";
+  communityStatusError = false;
+  renderCampaignMenuNow(missionModeSelected());
+  try {
+    const result = await postCommunityPackage(file, confirm);
+    if (result.status === "confirm") {
+      communityStatusText = "";
+      renderCampaignMenuNow(missionModeSelected());
+      showConfirmDialog({
+        titleText: "Kampány lecserélése",
+        questionText: result.body?.error ?? "Már van ilyen kampány. Lecseréled?",
+        confirmText: "Lecserélem",
+        cancelText: "Mégse",
+        onConfirm: () => {
+          void importCommunityFile(file, true);
+        },
+        onCancel: () => {},
       });
-      card.append(resume);
+      return;
     }
-    if (selectedCampaignId === entry.id) {
-      const heroes = document.createElement("div");
-      heroes.className = "campaign-start-heroes";
-      const startHeroes = Array.isArray(entry.start_heroes) ? entry.start_heroes : [];
-      for (const hero of startHeroes) {
-        const heroButton = document.createElement("button");
-        heroButton.type = "button";
-        heroButton.className = "campaign-start-hero";
-        const className =
-          hero?.class !== null && typeof hero?.class === "object" && typeof hero.class.name === "string"
-            ? hero.class.name
-            : "";
-        const levelText = Number.isInteger(hero?.level) ? `${hero.level}. szint` : "";
-        heroButton.textContent = [hero?.name ?? hero?.id ?? "", className, levelText]
-          .filter((part) => typeof part === "string" && part !== "")
-          .join(" · ");
-        heroButton.setAttribute("data-hero", hero?.id ?? "");
-         heroButton.addEventListener("click", () => {
-          startCampaign(entry, hero?.id ?? "");
-        });
-        heroes.append(heroButton);
+    const body = result.body;
+    communityStatusText = `Telepítve: ${body?.title ?? body?.imported ?? "kampány"}${
+      body?.version ? ` (${body.version})` : ""
+    }`;
+    communityStatusError = false;
+    campaignList = [];
+    selectedCampaignId = null;
+    await loadCampaignList();
+    await loadChronicleList();
+  } catch (error) {
+    communityStatusText =
+      error instanceof Error ? error.message : "Az import nem sikerült.";
+    communityStatusError = true;
+    renderCampaignMenuNow(missionModeSelected());
+  }
+}
+
+async function importChronicleFile(file) {
+  try {
+    await importChronicle(file, staticMode, safeStorage());
+    await loadChronicleList();
+  } catch (error) {
+    setMissionStatus(
+      error instanceof Error ? error.message : "A krónika betöltése nem sikerült.",
+      true,
+    );
+  }
+}
+
+function installCampaignMenuControls() {
+  if (elements.communityImportButton !== null && elements.communityImportInput !== null) {
+    elements.communityImportButton.addEventListener("click", () => {
+      sound.play("ui_click");
+      elements.communityImportInput.click();
+    });
+    elements.communityImportInput.addEventListener("change", () => {
+      const file = elements.communityImportInput.files?.[0];
+      elements.communityImportInput.value = "";
+      if (file) {
+        void importCommunityFile(file, false);
       }
-      const customButton = document.createElement("button");
-      customButton.type = "button";
-      customButton.className = "campaign-start-hero campaign-start-custom";
-      customButton.textContent = "Saját karakter";
-      customButton.setAttribute("data-custom-hero", "sajat_hos");
-      customButton.addEventListener("click", () => {
-        openCreatorForCampaign(entry);
-      });
-      heroes.append(customButton);
-      card.append(heroes);
-    }
-    elements.campaignPicker.append(card);
+    });
+  }
+  if (elements.chronicleLoadInput !== null) {
+    elements.chronicleLoadInput.addEventListener("change", () => {
+      const file = elements.chronicleLoadInput.files?.[0];
+      elements.chronicleLoadInput.value = "";
+      if (file) {
+        void importChronicleFile(file);
+      }
+    });
   }
 }
 
@@ -2387,11 +2531,6 @@ function ensureWorldMap() {
       onSave: () => {
         if (campaignConnection !== null) {
           campaignConnection.session.missionSave();
-        }
-      },
-      onContinue: (campaignId) => {
-        if (campaignConnection !== null) {
-          campaignConnection.session.campaignContinue(campaignId);
         }
       },
       onOpenHero: () => {},
@@ -2467,7 +2606,8 @@ async function openCreatorForCampaign(entry) {
       session,
       storage: safeStorage(),
       assets: previewAssets,
-      defaultClassId: "harcos",
+      defaultClassId: campaignDefaultClass(entry),
+      campaign: entry,
     },
     {
       onReady: (draft) => {
@@ -2507,8 +2647,12 @@ function handleCampaignState(message) {
     return;
   }
   if (mission !== null && !campaignMapRequested && !campaignConnection.mapRequested) {
-    rejoinGame();
-    return;
+    if (campaignConnection.hubMission === true) {
+      leaveScene();
+    } else {
+      rejoinGame();
+      return;
+    }
   }
   campaignConnection.mapRequested = false;
   const state =
@@ -2519,6 +2663,16 @@ function handleCampaignState(message) {
     campaignConnection.debrief = null;
   }
   campaignConnection.state = state;
+  if (message?.chronicle !== null && typeof message?.chronicle === "object") {
+    storeLocalChronicle(safeStorage(), message.chronicle);
+    const chronicleId = `${message.chronicle.campaign}-${message.chronicle.ending}`;
+    if (!chronicleList.some((item) => item.id === chronicleId)) {
+      chronicleList = [
+        ...chronicleList,
+        { ...message.chronicle, id: chronicleId, source: "local" },
+      ];
+    }
+  }
   const map = ensureWorldMap();
   if (map !== null) {
     map.update(state);
@@ -2646,11 +2800,19 @@ function beginCampaign(entry, heroId, draft) {
   const map = ensureWorldMap();
   map?.update(null);
   map?.setStatus("Kampány betöltése…");
+  const chronicles = campaignChronicleValues(entry);
+  const payload = { campaign: entry.id };
   if (draft !== null) {
-    campaignConnection.session.campaignStart({ campaign: entry.id, draft });
+    payload.draft = draft;
   } else {
-    campaignConnection.session.campaignStart({ campaign: entry.id, hero: heroId });
+    payload.hero = heroId;
   }
+  if (chronicles.length === 1) {
+    payload.chronicle = chronicles[0];
+  } else if (chronicles.length > 1) {
+    payload.chronicles = chronicles;
+  }
+  campaignConnection.session.campaignStart(payload);
 }
 
 function startCampaign(entry, heroId, draft = null) {
@@ -2706,10 +2868,39 @@ function prepareCampaignMissionScene() {
   hideToast();
 }
 
-async function startCampaignMission(locationId, party) {
+function openCampaignLoadout(locationId, location, party) {
+  sound.play("ui_click");
+  loadoutIcons.ensure();
+  const panel = campaignLoadoutPanel({
+    location,
+    party,
+    roster: campaignLocationRoster(campaignConnection.state),
+    onBack: () => {
+      sound.play("ui_click");
+      showScreen("world-map");
+    },
+    onStart: (loadout) => {
+      void startCampaignMission(locationId, party, loadout);
+    },
+    weaponIcon: loadoutIcons.weaponIcon,
+    portraitIcon: loadoutIcons.portraitIcon,
+  });
+  loadoutPanel = panel;
+  elements.loadoutSetup?.replaceChildren(panel.element);
+  showScreen("loadout");
+}
+
+async function startCampaignMission(locationId, party, loadout = null) {
   if (campaignConnection === null) {
     return;
   }
+  loadoutIcons.dispose();
+  const location = campaignLocation(campaignConnection.state, locationId);
+  if (location?.loadout && loadout === null) {
+    openCampaignLoadout(locationId, location, party);
+    return;
+  }
+  campaignConnection.hubMission = location?.hub === true;
   campaignTravelPending = true;
   campaignMapRequested = false;
   campaignConnection.traveling = true;
@@ -2748,12 +2939,16 @@ async function startCampaignMission(locationId, party) {
     sharedSession: campaignConnection.session,
     joined: campaignConnection.joined === true,
     attach: false,
-    campaignTravel: { location: locationId, party },
+    campaignTravel: {
+      location: locationId,
+      party,
+      ...(loadout !== null ? { loadout } : {}),
+    },
     onExit: showMissions,
     onInvalidStart: (reason) => {
       leaveScene();
-      showScreen("world-map");
-      ensureWorldMap()?.setError(reason);
+      showScreen(loadout !== null ? "loadout" : "world-map");
+      (loadout !== null ? loadoutPanel : ensureWorldMap())?.showError(reason);
     },
     onDisconnect: () => {
       showConnectionLost();
@@ -2876,8 +3071,7 @@ function selectMission(entry) {
   sound.play("ui_click");
   missionEntry = entry;
   loadoutPanel = null;
-  loadoutWeaponIcons?.dispose?.();
-  loadoutWeaponIcons = null;
+  loadoutIcons.dispose();
   loadoutParty = [];
   loadoutScout = "";
   if (elements.loadoutSetup !== null) {
@@ -2913,25 +3107,6 @@ function buildMissionPanel() {
   attachHeroPreviews(missionPanel, missionEntry.party.roster);
 }
 
-function ensureLoadoutWeaponIcons() {
-  if (loadoutWeaponIcons !== null) {
-    return;
-  }
-  if (assets !== null) {
-    loadoutWeaponIcons = createWeaponIcons(assets);
-    return;
-  }
-  loadAssets3d()
-    .then((loaded) => {
-      assets = loaded;
-      if (loadoutWeaponIcons === null) {
-        loadoutWeaponIcons = createWeaponIcons(assets);
-      }
-      loadoutPanel?.refresh();
-    })
-    .catch(() => {});
-}
-
 function openLoadout(party, scout) {
   if (missionEntry === null || !missionEntry.party?.loadout) {
     return;
@@ -2939,7 +3114,7 @@ function openLoadout(party, scout) {
   sound.play("ui_click");
   loadoutParty = [...party];
   loadoutScout = scout;
-  ensureLoadoutWeaponIcons();
+  loadoutIcons.ensure();
   if (loadoutPanel === null) {
     loadoutPanel = createLoadoutPanel({
       rules: missionEntry.party.loadout,
@@ -2950,10 +3125,11 @@ function openLoadout(party, scout) {
         showScreen("party");
       },
       onStart: (loadout) => {
+        loadoutIcons.dispose();
         startMission(loadoutParty, loadoutScout, loadout);
       },
-      weaponIcon: (weapon) => loadoutWeaponIcons?.iconFor(weapon) ?? null,
-      portraitIcon: (hero) => heroPreviewStage?.iconFor(hero?.id) ?? null,
+      weaponIcon: loadoutIcons.weaponIcon,
+      portraitIcon: loadoutIcons.portraitIcon,
     });
   } else {
     loadoutPanel.setParty(party, missionEntry.party.roster);
@@ -3189,7 +3365,7 @@ elements.partyForm.addEventListener("submit", (event) => {
 });
 elements.replayForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  const scene = currentScene();
+  const scene = currentScene(scenes, elements.scene);
   if (scene === undefined) {
     setMissionStatus("Nincs kiválasztott jelenet.", true);
     return;
@@ -3209,10 +3385,10 @@ if (elements.partyBack !== null) {
 }
 
 elements.scene.addEventListener("change", () => {
-  const scene = currentScene();
+  const scene = currentScene(scenes, elements.scene);
   if (scene !== undefined) {
-    applySeedBounds(scene);
-    fillSideOptions(scene);
+    applySeedBounds(elements.replaySeed, scene);
+    fillSideOptions(elements.side, scene);
   }
 });
 if (elements.modeSelect !== null) {
@@ -3561,6 +3737,9 @@ window.addEventListener("keydown", (event) => {
     return;
   }
   if (elements.titleScreen !== null && !elements.titleScreen.hidden) {
+    if (tag === "BUTTON") {
+      return;
+    }
     if (event.key === "Enter" || event.key === " ") {
       if (titleLoaderView(titleLoaderState).enterDisabled) {
         return;
@@ -3953,10 +4132,13 @@ async function start() {
     return;
   }
   fillModeOptions(elements.modeSelect, staticMode);
+  installCampaignMenuControls();
   if (!staticMode) {
     const attach = attachRequest(window.location.search);
     if (shouldInitServerFeatures(attach)) {
       await initServerFeatures();
+    } else {
+      await initBugReporter({ mode: "server" });
     }
     if (attach !== null) {
       await startAttach(attach);
@@ -3968,8 +4150,10 @@ async function start() {
       return;
     }
     syncMissionMode();
+    legalUi.maybeOpenStartupDisclaimer();
     return;
   }
+  await initBugReporter({ mode: "static", staticInfo: await staticMeta() });
   scenesPromise = availableScenes().then((loaded) => {
     scenes = Array.isArray(loaded) ? loaded : [];
     return scenes;
@@ -3988,12 +4172,15 @@ async function start() {
     await preloadPromise;
     return;
   }
-  fillSceneOptions();
+  fillSceneOptions(elements.scene, scenes);
   const first = scenes[0];
   elements.scene.value = first.id;
-  applySeedBounds(first);
-  fillSideOptions(first);
+  applySeedBounds(elements.replaySeed, first);
+  fillSideOptions(elements.side, first);
   await preloadPromise;
+  if (!titleLoaderView(titleLoaderState).enterDisabled) {
+    legalUi.maybeOpenStartupDisclaimer();
+  }
 }
 
 syncContinueButton();

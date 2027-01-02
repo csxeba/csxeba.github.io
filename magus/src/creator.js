@@ -9,6 +9,12 @@ import {
 import { createConfirmDialog } from "./confirm-dialog.js";
 import { ornamentIconPath } from "./character-sheet-icons.js";
 import { deleteCreatorDraft } from "./save-store.js";
+import { renderBackgroundsStep } from "./creator-backgrounds-step.js";
+import { renderCreatorSheet } from "./creator-sheet-view.js";
+import {
+  campaignClassReason,
+  campaignDraftProblems,
+} from "./campaign-model.js";
 import { nextCostHint } from "./cost-hint.js";
 import {
   CREATOR_STEPS,
@@ -20,6 +26,7 @@ import {
   markedSteps,
   problemsByStep,
   purchaseCosts,
+  recommendedPools,
   stepAttribute,
   stepCounter,
   stepHm,
@@ -27,6 +34,7 @@ import {
   stepWeaponSkill,
   storeDraft,
   supportedPools,
+  takeRecommendedPool,
 } from "./creator-model.js";
 
 const HM_STATS = ["ke", "te", "ve", "ce"];
@@ -91,106 +99,6 @@ function stepperRow({ label, value, onMinus, onPlus, hint, minusDisabled, plusDi
   return row;
 }
 
-function renderSheet(container, payload) {
-  container.replaceChildren();
-  container.append(node("h3", "creator-sheet-title", "Karakterlap"));
-  const sheet = payload?.sheet;
-  if (!sheet || typeof sheet !== "object") {
-    container.append(
-      node("p", "creator-sheet-empty", "A karakterlap az érvényes mezők után jelenik meg."),
-    );
-    return;
-  }
-  const header = node("div", "creator-sheet-header");
-  header.append(node("strong", "creator-sheet-name", sheet.name ?? ""));
-  const classText = typeof sheet.class_name === "string" ? sheet.class_name : "";
-  const levelText = Number.isInteger(sheet.level) ? `${sheet.level}. szint` : "";
-  header.append(node("span", "creator-sheet-meta", [classText, levelText].filter(Boolean).join(" · ")));
-  container.append(header);
-  const vitals = node("div", "creator-sheet-vitals");
-  vitals.append(
-    node("span", "creator-sheet-vital", `Ép ${sheet.ep ?? 0}/${sheet.max_ep ?? 0}`),
-    node("span", "creator-sheet-vital", `Fp ${sheet.fp ?? 0}/${sheet.max_fp ?? 0}`),
-  );
-  container.append(vitals);
-  const attributes = node("dl", "creator-sheet-attributes");
-  for (const row of Array.isArray(sheet.attributes) ? sheet.attributes : []) {
-    attributes.append(
-      node("dt", "creator-sheet-attribute-name", row.name),
-      node("dd", "creator-sheet-attribute-value", String(row.modified ?? row.base ?? 0)),
-    );
-  }
-  container.append(attributes);
-  const combat = node("div", "creator-sheet-combat");
-  for (const [key, label] of [
-    ["ke", "KÉ"],
-    ["te", "TÉ"],
-    ["ve", "VÉ"],
-    ["ce", "CÉ"],
-  ]) {
-    const row = sheet.combat_values?.[key] ?? {};
-    combat.append(
-      node("span", "creator-sheet-combat-row", `${label} ${row.total ?? 0}`),
-    );
-  }
-  container.append(combat);
-  const pools = Array.isArray(sheet.powers?.pools) ? sheet.powers.pools : [];
-  if (pools.length > 0) {
-    const poolBox = node("div", "creator-sheet-pools");
-    for (const pool of pools) {
-      poolBox.append(
-        node("span", "creator-sheet-pool", `${pool.label}: ${pool.current}/${pool.max}`),
-      );
-    }
-    container.append(poolBox);
-  }
-  const skills = node("ul", "creator-sheet-skills");
-  for (const skill of Array.isArray(sheet.skills) ? sheet.skills : []) {
-    const suffix =
-      skill.kind === "percent"
-        ? `${skill.level}%`
-        : skill.kind === "degree"
-          ? `${skill.level}. fok`
-          : String(skill.level);
-    const weapon = typeof skill.weapon === "string" && skill.weapon !== "" ? ` (${skill.weapon})` : "";
-    skills.append(node("li", "creator-sheet-skill", `${skill.name}${weapon}: ${suffix}`));
-  }
-  container.append(skills);
-  const knownPowers = Array.isArray(sheet.powers?.known) ? sheet.powers.known : [];
-  if (knownPowers.length > 0) {
-    container.append(node("h4", "creator-sheet-subtitle", "Képességek"));
-    const powers = node("ul", "creator-sheet-powers");
-    for (const power of knownPowers) {
-      if (power === null || typeof power !== "object") {
-        continue;
-      }
-      const item = node("li", "creator-sheet-power", power.name ?? power.id ?? "");
-      if (typeof power.description === "string" && power.description !== "") {
-        item.title = power.description;
-      }
-      powers.append(item);
-    }
-    container.append(powers);
-  }
-  const equipmentNames = [];
-  for (const slot of [sheet.hands?.main, sheet.hands?.off, sheet.hands?.shield]) {
-    if (slot !== null && slot !== undefined && typeof slot.name === "string" && slot.name !== "") {
-      equipmentNames.push(slot.name);
-    }
-  }
-  if (sheet.armor !== null && sheet.armor !== undefined && typeof sheet.armor.name === "string") {
-    equipmentNames.push(sheet.armor.name);
-  }
-  if (equipmentNames.length > 0) {
-    container.append(node("h4", "creator-sheet-subtitle", "Felszerelés"));
-    const equipment = node("ul", "creator-sheet-equipment");
-    for (const name of equipmentNames) {
-      equipment.append(node("li", "creator-sheet-equipment-item", name));
-    }
-    container.append(equipment);
-  }
-}
-
 export function openCreator(host, options = {}) {
   const isElement =
     host !== null &&
@@ -215,6 +123,11 @@ export function openCreator(host, options = {}) {
   const onClose = typeof config.onClose === "function" ? config.onClose : () => {};
   let assets = config.assets ?? null;
   const loadAssets = config.loadAssets;
+  const campaign = config.campaign ?? null;
+  const configuredClassId =
+    typeof config.defaultClassId === "string" && config.defaultClassId !== ""
+      ? config.defaultClassId
+      : "harcos";
 
   if (!container) {
     return { close() {} };
@@ -367,6 +280,11 @@ export function openCreator(host, options = {}) {
     }
   }
 
+  function activeProblems() {
+    const engineProblems = Array.isArray(lastProblems) ? lastProblems : [];
+    return [...engineProblems, ...campaignDraftProblems(campaign, currentDraft)];
+  }
+
   function updatePreview(appearanceOverride = null) {
     const baseHero = lastPayload?.preview ?? null;
     const localAppearance =
@@ -382,6 +300,8 @@ export function openCreator(host, options = {}) {
         lookSignature(previewHero.appearance?.look),
         (previewHero.weapons ?? []).map((weapon) => weapon?.id ?? ""),
         previewHero.off_weapon ?? null,
+        previewHero.armor?.id ?? null,
+        previewHero.shield?.id ?? null,
       ]);
       if (previewStage === null) {
         try {
@@ -435,6 +355,12 @@ export function openCreator(host, options = {}) {
       }
       const card = button("creator-class-card", "");
       card.setAttribute("data-class", entry.id ?? "");
+      const blockedReason = campaignClassReason(campaign, entry.id);
+      if (blockedReason !== "") {
+        card.disabled = true;
+        card.classList.add("is-disabled");
+        card.setAttribute("aria-disabled", "true");
+      }
       if (currentDraft?.class_id === entry.id) {
         card.classList.add("is-selected");
         card.setAttribute("aria-pressed", "true");
@@ -448,7 +374,13 @@ export function openCreator(host, options = {}) {
       const gainsText =
         typeof entry.per_level_text === "string" ? entry.per_level_text : "";
       card.append(node("span", "creator-class-gains", gainsText));
+      if (blockedReason !== "") {
+        card.append(node("span", "creator-class-reason", blockedReason));
+      }
       card.addEventListener("click", () => {
+        if (card.disabled) {
+          return;
+        }
         if (currentDraft === null) {
           sendOpen(entry.id);
         } else {
@@ -478,7 +410,7 @@ export function openCreator(host, options = {}) {
                   ? `Szférák: ${god.spheres.join(", ")}`
                   : "",
               ),
-              node("span", "creator-god-opposes", god.opposes ?? ""),
+              node("span", "creator-god-opposes", god.alignment_label ?? ""),
             );
             godButton.addEventListener("click", () => {
               sendUpdate(cloneDraft(currentDraft), { god_id: god.id });
@@ -598,19 +530,36 @@ export function openCreator(host, options = {}) {
         onPlus: () => sendUpdate(stepCounter(currentDraft, "kp", 1)),
       }),
     );
+    const recommended = recommendedPools(lastPayload);
     for (const pool of supportedPools(lastPayload)) {
+      const label = lastPayload?.labels?.pools?.[pool] ?? pool;
+      const cost = costs[pool] ?? 0;
       const value = Number.isFinite(currentDraft?.pools?.[pool]) ? currentDraft.pools[pool] : 0;
-      editor.append(
-        stepperRow({
-          label: lastPayload?.labels?.pools?.[pool] ?? pool,
-          value,
-          hint: `${costs[pool] ?? 0} KAP / pont`,
-          className: `creator-pool-row creator-pool-${pool}`,
-          minusDisabled: value <= 0,
-          onMinus: () => sendUpdate(stepCounter(currentDraft, pool, -1)),
-          onPlus: () => sendUpdate(stepCounter(currentDraft, pool, 1)),
-        }),
-      );
+      const recommendedAmount = Number.isFinite(recommended[pool]) ? recommended[pool] : 0;
+      const hintParts = [`${cost} KAP / pont`];
+      if (recommendedAmount > 0) {
+        hintParts.push(
+          `Ajánlott: szintenként ${recommendedAmount} ${label} (${recommendedAmount * cost} KAP)`,
+        );
+      }
+      const row = stepperRow({
+        label,
+        value,
+        hint: hintParts.join(" · "),
+        className: `creator-pool-row creator-pool-${pool}`,
+        minusDisabled: value <= 0,
+        onMinus: () => sendUpdate(stepCounter(currentDraft, pool, -1)),
+        onPlus: () => sendUpdate(stepCounter(currentDraft, pool, 1)),
+      });
+      if (recommendedAmount > 0) {
+        const take = button("creator-pool-recommended", "Ajánlott átvétele");
+        take.setAttribute("data-pool", pool);
+        take.addEventListener("click", () =>
+          sendUpdate(takeRecommendedPool(currentDraft, pool, lastPayload)),
+        );
+        row.append(take);
+      }
+      editor.append(row);
     }
   }
 
@@ -648,8 +597,9 @@ export function openCreator(host, options = {}) {
       ? lastPayload.weapon_skills
       : [];
     for (const weapon of weaponOptions) {
-      const current = Number.isFinite(currentDraft?.weapon_skills?.[weapon.id])
-        ? currentDraft.weapon_skills[weapon.id]
+      const key = weapon.key ?? weapon.id;
+      const current = Number.isFinite(currentDraft?.skills?.[key])
+        ? currentDraft.skills[key]
         : weapon.current ?? weapon.starting ?? 0;
       const max = Number.isFinite(weapon.max_level) ? weapon.max_level : current;
       const hint = [
@@ -658,9 +608,10 @@ export function openCreator(host, options = {}) {
       ]
         .filter((part) => part !== "")
         .join(" · ");
+      const skillLabel = weapon.skill === "harcmuveszet" ? "Harcművészet" : "Fegyverhasználat";
       editor.append(
         stepperRow({
-          label: `Fegyverhasználat: ${weapon.name ?? weapon.id ?? ""}`,
+          label: `${skillLabel}: ${weapon.name ?? weapon.id ?? ""}`,
           value: current,
           hint,
           className: "creator-weapon-skill-row",
@@ -779,15 +730,13 @@ export function openCreator(host, options = {}) {
     });
     nameLabel.append(nameInput);
     const nameProblems = problemList(
-      Array.isArray(lastProblems)
-        ? lastProblems.filter(
-            (problem) =>
-              problem !== null &&
-              typeof problem === "object" &&
-              typeof problem.field === "string" &&
-              (problem.field === "name" || problem.field.startsWith("name.")),
-          )
-        : [],
+      activeProblems().filter(
+        (problem) =>
+          problem !== null &&
+          typeof problem === "object" &&
+          typeof problem.field === "string" &&
+          (problem.field === "name" || problem.field.startsWith("name.")),
+      ),
     );
     if (nameProblems !== null) {
       nameProblems.classList.add("creator-name-problems");
@@ -817,14 +766,15 @@ export function openCreator(host, options = {}) {
       editor.append(list, lookControls);
       renderLookControls();
     }
+    const finishProblems = activeProblems();
     const finishButton = button("creator-finish", "Kész");
-    const blocked = Array.isArray(lastProblems) && lastProblems.length > 0;
+    const blocked = finishProblems.length > 0;
     finishButton.disabled = blocked;
     finishButton.addEventListener("click", () => finish(currentDraft));
     const finishRow = node("div", "creator-finish-row");
     finishRow.append(finishButton);
     if (blocked) {
-      const summaryProblems = problemList(lastProblems);
+      const summaryProblems = problemList(finishProblems);
       if (summaryProblems !== null) {
         summaryProblems.classList.add("creator-finish-problems");
         finishRow.append(summaryProblems);
@@ -841,8 +791,9 @@ export function openCreator(host, options = {}) {
     const activeKey =
       typeof active?.getAttribute === "function" ? active.getAttribute("data-focus-key") : null;
     focusNodes = new Map();
-    const grouped = problemsByStep(lastProblems);
-    const marked = new Set(markedSteps(lastProblems));
+    const allProblems = activeProblems();
+    const grouped = problemsByStep(allProblems);
+    const marked = new Set(markedSteps(allProblems));
     for (const step of CREATOR_STEPS) {
       const tab = stepButtons.get(step.id);
       if (!tab) {
@@ -868,6 +819,13 @@ export function openCreator(host, options = {}) {
       editor.append(node("p", "creator-loading", "Betöltés…"));
     } else if (activeStep === "class") {
       renderClassStep();
+    } else if (activeStep === "backgrounds") {
+      renderBackgroundsStep({
+        editor,
+        payload: lastPayload,
+        draft: currentDraft,
+        sendUpdate,
+      });
     } else if (activeStep === "attributes") {
       renderAttributesStep();
     } else if (activeStep === "points") {
@@ -908,7 +866,7 @@ export function openCreator(host, options = {}) {
     if (sidebar.children[0] !== firstSidebar || sidebar.children[1] !== secondSidebar) {
       sidebar.replaceChildren(firstSidebar, secondSidebar);
     }
-    renderSheet(sheetBox, lastPayload);
+    renderCreatorSheet(sheetBox, lastPayload);
     updatePreview();
     if (activeKey !== null) {
       const target = focusNodes.get(activeKey);
@@ -938,7 +896,7 @@ export function openCreator(host, options = {}) {
     }
     if (activeColorPick !== null) {
       deferredRender = true;
-      renderSheet(sheetBox, lastPayload);
+      renderCreatorSheet(sheetBox, lastPayload);
       updatePreview(colorPickAppearance());
       return;
     }
@@ -1048,7 +1006,7 @@ export function openCreator(host, options = {}) {
     if (optionClasses.length > 0) {
       return optionClasses[0].id;
     }
-    return "harcos";
+    return configuredClassId;
   }
 
   if (session !== null && typeof session.on === "function") {

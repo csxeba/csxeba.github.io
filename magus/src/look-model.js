@@ -48,6 +48,7 @@ export const LOOK_OPTION_LABELS = {
     short: "Rövid köpeny",
     robe: "Köntös",
     fur: "Szőrme",
+    tattered: "Rongyos palást",
   },
   mask: {
     none: "Nincs",
