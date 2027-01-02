@@ -8,12 +8,15 @@ import {
   sanitizeClientInfo,
 } from "./bundle.js";
 import { createCrashOffer } from "./crash.js";
+import { fitBundle } from "./fit.js";
 import { sanitizeValue } from "./sanitize.js";
 
 const TEXT_LIMIT = 20000;
 const NICK_LIMIT = 64;
 const TOAST_MS = 6000;
 const DEFAULT_ENDPOINT = "/api/play/feedback";
+const SCREENSHOT_DROPPED =
+  "A képernyőkép nem fért bele a 2 MiB-os korlátba, ezért elhagytuk.";
 
 function make(doc, tag, className, text) {
   const node = doc.createElement(tag);
@@ -223,6 +226,14 @@ export function createFeedback(options = {}) {
     return value ?? new Date();
   }
 
+  function fitOptions() {
+    return {
+      document: doc,
+      Image: options.Image ?? win?.Image,
+      encode: options.encodeScreenshot,
+    };
+  }
+
   function showDialog({
     blob,
     captureMode,
@@ -409,7 +420,8 @@ export function createFeedback(options = {}) {
         withoutGame: false,
         includeScreenshot,
       });
-      const result = downloader(bundle, {
+      const fitted = await fitBundle(bundle, fitOptions());
+      const result = downloader(fitted.bundle, {
         document: doc,
         window: win,
         URL: URLApi,
@@ -421,10 +433,11 @@ export function createFeedback(options = {}) {
           ? result.filename
           : bundleFilename(currentNow());
       closeDialog();
-      showToast(`A hibajelentés letöltve: ${filename}`);
+      const note = fitted.dropped ? ` ${SCREENSHOT_DROPPED}` : "";
+      showToast(`A hibajelentés letöltve: ${filename}${note}`);
     }
 
-    async function submitToProxy(bundle) {
+    async function submitToProxy(bundle, dropped) {
       const response = await fetchImpl(proxyUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -445,7 +458,10 @@ export function createFeedback(options = {}) {
       }
       const url = issueUrl(payload);
       closeDialog();
-      showToast("A hibajelentés elküldve.", url);
+      const text = dropped
+        ? `A hibajelentés elküldve. ${SCREENSHOT_DROPPED}`
+        : "A hibajelentés elküldve.";
+      showToast(text, url);
     }
 
     async function submitToEndpoint({ description, nick, withoutGame, screenshot, resolvedCapture }) {
@@ -518,7 +534,8 @@ export function createFeedback(options = {}) {
           includeScreenshot,
         });
         if (proxyUrl !== null) {
-          await submitToProxy(bundle);
+          const fitted = await fitBundle(bundle, fitOptions());
+          await submitToProxy(fitted.bundle, fitted.dropped);
           return;
         }
         await submitToEndpoint({
