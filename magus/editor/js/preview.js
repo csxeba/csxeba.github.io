@@ -1,4 +1,6 @@
 import { el, button, makeField } from './dom.js';
+import { exportForPreview, previewUrl } from './pack-actions.js';
+import { tutorialHook } from './tutorial-hook.js';
 
 const INTEGER = /^-?\d+$/;
 
@@ -61,7 +63,41 @@ export async function launch({ body, fetchImpl, openWindow }) {
   try {
     const { url } = await requestJson(fetchImpl, '/api/preview', body);
     if (tab) tab.location.href = url;
+    tutorialHook.notify('preview-started', { scope: body.scope });
     return { url, opened: Boolean(tab) };
+  } catch (error) {
+    tab?.close();
+    throw error;
+  }
+}
+
+export function previewStart(body) {
+  const start = {
+    scope: body.scope,
+    node: body.node,
+    party: [...body.party],
+    flags: { ...(body.flags ?? {}) },
+    vars: { ...(body.vars ?? {}) }
+  };
+  if (Number.isInteger(body.seed)) start.seed = body.seed;
+  return start;
+}
+
+export function previewBaseUrl(location) {
+  return new URL('../index.html', location.href).toString();
+}
+
+export async function launchBrowser({ ctx, body, openWindow, location = globalThis.location }) {
+  const tab = openWindow('about:blank');
+  try {
+    const result = await exportForPreview(ctx, {
+      scope: body.scope,
+      start: previewStart(body)
+    });
+    const url = previewUrl(previewBaseUrl(location), ctx.projectId, body.node);
+    if (tab) tab.location.href = url;
+    tutorialHook.notify('preview-started', { scope: body.scope });
+    return { url, opened: Boolean(tab), filename: result.filename };
   } catch (error) {
     tab?.close();
     throw error;
@@ -89,7 +125,7 @@ function heroLabel(hero) {
   return [hero.name, hero.class, `${hero.level}. szint`].filter(Boolean).join(' · ');
 }
 
-function buildForm({ scope, node, options, fetchImpl, openWindow }) {
+function buildForm({ scope, node, options, launchImpl }) {
   const form = el('form', { className: 'new-form preview-form' });
   form.append(el('p', { className: 'preview-node' }, `Kezdés itt: ${options.node.title} (${options.node.id})`));
 
@@ -182,7 +218,7 @@ function buildForm({ scope, node, options, fetchImpl, openWindow }) {
               seed: seed.value
             }
           });
-          const result = await launch({ body, fetchImpl, openWindow });
+          const result = await launchImpl({ body });
           if (result.opened) done();
           else {
             link.href = result.url;
@@ -200,7 +236,8 @@ function buildForm({ scope, node, options, fetchImpl, openWindow }) {
 
 export async function openPreview(ctx, { scope, node, scene }, {
   fetchImpl = (...args) => globalThis.fetch(...args),
-  openWindow = (url) => globalThis.open(url)
+  openWindow = (url) => globalThis.open(url),
+  location = globalThis.location
 } = {}) {
   if (!(await ctx.store.flush())) {
     ctx.toast('Előbb menteni kell a függő módosításokat.', 'err');
@@ -213,12 +250,17 @@ export async function openPreview(ctx, { scope, node, scene }, {
   }
   let options;
   try {
-    options = await requestJson(fetchImpl, `/api/preview/options?${new URLSearchParams({ scope, node: target })}`);
+    options = ctx.browser && typeof ctx.transport?.previewOptions === 'function'
+      ? await ctx.transport.previewOptions(scope, target)
+      : await requestJson(fetchImpl, `/api/preview/options?${new URLSearchParams({ scope, node: target })}`);
   } catch (error) {
     ctx.toast(error.message, 'err');
     return;
   }
-  const view = buildForm({ scope, node: target, options, fetchImpl, openWindow });
+  const launchImpl = ctx.browser
+    ? (args) => launchBrowser({ ctx, ...args, openWindow, location })
+    : (args) => launch({ ...args, fetchImpl, openWindow });
+  const view = buildForm({ scope, node: target, options, launchImpl });
   const handle = ctx.sheet({ title: 'Próbajáték innen', body: view.form });
   view.onSubmit(() => handle.close());
 }

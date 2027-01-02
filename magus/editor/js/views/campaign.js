@@ -43,6 +43,7 @@ export function render(container, ctx) {
   const count = el('span', { className: 'tag' });
   const controls = el('div', { className: 'row-inline' });
   const newButton = button('+ Új küldetés', () => createMission(), 'btn btn-sm btn-primary');
+  newButton.dataset.key = 'new-mission';
   const existing = el('div', { className: 'campaign-existing' });
   controls.append(count, newButton, existing);
   bar.append(el('h2', {}, 'Kampánytérkép'), controls);

@@ -73,13 +73,7 @@ async function createHost() {
   const packageBaseUrl =
     config.packageBaseUrl ?? `https://cdn.jsdelivr.net/pyodide/v${loaded.version}/full/`;
   const pyodide = await loaded.loadPyodide({ indexURL, packageBaseUrl });
-  reportProgress(38, 'Ellenőrző csomag betöltése…');
-  try {
-    await pyodide.loadPackage('jsonschema');
-  } catch {
-    reportProgress(48, 'Az ellenőrző csomag nem érhető el.');
-  }
-  reportProgress(52, 'Szerkesztőmotor letöltése…');
+  reportProgress(48, 'Szerkesztőmotor letöltése…');
   const response = await fetch(bundleUrl);
   if (!response.ok) {
     throw new Error(`A szerkesztőmotor csomagja nem érhető el (${response.status}).`);

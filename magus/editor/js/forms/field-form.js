@@ -1,10 +1,12 @@
 import { el, nextId } from '../dom.js';
+import { helpButton } from '../help-content.js';
 import { copy, isPlainObject, moveItem, same, setKey } from './values.js';
 import { addButton, focusKeyed, iconButton, note, pretty, rawValue, sceneOf } from './common.js';
 import { leafControl } from './inputs.js';
 import { conditionEditor } from './condition-editor.js';
 import { centerControl } from './center-field.js';
 import { effectListEditor } from './effect-editor.js';
+import { imageFieldControl } from './image-field.js';
 
 const COMPOSITE = new Set(['condition', 'effects', 'strings', 'positions', 'list', 'object', 'position']);
 
@@ -105,6 +107,9 @@ function freshRecord(fields) {
 }
 
 export function fieldControl(spec, value, { onChange, ctx, scene = null, id }) {
+  if (spec.type === 'image') {
+    return imageFieldControl(spec, value, { onChange, ctx, id });
+  }
   if (spec.type === 'center') {
     return centerControl(spec, value, { onChange, ctx, scene, id });
   }
@@ -234,7 +239,10 @@ export function fieldForm({ fields, value, onChange, ctx, scene = null, ignore =
     } else {
       caption = el('label', { className: 'f-label', for: id }, field.label);
     }
-    row.append(caption, control);
+    const captionBox = el('div', { className: 'f-label-row' });
+    captionBox.append(caption);
+    if (field.helpKey) captionBox.append(helpButton(field.helpKey));
+    row.append(captionBox, control);
     if (field.help) row.append(el('p', { className: 'f-help' }, field.help));
     section.append(row);
     rows.push({ field, row });

@@ -25,6 +25,12 @@ function sourcesOf(store) {
   if (state.kind === 'characters') {
     return [{ doc: HEROES, title: 'Hősök' }, { doc: NPCS, title: 'NPC-tár' }];
   }
+  if (state.kind === 'campaign') {
+    return [
+      { doc: `${state.scope}/characters/heroes.json`, title: 'Kampány hősei' },
+      { doc: `${state.scope}/characters/npcs.json`, title: 'Kampány NPC-i' }
+    ];
+  }
   if (!state.mission?.resources?.fighters) return [];
   return [{ doc: `${state.scope}/${state.mission.resources.fighters}`, title: 'A küldetés harcosai' }];
 }
@@ -48,7 +54,7 @@ export function render(container, ctx) {
     container.append(placeholder('Ehhez a küldetéshez még nincs harcosfájl megadva.'));
     return undefined;
   }
-  const inStore = state.kind === 'characters';
+  const inStore = state.kind === 'characters' || state.kind === 'campaign';
   const view = viewState(state.scope);
   const recordsOf = (doc) => {
     const records = store.doc(doc);
@@ -87,7 +93,14 @@ export function render(container, ctx) {
   sort.value = view.sort;
   const actions = el('div', { className: 'ch-actions' });
   if (inStore) {
-    actions.append(button('+ Új karakter', () => openNew(ctx, view.doc === NPCS ? 'npc' : 'hero', openAfter), 'btn btn-sm btn-primary'));
+    const createButton = button('+ Új karakter', () => openNew(
+      ctx,
+      view.doc === NPCS || view.doc?.endsWith('/npcs.json') ? 'npc' : 'hero',
+      openAfter,
+      state.kind === 'campaign' ? state.scope : 'characters'
+    ), 'btn btn-sm btn-primary');
+    createButton.dataset.key = 'new-character';
+    actions.append(createButton);
   } else {
     actions.append(button('Beillesztés a tárból…', () => openInsertFrom(ctx, sources[0].doc, openAfter), 'btn btn-sm btn-primary'));
   }
@@ -284,7 +297,12 @@ export function render(container, ctx) {
     const id = proposeId(record.id, '', takenIds(store.docs()));
     const doc = view.doc;
     const task = inStore
-      ? () => store.run('copy_character', { kind: doc === NPCS ? 'npc' : 'hero', id: record.id, new_id: id })
+      ? () => store.run('copy_character', {
+        kind: doc === NPCS || doc?.endsWith('/npcs.json') ? 'npc' : 'hero',
+        id: record.id,
+        new_id: id,
+        scope: state.kind === 'campaign' ? state.scope : undefined
+      })
       : () => store.mutate(doc, 'Harcos másolása', (records) => {
         const at = records.findIndex((item) => item.id === record.id);
         const source = at < 0 ? record : records[at];
@@ -308,7 +326,7 @@ export function render(container, ctx) {
     }
     const tools = el('div', { className: 'ch-actions' });
     tools.append(button('Másolat', copy, 'btn btn-sm btn-ghost'));
-    if (view.doc === NPCS) tools.append(button('Beillesztés küldetésbe…', () => openInsertInto(ctx, current()), 'btn btn-sm btn-ghost'));
+    if (view.doc === NPCS || view.doc?.endsWith('/npcs.json')) tools.append(button('Beillesztés küldetésbe…', () => openInsertInto(ctx, current()), 'btn btn-sm btn-ghost'));
     tools.append(button('Törlés', () => openDelete(ctx, current(), kindOf()), 'btn btn-sm btn-danger'));
     editBar.append(el('h2', {}, record.name || record.id), tools);
     side.replaceChildren(panels.audit, panels.sheet, viewer.element);

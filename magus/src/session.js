@@ -1,3 +1,4 @@
+import { reportCrash } from "./feedback/crash.js";
 import { PROTOCOL_VERSION, checkFightResponse, validate } from "./protocol.js";
 
 const SHOWN_ERRORS = 3;
@@ -81,6 +82,7 @@ export function createSession(transport, providedSchemas) {
     if (message.type === "server_error") {
       const error = new Error(message.reason);
       error.serverError = true;
+      reportCrash(message.reason ?? "server_error");
       emit("server_error", message);
       emit("error", error);
       return;

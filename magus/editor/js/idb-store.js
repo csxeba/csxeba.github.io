@@ -53,7 +53,7 @@ function fileRecord(projectId, docId, content, updatedAt) {
 }
 
 function assetRecord(projectId, asset) {
-  return {
+  const record = {
     key: `${projectId}/${asset.path}`,
     projectId,
     path: asset.path,
@@ -62,6 +62,11 @@ function assetRecord(projectId, asset) {
     license: asset.license ?? '',
     author: asset.author ?? '',
   };
+  if (asset.campaign !== undefined) record.campaign = asset.campaign;
+  if (asset.source !== undefined) record.source = asset.source;
+  if (asset.data !== undefined) record.data = asset.data;
+  if (asset.declared !== undefined) record.declared = asset.declared;
+  return record;
 }
 
 function validateChanges(changedFiles) {
@@ -152,6 +157,30 @@ export function createIdbStore({ indexedDB } = {}) {
     await transactionDone(tx);
   }
 
+  async function applyProjectImport(project, files, assets) {
+    if (!project || typeof project.id !== 'string' || project.id === '') {
+      throw new Error('A projekt azonosítója kötelező.');
+    }
+    const entries = validateChanges(files);
+    const record = { ...project };
+    const db = await database();
+    const tx = db.transaction(['projects', 'files', 'assets'], 'readwrite');
+    tx.objectStore('projects').put(record);
+    const fileStore = tx.objectStore('files');
+    const assetStore = tx.objectStore('assets');
+    const updatedAt = Date.now();
+    for (const [docId, content] of entries) {
+      const key = `${project.id}/${docId}`;
+      if (content === null) fileStore.delete(key);
+      else fileStore.put(fileRecord(project.id, docId, content, updatedAt));
+    }
+    for (const asset of assets ?? []) {
+      assetStore.put(assetRecord(project.id, asset));
+    }
+    await transactionDone(tx);
+    return record;
+  }
+
   async function saveAsset(projectId, asset) {
     if (!asset || typeof asset.path !== 'string' || asset.path === '') {
       throw new Error('Az asset útvonala kötelező.');
@@ -185,6 +214,7 @@ export function createIdbStore({ indexedDB } = {}) {
     deleteProject,
     loadProjectFiles,
     applyFileChanges,
+    applyProjectImport,
     saveAsset,
     listAssets,
     close,
@@ -238,6 +268,25 @@ export function createMemoryProjectStore() {
         if (content === null) files.delete(key);
         else files.set(key, fileRecord(projectId, docId, content, updatedAt));
       }
+    },
+    async applyProjectImport(project, changedFiles, assetList) {
+      if (!project || typeof project.id !== 'string' || project.id === '') {
+        throw new Error('A projekt azonosítója kötelező.');
+      }
+      const entries = validateChanges(changedFiles);
+      const record = copy(project);
+      projects.set(record.id, record);
+      const updatedAt = Date.now();
+      for (const [docId, content] of entries) {
+        const key = `${record.id}/${docId}`;
+        if (content === null) files.delete(key);
+        else files.set(key, fileRecord(record.id, docId, content, updatedAt));
+      }
+      for (const asset of assetList ?? []) {
+        const saved = assetRecord(record.id, asset);
+        assets.set(saved.key, saved);
+      }
+      return copy(record);
     },
     async saveAsset(projectId, asset) {
       if (!asset || typeof asset.path !== 'string' || asset.path === '') {

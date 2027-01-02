@@ -3,7 +3,7 @@ const field = (name, type, label, extra = {}) => ({ name, type, label, ...extra 
 export const SETTING_FIELDS = [
   field('title', 'string', 'Cím', { required: true }),
   field('description', 'text', 'Bevezető szöveg', { required: true }),
-  field('cover', 'string', 'Borítókép (elérési út)'),
+  field('cover', 'image', 'Borítókép', { imageKind: 'cover' }),
   field('cover_alt', 'string', 'Borítókép leírása'),
   field('order', 'int', 'Sorrend a kampánylistában', { required: true }),
   field('start_level', 'int', 'Kezdőszint', {
@@ -43,6 +43,7 @@ export const SETTING_FIELDS = [
   }),
   field('exports', 'list', 'Exportált jelzők', {
     addLabel: '+ Jelző',
+    helpKey: 'campaign.exports',
     newItem: (items) => ({
       flag: `jelzo_${items.length + 1}`,
       label: 'Új jelző',
@@ -56,6 +57,7 @@ export const SETTING_FIELDS = [
   }),
   field('imports', 'list', 'Előzmény krónikák importja', {
     addLabel: '+ Import',
+    helpKey: 'campaign.imports',
     newItem: (items) => ({
       campaign: `kampany_${items.length + 1}`,
       required: false,
@@ -83,8 +85,6 @@ export const MANIFEST_FIELDS = [
   field('engineVersion', 'string', 'Készítéskori motorverzió', { required: true }),
   field('engineMinVersion', 'string', 'Minimális motorverzió', { required: true }),
   field('engineMaxVersion', 'string', 'Legnagyobb motorverzió'),
-  field('packType', 'string', 'Csomag típusa'),
-  field('campaigns', 'strings', 'Kampányok sorrendben'),
   field('license', 'string', 'Licenc', { required: true }),
   field('assets_license', 'enum', 'Assetek licence', { enum: 'asset_license' }),
   field('category', 'enum', 'Kategória', { enum: 'manifest_category' }),
@@ -110,5 +110,5 @@ export const HANDLED = {
   campaign: [...SETTING_FIELDS.map((f) => f.name), 'id', 'map', 'locations', 'final_mission'],
   map: ['theme', 'background'],
   location: [...LOCATION_TEXT_FIELDS.map((f) => f.name), 'id', 'pos', 'mission', 'when'],
-  manifest: [...MANIFEST_FIELDS.map((f) => f.name)]
+  manifest: [...MANIFEST_FIELDS.map((f) => f.name), 'packType', 'campaigns']
 };

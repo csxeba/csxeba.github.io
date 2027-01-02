@@ -603,3 +603,25 @@ body.has-play-controls .creator-editor,
 body.has-play-controls .creator-sidebar {
   padding-bottom: 5rem;
 }
+
+.feedback-crash {
+  position: fixed;
+  left: 50%;
+  top: calc(1rem + env(safe-area-inset-top, 0px));
+  z-index: 100000;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: max-content;
+  max-width: min(780px, calc(100vw - 2rem));
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--brass, var(--accent-brass));
+  border-radius: 7px;
+  background: var(--leather-bg, var(--bg-panel));
+  color: var(--leather-ink, var(--ink-primary));
+  font-size: 0.9rem;
+  box-shadow: 0 8px 24px rgba(6, 4, 2, 0.5);
+  transform: translateX(-50%);
+}

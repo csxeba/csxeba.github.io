@@ -7896,3 +7896,82 @@ body:has(> .mission-service:not([hidden]))::before {
     padding: 0.35rem 0.5rem;
   }
 }
+
+.campaign-pack {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 12px;
+  background: rgba(255, 250, 240, 0.6);
+}
+
+.campaign-pack-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.campaign-pack-headings {
+  min-width: 0;
+}
+
+.campaign-pack-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--accent-deep);
+}
+
+.campaign-pack-meta {
+  margin: 2px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.campaign-pack-list {
+  display: grid;
+  gap: 10px;
+}
+
+.compat-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.compat-badge.is-ok {
+  background: #e3f3e5;
+  border-color: #8fbf98;
+  color: #1d5b2c;
+}
+
+.compat-badge.is-warn {
+  background: #fff2cc;
+  border-color: #c9a54a;
+  color: #6b4e00;
+}
+
+.compat-badge.is-err {
+  background: #fbe0de;
+  border-color: #c9827b;
+  color: #8a2b20;
+}
+
+.campaign-card-compat-message {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--ink);
+}
+
+.campaign-card-compat-message.is-err {
+  color: #8a2b20;
+}

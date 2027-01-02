@@ -3,7 +3,7 @@
   gap: 6px;
   padding: 10px 14px;
   border-bottom: 1px solid var(--border-subtle);
-  background: #161c28;
+  background: #201810;
 }
 
 .items-tabs .btn[aria-selected="true"] {

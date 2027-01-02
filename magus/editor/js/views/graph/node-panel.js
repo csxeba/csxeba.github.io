@@ -65,7 +65,9 @@ export function nodePanel(env) {
     links.append(button('Párbeszéd megnyitása →', () => ctx.navigate('dialogues', { kind: 'dialogue', id: node.dialogue_id, doc: null, path: [] }), 'btn btn-sm btn-ghost'));
   }
   if (canPreview(node)) {
-    links.append(button('Próbajáték innen', () => openPreview(ctx, { scope, node: nodeId }), 'btn btn-sm btn-ghost'));
+    const previewButton = button('Próbajáték innen', () => openPreview(ctx, { scope, node: nodeId }), 'btn btn-sm btn-ghost');
+    previewButton.dataset.key = 'preview-from-node';
+    links.append(previewButton);
   }
   body.append(links);
 

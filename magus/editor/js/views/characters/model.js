@@ -37,6 +37,9 @@ export function takenIds(docs) {
   add(docs['characters/heroes.json']);
   add(docs['characters/npcs.json']);
   for (const [id, doc] of Object.entries(docs)) {
+    if (id.startsWith('campaigns/') && /\/characters\/(heroes|npcs)\.json$/.test(id)) add(doc);
+  }
+  for (const [id, doc] of Object.entries(docs)) {
     if (!id.endsWith('/mission.json') || !doc?.resources?.fighters) continue;
     add(docs[`${id.slice(0, -'mission.json'.length)}${doc.resources.fighters}`]);
   }

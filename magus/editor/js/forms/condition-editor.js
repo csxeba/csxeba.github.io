@@ -1,4 +1,5 @@
 import { el } from '../dom.js';
+import { helpButton, helpEntry } from '../help-content.js';
 import { same } from './values.js';
 import {
   addClause, addableConditions, addToGroup, anyOfImplicit, canUnwrap, changeKey, committedCondition, emitCondition, firstKey,
@@ -103,6 +104,7 @@ export function conditionEditor({ value, onChange, ctx, scene = null, world = fa
         changeKey(node, index, mode, reference);
         commit([join(prefix, mode), 'mode']);
       }));
+      if (helpEntry(`condition:${entry.key}`)) head.append(helpButton(`condition:${entry.key}`));
       if (canUnwrap(node, index)) {
         buttons.append(iconButton('⇤', 'Csoport megszüntetése', () => {
           unwrapGroup(node, index);
@@ -112,6 +114,7 @@ export function conditionEditor({ value, onChange, ctx, scene = null, world = fa
       }
     } else {
       head.append(typeSelect(node, index, prefix));
+      if (helpEntry(`condition:${entry.key}`)) head.append(helpButton(`condition:${entry.key}`));
     }
     buttons.append(iconButton('✕', isGroupEntry(entry) ? 'Csoport törlése' : 'Feltétel törlése', remove, 'remove'));
     head.append(buttons);

@@ -24,6 +24,9 @@
 <link rel="stylesheet" href="../chat.css">
 <link rel="stylesheet" href="../feedback.css">
 <link rel="stylesheet" href="css/preview.css">
+<link rel="stylesheet" href="css/projects.css">
+<link rel="stylesheet" href="css/crop.css">
+<link rel="stylesheet" href="css/help.css">
 </head>
 <body>
 <header class="topbar">
@@ -31,6 +34,9 @@
     <span class="brand-crest" aria-hidden="true">❖</span>
     <h1 class="brand-title">Ynevi Küldetés-Műhely</h1>
   </div>
+
+  <button id="project-button" type="button" class="btn project-button" popovertarget="project-menu" aria-haspopup="true">Projekt ▾</button>
+  <nav id="project-menu" class="project-menu" popover aria-label="Projekt menü"></nav>
 
   <button id="scope-button" type="button" class="btn scope-button" popovertarget="scope-tree" aria-haspopup="true">Betöltés…</button>
   <nav id="scope-tree" class="scope-tree" popover aria-label="Hatókör választása"></nav>
@@ -47,9 +53,12 @@
       <button id="btn-discard" type="button" class="btn btn-sm btn-danger">Elvetés</button>
     </span>
     <button id="btn-bug-report" type="button" class="btn btn-ghost" title="Hiba jelentése (F8)">Hiba jelentése</button>
+    <button id="help-button" type="button" class="btn btn-ghost help-button-top" popovertarget="help-menu" aria-haspopup="true">Súgó ▾</button>
+    <nav id="help-menu" class="help-menu" popover aria-label="Súgó menü"></nav>
     <button id="btn-chat" type="button" class="btn btn-ghost" aria-pressed="false">Claude</button>
   </div>
 </header>
+<p id="readonly-banner" class="readonly-banner" role="alert" hidden>Ez a projekt már nyitva van egy másik lapon. Ebben a lapban csak olvasásra használható.</p>
 
 <div id="workspace" class="workspace">
   <nav id="rail" class="rail" aria-label="Szerkesztő nézetek"></nav>

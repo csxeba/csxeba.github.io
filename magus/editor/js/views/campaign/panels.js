@@ -1,11 +1,14 @@
 import { el, button, makeField } from '../../dom.js';
 import { fieldControl } from '../../forms/field-form.js';
 import { focusKeyed } from '../../forms/common.js';
+import { createImageCropWidget } from '../../image-crop-widget.js';
+import { defaultFileBase, imageNames } from '../../forms/image-field.js';
+import { tutorialHook } from '../../tutorial-hook.js';
 import { choice, confirmSheet, createWriter, nameSheet, readonly } from '../graph/forms.js';
 import { follow } from '../story/jump.js';
 import { list, removeById } from '../../scopes.js';
 import { LOCATION_TEXT_FIELDS, MANIFEST_FIELDS, SETTING_FIELDS } from './fields.js';
-import { chain, clampPosition, dependents, missionFolders, positionOf, removalProblems, unplaced } from './model.js';
+import { campaignId, chain, clampPosition, dependents, missionFolders, positionOf, removalProblems, unplaced } from './model.js';
 
 const locationById = (campaign, id) => list(campaign?.locations).find((l) => l.id === id);
 
@@ -198,21 +201,25 @@ export function settingsPanel(env) {
   themeRow.append(makeField('Térkép stílusa', theme));
   body.append(themeRow);
 
-  const backgroundInput = el('input', { type: 'text', 'data-key': 'background' });
-  backgroundInput.value = campaign.map?.background ?? '';
-  backgroundInput.addEventListener('change', () => {
-    const trimmed = backgroundInput.value.trim();
-    writer.change('Térkép háttérképe', (root) => {
-      const map = { ...root.map };
-      if (trimmed) map.background = trimmed;
-      else delete map.background;
-      root.map = map;
-    });
-    backgroundInput.value = writer.doc().map?.background ?? '';
-    env.redrawMap();
-  });
   const backgroundRow = el('div', { 'data-key': 'background' });
-  backgroundRow.append(makeField('Térkép háttérképe (opcionális)', backgroundInput));
+  const backgroundControl = createImageCropWidget({
+    kind: 'map',
+    value: campaign.map?.background ?? '',
+    ctx,
+    id: 'campaign-map-background',
+    fileBase: defaultFileBase(ctx, 'map'),
+    names: imageNames(ctx, 'map'),
+    onChange: (next) => {
+      writer.change('Térkép háttérképe', (root) => {
+        const map = { ...root.map };
+        if (next) map.background = next;
+        else delete map.background;
+        root.map = map;
+      });
+      env.redrawMap();
+    }
+  });
+  backgroundRow.append(makeField('Térkép háttérképe (opcionális)', backgroundControl));
   body.append(backgroundRow);
 
   const locations = list(campaign.locations);
@@ -239,7 +246,11 @@ export function settingsPanel(env) {
   }
 
   const exportRow = el('div', { className: 'row-inline graph-actions' });
-  exportRow.append(button('Exportálás (.maguspack)', async () => {
+  const exportButton = button('Exportálás (.maguspack)', async () => {
+    if (ctx.browser) {
+      ctx.openExport?.({ campaigns: [campaignId(scope)] });
+      return;
+    }
     try {
       const response = await fetch(`/api/export?scope=${encodeURIComponent(scope)}`, { cache: 'no-store' });
       if (!response.ok) {
@@ -261,10 +272,13 @@ export function settingsPanel(env) {
       link.click();
       link.remove();
       URL.revokeObjectURL(link.href);
+      tutorialHook.notify('exported', { scope });
     } catch (error) {
       ctx.toast(error instanceof Error ? error.message : 'Az export nem sikerült.', 'err');
     }
-  }, 'btn btn-sm btn-brass'));
+  }, 'btn btn-sm btn-brass');
+  exportButton.dataset.key = 'export-package';
+  exportRow.append(exportButton);
   body.append(exportRow);
 
   body.append(el('p', { className: 'f-section-title' }, 'Toborzás küldetésenként'));

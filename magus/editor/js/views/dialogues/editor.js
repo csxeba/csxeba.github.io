@@ -148,11 +148,13 @@ export function nodeEditor({ ctx, store, dialogue, nodeId, api, onJump }) {
       last: choices.length - 1,
       choiceProblems: problems.filter((p) => p.choice === index)
     })));
-    list.append(button('+ Válasz', () => api.act('Válasz hozzáadása', (d) => {
+    const addChoiceButton = button('+ Válasz', () => api.act('Válasz hozzáadása', (d) => {
       const current = d.nodes[nodeId];
       current.choices = current.choices ?? [];
       current.choices.push({ id: uniqueChoiceId(current.choices), label: 'Új válasz' });
-    }), 'btn btn-sm f-add'));
+    }), 'btn btn-sm f-add');
+    addChoiceButton.dataset.key = 'add-choice';
+    list.append(addChoiceButton);
     root.append(list);
   }
 

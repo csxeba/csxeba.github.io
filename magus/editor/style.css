@@ -1,27 +1,117 @@
+@font-face {
+  font-family: 'Almendra';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/Almendra-400-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Almendra';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/Almendra-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Almendra';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/Almendra-700-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Almendra';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/Almendra-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Spectral';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/Spectral-400-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Spectral';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/Spectral-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Spectral';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/Spectral-600-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Spectral';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../assets/fonts/Spectral-600-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Spectral';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/Spectral-700-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Spectral';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/Spectral-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
   color-scheme: dark;
-  --bg-canvas: #12161f;
-  --bg-panel: #19202d;
-  --bg-elevated: #222b3c;
-  --bg-input: #141a25;
-  --border-subtle: #2d384d;
-  --border-strong: #43526e;
-  --ink-primary: #e8e4d9;
-  --ink-muted: #9aa4b5;
-  --ink-faint: #6c778b;
-  --accent-brass: #d4a24c;
-  --accent-brass-dim: #785b28;
-  --accent-teal: #4ca6a8;
-  --accent-crimson: #d15858;
-  --accent-sage: #5ea873;
-  --accent-violet: #9575cd;
-  --font-display: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
-  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --bg-canvas: #17110b;
+  --bg-panel: #241b12;
+  --bg-elevated: #33261a;
+  --bg-input: #17110b;
+  --border-subtle: #4a3a26;
+  --border-strong: #7a633f;
+  --ink-primary: #f3e7ce;
+  --ink-muted: #cbb894;
+  --ink-faint: #b09c78;
+  --accent-brass: #e9c16c;
+  --accent-brass-dim: #8a6a32;
+  --accent-teal: #6ab7b9;
+  --accent-crimson: #e07a7a;
+  --accent-sage: #7fc08f;
+  --accent-violet: #b39ddb;
+  --font-display: 'Almendra', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --font-ui: 'Spectral', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, monospace;
   --radius-sm: 4px;
   --radius-md: 8px;
-  --scrollbar-track: #141923;
-  --scrollbar-thumb: #3b475f;
+  --scrollbar-track: #17110b;
+  --scrollbar-thumb: #6b5434;
   accent-color: var(--accent-brass);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
@@ -42,6 +132,7 @@ body {
   font-family: var(--font-ui);
   font-size: 14px;
   line-height: 1.45;
+  font-family: var(--font-ui);
 }
 
 body {
@@ -75,7 +166,7 @@ body {
   height: 34px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--accent-brass-dim);
-  background: linear-gradient(145deg, #252019, #181c26);
+  background: linear-gradient(145deg, #2a1d10, #1a120a);
   color: var(--accent-brass);
   font-size: 18px;
   flex-shrink: 0;
@@ -121,7 +212,7 @@ body {
 }
 
 .btn:hover:not(:disabled) {
-  background: #2b364c;
+  background: #3d2e1c;
   border-color: var(--accent-brass);
 }
 
@@ -136,27 +227,27 @@ body {
 }
 
 .btn-primary {
-  background: #233c42;
+  background: #2f3b32;
   border-color: var(--accent-teal);
   color: #e4f6f6;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #2c4c53;
+  background: #3b4a3d;
 }
 
 .btn-brass {
-  background: #3d3017;
+  background: #4a3715;
   border-color: var(--accent-brass);
   color: #f8e9c6;
 }
 
 .btn-brass:hover:not(:disabled) {
-  background: #4e3d1d;
+  background: #5c451c;
 }
 
 .btn-danger {
-  background: #3c1f23;
+  background: #4a1f1f;
   border-color: var(--accent-crimson);
   color: #f8d4d4;
 }
@@ -339,7 +430,7 @@ code {
 }
 
 .pane-list {
-  background: #151b26;
+  background: #1b140e;
   border-right: 1px solid var(--border-subtle);
 }
 
@@ -349,7 +440,7 @@ code {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 14px;
-  background: #161c28;
+  background: #201810;
   border-bottom: 1px solid var(--border-subtle);
   flex-wrap: wrap;
 }
@@ -1090,4 +1181,16 @@ textarea:focus-visible {
   background: var(--bg-input);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body.is-welcome .toolbar {
+  display: none;
+}
+
+body.is-welcome .topbar {
+  justify-content: space-between;
 }

@@ -1,4 +1,5 @@
 import { button, el, makeField, nextId } from '../../dom.js';
+import { helpButton, helpEntry } from '../../help-content.js';
 import { fieldForm } from '../../forms/index.js';
 import { KINDS } from './kinds/index.js';
 import { sceneFields, sanctuaryState, sanctuaryValue } from './kinds/scene.js';
@@ -127,6 +128,7 @@ function blockEditor(session, kind, key, block) {
   toggle.checked = record[block.name] !== undefined;
   const head = el('label', { className: 'map-check', for: id });
   head.append(toggle, el('span', {}, block.label));
+  if (block.helpKey && helpEntry(block.helpKey)) head.append(helpButton(block.helpKey));
   box.append(head);
   let hint = null;
   function sync() {

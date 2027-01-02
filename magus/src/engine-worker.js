@@ -14,6 +14,10 @@ function errorMessage(error) {
   return String(error);
 }
 
+function reportEngineError(error) {
+  self.postMessage({ op: "crash", message: errorMessage(error) });
+}
+
 function stopTicking() {
   if (tickTimer !== null) {
     clearInterval(tickTimer);
@@ -37,7 +41,7 @@ function startTicking() {
       return;
     }
     try {
-      postReplies(engineReply(() => host.tick()));
+      postReplies(engineReply(() => host.tick(), reportEngineError));
     } catch (error) {
       self.postMessage({ op: "fatal", message: errorMessage(error) });
       stopTicking();
@@ -259,7 +263,7 @@ async function handle(data) {
       loaded.end_session();
     }
     try {
-      postReplies(engineReply(() => loaded.handle(data.text)));
+      postReplies(engineReply(() => loaded.handle(data.text), reportEngineError));
     } catch (error) {
       self.postMessage({ op: "fatal", message: errorMessage(error) });
       stopTicking();

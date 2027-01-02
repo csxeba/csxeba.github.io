@@ -1,3 +1,5 @@
+import { reportCrash } from '../../src/feedback/crash.js';
+
 export class TransportError extends Error {
   constructor(message, status, body = null) {
     super(message);
@@ -36,6 +38,7 @@ export function createTransport({
     } catch {
       data = null;
     }
+    if (response.status >= 500) reportCrash(data?.error ?? `HTTP ${response.status}`);
     if (!response.ok) throw new TransportError(data?.error ?? `HTTP ${response.status}`, response.status, data);
     if (data === null) throw new TransportError('A szerver hibás választ adott.', response.status);
     return data;

@@ -1,3 +1,4 @@
+import { reportCrash } from '../../src/feedback/crash.js';
 import { TransportError } from './transport.js';
 import { createMemoryProjectStore } from './idb-store.js';
 
@@ -33,7 +34,8 @@ export function createBrowserTransport({
   indexURL = null,
   bundleUrl = null,
   packageBaseUrl = null,
-  onProgress = null
+  onProgress = null,
+  onPersistError = null
 } = {}) {
   let worker = null;
   let currentProjectId = projectId;
@@ -62,6 +64,7 @@ export function createBrowserTransport({
       return;
     }
     if (data.op === 'fatal') {
+      reportCrash(data.message ?? 'A szerkesztőmotor leállt.');
       rejectAll(new TransportError(data.message ?? 'A szerkesztőmotor nem érhető el.', 0));
       emit({ type: 'close' });
       return;
@@ -71,7 +74,11 @@ export function createBrowserTransport({
     if (!entry) return;
     pending.delete(data.id);
     if (data.ok) entry.resolve(data.result);
-    else entry.reject(toTransportError(data.error));
+    else {
+      const error = toTransportError(data.error);
+      if (error.status >= 500) reportCrash(error.message);
+      entry.reject(error);
+    }
   }
 
   function ensureWorker() {
@@ -167,7 +174,13 @@ export function createBrowserTransport({
     if (!changedFiles || typeof changedFiles !== 'object') return;
     if (Object.keys(changedFiles).length === 0) return;
     if (typeof projectStore?.applyFileChanges !== 'function') return;
-    await projectStore.applyFileChanges(await resolveProjectId(), changedFiles);
+    try {
+      await projectStore.applyFileChanges(await resolveProjectId(), changedFiles);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'IndexedDB hiba';
+      if (typeof onPersistError === 'function') onPersistError(message);
+      throw error;
+    }
   }
 
   function notifyTransaction(result, label, changedFiles) {
@@ -286,6 +299,7 @@ export function createBrowserTransport({
     tool,
     importPackage: (encoded) => call('import_package', [encoded]),
     exportPackage: (body) => call('export_package', [JSON.stringify(body ?? {})]),
+    previewOptions: (scope, node) => call('preview_options', [scope, node]),
     connect,
     send,
     openProject,

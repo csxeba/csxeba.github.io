@@ -8,7 +8,7 @@
   font-size: 11px;
   color: var(--ink-muted);
   border-top: 1px solid var(--border-subtle);
-  background: #161c28;
+  background: #201810;
 }
 
 .graph-kind,
@@ -72,7 +72,7 @@
 }
 
 .graph-edge.is-branch .graph-edge-line {
-  stroke: #d4a24c;
+  stroke: #e9c16c;
 }
 
 .graph-edge.is-aux .graph-edge-line {

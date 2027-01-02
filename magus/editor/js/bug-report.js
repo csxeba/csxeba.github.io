@@ -6,6 +6,12 @@ export function createEditorErrorCollector(target = globalThis.window ?? globalT
   return createErrorCollector(target, logger);
 }
 
+export function editorBugReportUrl(staticInfo) {
+  if (!staticInfo || typeof staticInfo !== 'object') return null;
+  const value = staticInfo.bug_report_url ?? staticInfo.bugReportUrl ?? null;
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+}
+
 export function editorBuild(win = globalThis.window) {
   const raw = win?.MAGUS_BUILD && typeof win.MAGUS_BUILD === 'object' ? win.MAGUS_BUILD : {};
   return {
@@ -116,7 +122,7 @@ export function installEditorBugReport(options = {}) {
     capture: options.capture,
     errorCollector: collector,
     build: options.build,
-    bugReportUrl: options.bugReportUrl,
+    bugReportUrl: options.bugReportUrl ?? editorBugReportUrl(options.staticInfo),
     playtest: false,
     endpoint: null,
     fetchImpl: options.fetchImpl,

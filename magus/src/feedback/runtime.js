@@ -75,6 +75,7 @@ export function createBugReporterRuntime(options = {}) {
     feedbackOptions.state = options.state;
   }
   const feedback = createFeedback(feedbackOptions);
+  errorCollector.onCrash?.(feedback.offerCrashReport);
   return {
     feedback,
     errorCollector,

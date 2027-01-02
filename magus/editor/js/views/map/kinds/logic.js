@@ -93,11 +93,12 @@ export const encounter = {
       name: 'goals',
       label: 'Győzelmi célok',
       type: 'list',
+      helpKey: 'goals',
       addLabel: '+ Cél',
       newItem: () => ({ kind: 'defeat_all' }),
       title: (item) => GOAL_KINDS.find((k) => k.value === item.kind)?.label ?? 'Cél',
       fields: (env) => [
-        { name: 'kind', label: 'Cél típusa', type: 'enum', options: GOAL_KINDS, required: true },
+        { name: 'kind', label: 'Cél típusa', type: 'enum', options: GOAL_KINDS, required: true, helpKey: 'goal-kinds' },
         { name: 'label', label: 'Felirat', type: 'string' },
         { name: 'rounds', label: 'Körök száma', type: 'int', min: 1, visibleIf: { kind: ['survive', 'use'] } },
         { name: 'cells', label: 'Célmezők', type: 'positions', visibleIf: { kind: 'reach' } },
@@ -109,6 +110,7 @@ export const encounter = {
       name: 'waves',
       label: 'Hullámok',
       type: 'list',
+      helpKey: 'waves',
       addLabel: '+ Hullám',
       newItem: () => ({ id: env.freshId('hullam'), round: 2, side: 'enemy', members: [] }),
       title: (item) => item.id || 'Hullám',
@@ -164,6 +166,7 @@ export const encounter = {
     {
       name: 'intervener',
       label: 'Beavatkozó',
+      helpKey: 'intervener',
       available: (env) => ((env.scene.npcs?.length ?? 0) ? null : 'A beavatkozóhoz előbb NPC kell a jelenetben.'),
       normalise: normaliseIntervenerValue,
       create: (env) => ({

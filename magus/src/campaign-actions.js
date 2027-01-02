@@ -55,6 +55,26 @@ export async function deleteCampaign(campaignId) {
   }
 }
 
+
+export async function deletePack(packId) {
+  const response = await fetch(`/api/packs/${encodeURIComponent(packId)}`, {
+    method: "DELETE",
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    let detail = `A kampánycsomag törlése nem sikerült (${response.status}).`;
+    try {
+      const body = await response.json();
+      if (typeof body?.detail === "string") {
+        detail = body.detail;
+      }
+    } catch {
+      detail = detail;
+    }
+    throw new Error(detail);
+  }
+}
+
 export async function downloadChronicle(chronicle) {
   if (chronicle.source === "server") {
     const response = await fetch(`/api/chronicles/${encodeURIComponent(chronicle.id)}`, {

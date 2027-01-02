@@ -10,6 +10,8 @@ export function clearPreviewState(document, history, location) {
   document.querySelector(".preview-badge")?.remove();
   const url = new URL(location.href);
   url.searchParams.delete(PREVIEW_PARAM);
+  url.searchParams.delete("previewPack");
+  url.searchParams.delete("scene");
   history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
@@ -31,7 +33,7 @@ export function previewLaunch(start) {
   return launch;
 }
 
-function showBadge(document, reload) {
+export function showPreviewBadge(document, reload) {
   const badge = document.createElement("div");
   badge.className = "preview-badge";
   const label = document.createElement("span");
@@ -45,7 +47,7 @@ function showBadge(document, reload) {
 }
 
 export async function startPreview({ id, fetchImpl, document, reload, launch, fail }) {
-  showBadge(document, reload);
+  showPreviewBadge(document, reload);
   try {
     const response = await fetchImpl(`/api/preview/${id}`, { cache: "no-store" });
     if (!response.ok) {

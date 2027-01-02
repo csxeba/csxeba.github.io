@@ -1,8 +1,10 @@
 import { campaignCustomReason, campaignHeroReason, campaignRestrictionText } from "./campaign-model.js";
 import {
+  blockCompatibility,
+  campaignBlockGroups,
   campaignMetaParts,
   campaignTitle,
-  campaignGroups,
+  compatibilityBadge,
   chronicleHeroChoices,
   chronicleLabel,
   chroniclesForImport,
@@ -79,7 +81,16 @@ function chronicleOptions(entry, importEntry, state) {
   return select;
 }
 
-function renderCard(entry, state) {
+function compatibilityNode(badge) {
+  const node = el("span", `compat-badge is-${badge.tone}`, badge.label);
+  node.setAttribute("data-compatibility", badge.status);
+  if (badge.message !== "") {
+    node.title = badge.message;
+  }
+  return node;
+}
+
+function renderCard(entry, state, { inPack = false } = {}) {
   const card = el("article", "campaign-card-wrap");
   if (state.selectedId === entry.id) {
     card.classList.add("is-expanded");
@@ -99,6 +110,13 @@ function renderCard(entry, state) {
   const meta = campaignMetaParts(entry).join(" · ");
   if (meta !== "") {
     body.append(el("p", "campaign-card-meta", meta));
+  }
+  const badge = compatibilityBadge(entry);
+  body.append(compatibilityNode(badge));
+  if (badge.status !== "ok") {
+    body.append(
+      el("p", `campaign-card-compat-message is-${badge.tone}`, badge.message),
+    );
   }
   if (entry.valid === false) {
     body.append(
@@ -142,12 +160,12 @@ function renderCard(entry, state) {
         ),
       );
     }
-    if (!state.isStatic) {
+    if (!inPack) {
       actions.append(
         actionButton(
           "menu-action is-danger campaign-delete",
           "Törlés",
-          () => state.onDelete(entry.id),
+          () => state.onDelete(entry),
           "data-campaign-delete",
           entry.id,
         ),
@@ -247,30 +265,62 @@ function renderCard(entry, state) {
   return card;
 }
 
-function renderGroup(section, picker, entries, state) {
+function renderBlock(block, state) {
+  if (block.kind !== "pack") {
+    return renderCard(block.entry, state);
+  }
+  const wrapper = el("section", "campaign-pack");
+  wrapper.setAttribute("data-pack", block.id);
+  const header = el("div", "campaign-pack-header");
+  const headings = el("div", "campaign-pack-headings");
+  headings.append(
+    el("h3", "campaign-pack-title", block.pack.title ?? block.id),
+    el("p", "campaign-pack-meta", `Kampánycsomag · ${block.entries.length} kampány${
+      typeof block.pack.version === "string" && block.pack.version !== "" ? ` · v${block.pack.version}` : ""
+    }`),
+  );
+  header.append(headings, compatibilityNode(blockCompatibility(block)));
+  if (block.entry?.source === "community") {
+    header.append(
+      actionButton(
+        "menu-action is-danger campaign-pack-delete",
+        "Csomag törlése",
+        () => state.onDelete(block.entry),
+        "data-pack-delete",
+        block.id,
+      ),
+    );
+  }
+  wrapper.append(header);
+  const list = el("div", "campaign-pack-list");
+  for (const entry of block.entries) {
+    list.append(renderCard(entry, state, { inPack: true }));
+  }
+  wrapper.append(list);
+  return wrapper;
+}
+
+function renderGroup(section, picker, blocks, state) {
   if (!section || !picker) {
     return;
   }
-  section.hidden = !state.missionMode || entries.length === 0;
+  section.hidden = !state.missionMode || blocks.length === 0;
   picker.replaceChildren();
-  for (const entry of entries) {
-    picker.append(renderCard(entry, state));
+  for (const block of blocks) {
+    picker.append(renderBlock(block, state));
   }
 }
 
 export function renderCampaignMenu(elements, state) {
-  const groups = campaignGroups(state.campaigns);
+  const groups = campaignBlockGroups(state.campaigns);
   renderGroup(elements.officialSection, elements.officialPicker, groups.official, state);
-  const testEntries = [...groups.test, ...groups.broken.filter((item) => item.source !== "community")];
-  renderGroup(elements.campaignSection, elements.campaignPicker, testEntries, state);
-  const communityEntries = [...groups.community, ...groups.broken.filter((item) => item.source === "community")];
-  renderGroup(elements.communitySection, elements.communityPicker, communityEntries, state);
+  renderGroup(elements.campaignSection, elements.campaignPicker, groups.test, state);
+  renderGroup(elements.communitySection, elements.communityPicker, groups.community, state);
   if (elements.communitySection) {
-    elements.communitySection.hidden =
-      !state.missionMode || (state.isStatic && communityEntries.length === 0);
+    elements.communitySection.hidden = !state.missionMode;
   }
   if (elements.communityImportButton) {
-    elements.communityImportButton.hidden = state.isStatic;
+    elements.communityImportButton.hidden = false;
   }
   if (elements.communityStatus) {
     elements.communityStatus.textContent = state.communityStatus ?? "";

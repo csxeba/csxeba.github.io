@@ -119,8 +119,10 @@ function byRecords(items, group, labelKey = 'name') {
   return list(items).map((item) => candidate(item?.id, item?.[labelKey] || item?.title, group));
 }
 
-function heroCandidates(docs) {
-  return [...byRecords(docs[HEROES_DOC], 'Hősök'), candidate(CUSTOM_HERO_ID, 'Saját hős', 'Hősök')];
+function heroCandidates(docs, scope) {
+  const campaign = campaignOf(docs, scope);
+  const own = campaign ? byRecords(docs[`${campaign}/characters/heroes.json`], 'A kampány hősei') : [];
+  return [...byRecords(docs[HEROES_DOC], 'Hősök'), ...own, candidate(CUSTOM_HERO_ID, 'Saját hős', 'Hősök')];
 }
 
 function recruitCandidates(carried) {
@@ -131,12 +133,14 @@ function recruitCandidates(carried) {
 }
 
 function characterCandidates(docs, scope, views, kind) {
-  const heroes = heroCandidates(docs);
+  const heroes = heroCandidates(docs, scope);
   if (scope === CHARACTERS_SCOPE) return [...heroes, ...(kind === 'character' ? byRecords(docs['characters/npcs.json'], 'NPC-tár') : [])];
+  const campaign = campaignOf(docs, scope);
+  const ownNpcs = campaign ? byRecords(docs[`${campaign}/characters/npcs.json`], 'A kampány NPC-i') : [];
   const recruits = recruitCandidates(carriedViews(docs, scope, views));
-  if (kind === 'character' && scope && scopeKind(docs, scope) === 'campaign') return [...heroes, ...recruits];
+  if (kind === 'character' && scope && scopeKind(docs, scope) === 'campaign') return [...heroes, ...ownNpcs, ...recruits];
   const own = views.flatMap((v) => byRecords(v.fighters, 'Küldetés harcosai'));
-  return kind === 'character' ? [...heroes, ...own, ...recruits] : [...own, ...heroes, ...recruits];
+  return kind === 'character' ? [...heroes, ...ownNpcs, ...own, ...recruits] : [...own, ...heroes, ...ownNpcs, ...recruits];
 }
 
 function sceneCandidates(views, kind, scene) {

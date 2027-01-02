@@ -1,4 +1,5 @@
 import { el } from '../dom.js';
+import { helpButton, helpEntry } from '../help-content.js';
 import { copy, isPlainObject, moveItem, same } from './values.js';
 import { addableEffects, changeEffectOp, effectProblem, newEffect } from './effect-model.js';
 import { campaignEnabled } from './candidates.js';
@@ -63,7 +64,9 @@ export function effectListEditor({ value, onChange, ctx, scene = null }) {
       box.append(head, rawValue(effect));
       return box;
     }
-    head.append(opSelect(effect, index), tools);
+    head.append(opSelect(effect, index));
+    if (helpEntry(`effect:${effect.op}`)) head.append(helpButton(`effect:${effect.op}`));
+    head.append(tools);
     const problem = note(null);
     problem.set(effectProblem(effect));
     const params = reference.effects?.[effect.op]?.params ?? [];

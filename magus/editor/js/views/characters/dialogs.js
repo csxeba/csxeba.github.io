@@ -5,6 +5,11 @@ import { changeLines, proposeId, takenIds } from './model.js';
 const HEROES = 'characters/heroes.json';
 const NPCS = 'characters/npcs.json';
 
+export function characterDocs(scope) {
+  if (!scope || scope === 'characters') return { hero: HEROES, npc: NPCS };
+  return { hero: `${scope}/characters/heroes.json`, npc: `${scope}/characters/npcs.json` };
+}
+
 function option(value, label) {
   return el('option', { value }, label);
 }
@@ -49,15 +54,17 @@ function idInput(ctx, suggest) {
   return { input, sync };
 }
 
-export function openNew(ctx, kindDefault, open) {
+export function openNew(ctx, kindDefault, open, scope = null) {
   const { store } = ctx;
   const { reference } = store;
+  const targetScope = scope ?? (store.state.kind === 'characters' ? 'characters' : store.state.scope);
+  const docs = characterDocs(targetScope);
   const kind = select([['hero', 'Hős'], ['npc', 'NPC']], kindDefault);
   const name = el('input', { type: 'text', required: '' });
   const klass = select([]);
   const god = select([]);
   const level = select(Array.from({ length: reference.levels.max }, (_, i) => [i + 1, `${i + 1}. szint`]), 1);
-  const source = select((store.doc(NPCS) ?? []).map((record) => [record.id, record.name]));
+  const source = select((store.doc(docs.npc) ?? []).map((record) => [record.id, record.name]));
   const ident = idInput(ctx, (taken) => proposeId(name.value || 'karakter', kind.value === 'npc' ? 'npc_' : '', taken));
   const godField = makeField('Isten', god);
   const levelField = makeField('Szint', level);
@@ -88,15 +95,16 @@ export function openNew(ctx, kindDefault, open) {
     godField, levelField, sourceField
   ], 'Létrehozás', async (handle) => {
     const id = ident.input.value.trim();
-    const doc = kind.value === 'npc' ? NPCS : HEROES;
+    const doc = kind.value === 'npc' ? docs.npc : docs.hero;
     const title = name.value.trim();
+    const scopeArg = targetScope === 'characters' ? undefined : targetScope;
     await open(doc, id, async () => {
       if (klass.value) {
         await store.run('create_character', {
-          kind: kind.value, id, name: title, class_id: klass.value, god_id: god.value || null, level: Number(level.value)
+          kind: kind.value, id, name: title, class_id: klass.value, god_id: god.value || null, level: Number(level.value), scope: scopeArg
         });
       } else {
-        await store.run('copy_character', { kind: 'npc', id: source.value, new_id: id });
+        await store.run('copy_character', { kind: 'npc', id: source.value, new_id: id, scope: scopeArg });
         await store.mutate(doc, 'Másolat elnevezése', (records) => {
           records.find((record) => record.id === id).name = title;
         });

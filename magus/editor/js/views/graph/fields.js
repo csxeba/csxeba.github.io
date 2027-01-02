@@ -29,7 +29,7 @@ export const BRIEFING_FIELDS = [
   long('night_warning', 'Éjszakai figyelmeztetés', { required: true }),
   flag('scout_selection', 'Felderítő választása induláskor'),
   text('tts_line_id', 'Hangfájl azonosítója', { required: true }),
-  text('cover', 'Borítókép (fájlnév)'),
+  field('cover', 'image', 'Borítókép', { imageKind: 'cover' }),
   text('cover_alt', 'Borítókép leírása')
 ];
 

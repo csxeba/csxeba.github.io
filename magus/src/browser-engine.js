@@ -1,3 +1,5 @@
+import { reportCrash } from "./feedback/crash.js";
+
 export function createBrowserEngine(worker) {
   let nextId = 1;
   let nextSession = 1;
@@ -6,6 +8,7 @@ export function createBrowserEngine(worker) {
   let active = null;
 
   function fail(message) {
+    reportCrash(message);
     for (const request of pending.values()) {
       request.reject(new Error(message));
     }
@@ -56,6 +59,10 @@ export function createBrowserEngine(worker) {
       for (const handler of active.messageHandlers) {
         handler(data.text);
       }
+      return;
+    }
+    if (data.op === "crash") {
+      reportCrash(data.message);
       return;
     }
     if (data.op === "fatal") {

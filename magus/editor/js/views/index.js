@@ -11,7 +11,8 @@ import { render as issues } from './issues.js';
 import { render as verifier } from './verifier.js';
 import { render as history } from './history.js';
 import { render as json } from './json.js';
+import { render as manual } from './manual.js';
 
-const RENDERERS = { campaign, graph, story, map, dialogues, items, characters, props, issues, verifier, history, json };
+const RENDERERS = { campaign, graph, story, map, dialogues, items, characters, props, issues, verifier, history, json, manual };
 
 export const VIEWS = VIEW_META.map((view) => ({ ...view, render: RENDERERS[view.id] }));

@@ -1,26 +1,36 @@
-import { el, button } from './dom.js';
+import { el, button, makeField } from './dom.js';
 import { createStore } from './store.js';
 import { createTransport } from './transport.js';
 import { createBrowserTransport } from './browser-transport.js';
 import { createIdbStore, createMemoryProjectStore } from './idb-store.js';
+import { createPackStore, createMemoryPackStore, previewKey } from '../../src/community-pack-store.js';
 import { VIEWS } from './views/index.js';
-import { viewFor, viewsFor } from './view-meta.js';
-import { allScopes, buildScopeTree, missionDocs, scopeKind, scopeTitle } from './scopes.js';
+import { railViewsFor, viewFor } from './view-meta.js';
+import { allScopes, buildScopeTree, missionDocs, scopeKind, scopeTitle, slugify } from './scopes.js';
 import { formatHash, resolveLocation, STORAGE_KEY } from './url-state.js';
 import { createRenderGate } from './render-gate.js';
 import { captureViewState } from './view-state.js';
 import { createRawTracker } from './focus-key.js';
 import { createSheetHost } from './sheet.js';
 import { createChatPanel } from './chat.js';
-import { createEditorErrorCollector, installEditorBugReport } from './bug-report.js';
+import { createEditorErrorCollector, editorBugReportUrl, installEditorBugReport } from './bug-report.js';
 import { openNewDialog } from './new-dialog.js';
 import { installPickCell } from './views/map/pick.js';
+import { openExportDialog, pickPackageFile, createProjectFromPackage, bytesToBase64, showCompatibility } from './pack-actions.js';
+import { acquireProjectLock } from './project-lock.js';
+import { ACTIVE_PROJECT_KEY, requestPersistentStorage, starterProject, uniqueId } from './projects-model.js';
+import { renderWelcome, renderProjectMenu, openNewProjectSheet } from './project-ui.js';
+import { loadStaticConfig } from './static-config.js';
+import { tutorialHook } from './tutorial-hook.js';
+import { installHelpShell } from './help-shell.js';
 
 const byId = (id) => document.getElementById(id);
 const elements = {
   workspace: byId('workspace'),
   rail: byId('rail'),
   view: byId('view'),
+  projectButton: byId('project-button'),
+  projectMenu: byId('project-menu'),
   scopeButton: byId('scope-button'),
   scopeTree: byId('scope-tree'),
   create: byId('btn-new'),
@@ -34,7 +44,8 @@ const elements = {
   discard: byId('btn-discard'),
   bugReport: byId('btn-bug-report'),
   chat: byId('btn-chat'),
-  toasts: byId('toast-region')
+  toasts: byId('toast-region'),
+  readonlyBanner: byId('readonly-banner')
 };
 
 const CONNECTION_LABELS = {
@@ -44,6 +55,7 @@ const CONNECTION_LABELS = {
   unsaved: 'Nem mentett módosítás',
   offline: 'Nincs kapcsolat'
 };
+const IMPORT_NOTICE_KEY = 'magus-editor-import-notice';
 
 let transport = null;
 let store = null;
@@ -51,6 +63,16 @@ let state = null;
 let chat = null;
 let ctx = null;
 let projectStore = null;
+let packStore = null;
+let project = null;
+let projects = [];
+let projectLock = null;
+let readOnly = false;
+let browserMode = false;
+let staticConfig = null;
+let storageError = '';
+let persistError = '';
+let unsubscribeStore = null;
 const sheet = createSheetHost();
 
 let viewId = null;
@@ -113,8 +135,9 @@ function renderView({ keep }) {
     destroyView?.();
     destroyView = null;
     elements.view.replaceChildren();
+    if (readOnly) elements.view.inert = true;
     const view = VIEWS.find((v) => v.id === viewId);
-    destroyView = view.render(elements.view, ctx) ?? null;
+    destroyView = view?.render(elements.view, ctx) ?? null;
     const missionDoc = `${state.scope}/mission.json`;
     if (!state.mission && store.isBroken(missionDoc)) {
       elements.view.replaceChildren(el('p', { className: 'broken-banner', role: 'alert' }, `A(z) ${missionDoc} fájl hibás a lemezen: ${state.broken[missionDoc]}`));
@@ -129,7 +152,7 @@ function renderView({ keep }) {
 }
 
 function renderRail() {
-  const views = viewsFor(state.kind);
+  const views = railViewsFor(state.kind);
   const signature = views.map((view) => view.id).join(' ');
   if (elements.rail.dataset.signature !== signature) {
     elements.rail.dataset.signature = signature;
@@ -189,7 +212,7 @@ function renderScopeTree() {
 }
 
 function updateChrome() {
-  if (!state.scope) return;
+  if (!state?.scope) return;
   elements.scopeButton.textContent = `${scopeTitle(tree(), state.scope)} ▾`;
   renderScopeTree();
   renderRail();
@@ -202,6 +225,24 @@ function updateChrome() {
 }
 
 function updateConnection() {
+  if (!elements.connection) return;
+  const failure = storageError || persistError;
+  if (failure) {
+    const label = `Mentés sikertelen: ${failure}`;
+    elements.connection.textContent = label;
+    elements.connection.title = label;
+    elements.connection.dataset.state = 'error';
+    elements.saveActions.hidden = true;
+    return;
+  }
+  if (readOnly) {
+    elements.connection.textContent = 'Csak olvasható';
+    elements.connection.title = 'Ez a projekt már nyitva van egy másik lapon.';
+    elements.connection.dataset.state = 'readonly';
+    elements.saveActions.hidden = true;
+    return;
+  }
+  if (!store) return;
   const connection = store.connectionState();
   const reason = connection === 'unsaved' ? store.blockedReason() : null;
   const label = reason ? `${CONNECTION_LABELS.unsaved}: ${reason}` : CONNECTION_LABELS[connection];
@@ -224,19 +265,6 @@ function ensureScope() {
   return false;
 }
 
-async function detectBrowserMode() {
-  const mode = new URLSearchParams(location.search).get('mode');
-  if (mode === 'browser') return true;
-  if (mode === 'server') return false;
-  if (location.pathname.includes('/missions/editor')) return false;
-  try {
-    const response = await fetch(new URL('../static.json', document.baseURI), { cache: 'no-store' });
-    return response.ok;
-  } catch {
-    return false;
-  }
-}
-
 function editorAssets() {
   if (location.pathname.includes('/missions/editor')) {
     return {
@@ -252,40 +280,289 @@ function editorAssets() {
   };
 }
 
-async function browserProject(store_) {
-  const projects = await store_.listProjects();
-  if (projects.length > 0) return projects[0].id;
-  const project = {
-    id: 'default',
-    title: 'Saját kampány',
-    updatedAt: Date.now(),
-    formatVersion: '1.0',
-    manifest: {}
-  };
-  await store_.saveProject(project);
-  return project.id;
-}
-
-async function buildTransport() {
-  if (!(await detectBrowserMode())) {
-    return { transport: createTransport({ clientId: crypto.randomUUID() }), browser: false };
-  }
-  projectStore = globalThis.indexedDB ? createIdbStore({ indexedDB: globalThis.indexedDB }) : createMemoryProjectStore();
-  const projectId = await browserProject(projectStore);
-  const browserTransport = createBrowserTransport({
+function browserTransportFor(projectId) {
+  return createBrowserTransport({
     clientId: crypto.randomUUID(),
     projectStore,
     projectId,
     ...editorAssets(),
     onProgress: (percent, stage) => {
-      elements.connection.textContent = `${stage} (${percent}%)`;
+      if (elements.connection) elements.connection.textContent = `${stage} (${percent}%)`;
+    },
+    onPersistError: (message) => {
+      persistError = message;
+      updateConnection();
     }
   });
-  return { transport: browserTransport, browser: true };
+}
+
+function storedActiveProject() {
+  try {
+    return localStorage.getItem(ACTIVE_PROJECT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setActiveProject(id) {
+  try {
+    if (id) localStorage.setItem(ACTIVE_PROJECT_KEY, id);
+    else localStorage.removeItem(ACTIVE_PROJECT_KEY);
+  } catch {
+    return;
+  }
+}
+
+async function safeListProjects() {
+  try {
+    const list = await projectStore.listProjects();
+    return Array.isArray(list) ? list : [];
+  } catch (error) {
+    storageError = error instanceof Error ? error.message : 'Az IndexedDB nem olvasható.';
+    projectStore = createMemoryProjectStore();
+    return [];
+  }
+}
+
+async function createStarterFromStore(kind, title) {
+  const existing = await safeListProjects();
+  const result = starterProject(existing, kind);
+  if (title) {
+    result.project.title = title;
+    result.campaign.title = title;
+  }
+  await projectStore.saveProject(result.project);
+  const temp = browserTransportFor(result.project.id);
+  try {
+    await temp.tool('create_campaign', result.campaign);
+  } catch (error) {
+    await projectStore.deleteProject(result.project.id);
+    throw error;
+  }
+  tutorialHook.start({ project: result.project, kind });
+  setActiveProject(result.project.id);
+  location.reload();
+}
+
+function welcomeContext() {
+  return {
+    sheet,
+    toast,
+    staticConfig,
+    browser: true,
+    projectStore,
+    onImported: (result) => {
+      try {
+        sessionStorage.setItem(IMPORT_NOTICE_KEY, JSON.stringify({
+          projectId: result.project.id,
+          title: result.project.title,
+          compatibility: result.compatibility
+        }));
+      } catch {
+        return;
+      }
+      setActiveProject(result.project.id);
+      location.reload();
+    }
+  };
+}
+
+function showWelcome(list = []) {
+  document.body.classList.add('is-welcome');
+  elements.rail.hidden = true;
+  elements.scopeButton.hidden = true;
+  elements.chat.hidden = true;
+  elements.chat.style.display = 'none';
+  elements.projectButton.hidden = false;
+  elements.projectButton.textContent = 'Projekt ▾';
+  renderProjectMenu(elements.projectMenu, {
+    projects: list,
+    current: null,
+    readOnly: false,
+    onSwitch: (id) => { setActiveProject(id); location.reload(); },
+    onNew: () => openNewProjectSheet(welcomeContext(), {
+      onCreate: ({ kind, title }) => createStarterFromStore(kind, title)
+    }),
+    onImport: () => pickWelcomeImport()
+  });
+  elements.workspace.classList.add('is-welcome');
+  renderWelcome(elements.view, {
+    error: storageError,
+    onFirst: () => run(() => createStarterFromStore('first')),
+    onBlank: () => run(() => createStarterFromStore('blank')),
+    onImport: () => pickWelcomeImport()
+  });
+}
+
+function pickWelcomeImport() {
+  const input = el('input', { type: 'file', accept: '.maguspack,.zip,application/zip' });
+  input.addEventListener('change', async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    await run(async () => {
+      const existing = await safeListProjects();
+      const tempId = uniqueId(existing, 'import-temp');
+      const temp = browserTransportFor(tempId);
+      const encoded = bytesToBase64(new Uint8Array(await file.arrayBuffer()));
+      const result = await createProjectFromPackage({ transport: temp, projectStore, encoded });
+      await welcomeContext().onImported(result);
+    });
+  });
+  input.click();
+}
+
+function refreshProjectMenu() {
+  if (!browserMode) return;
+  elements.projectButton.textContent = `${project?.title ?? 'Projekt'} ▾`;
+  renderProjectMenu(elements.projectMenu, {
+    projects,
+    current: project,
+    readOnly,
+    onSwitch: (id) => run(() => switchProject(id)),
+    onRename: () => renameProject(),
+    onNew: () => openNewProjectSheet(ctx, {
+      onCreate: ({ kind, title }) => run(async () => {
+        if (store) await store.flush();
+        await createStarterFromStore(kind, title);
+      })
+    }),
+    onImport: () => run(async () => {
+      elements.projectMenu.hidePopover();
+      if (store) await store.flush();
+      pickPackageFile(ctx);
+    }),
+    onExport: () => {
+      elements.projectMenu.hidePopover();
+      openExportDialog(ctx);
+    },
+    onDelete: () => deleteProject()
+  });
+}
+
+async function switchProject(id) {
+  elements.projectMenu.hidePopover();
+  if (!id || id === project?.id) return;
+  if (store) await store.flush();
+  setActiveProject(id);
+  location.reload();
+}
+
+function renameProject() {
+  elements.projectMenu.hidePopover();
+  const form = el('form', { className: 'new-form' });
+  const input = el('input', { type: 'text', required: '' });
+  input.value = project?.title ?? '';
+  const error = el('p', { className: 'form-error', role: 'alert' });
+  const submit = el('button', { type: 'submit', className: 'btn btn-brass' }, 'Mentés');
+  form.append(makeField('Projekt neve', input), error, submit);
+  const handle = sheet({ title: 'Projekt átnevezése', body: form });
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    error.textContent = '';
+    const title = input.value.trim();
+    if (!title) {
+      error.textContent = 'A projekt neve nem lehet üres.';
+      return;
+    }
+    try {
+      project = await projectStore.saveProject({ ...project, title, updatedAt: Date.now() });
+      ctx.project = project;
+      projects = projects.map((item) => (item.id === project.id ? project : item));
+      refreshProjectMenu();
+      handle.close();
+    } catch (failure) {
+      error.textContent = failure instanceof Error ? failure.message : 'Az átnevezés nem sikerült.';
+    }
+  });
+}
+
+function deleteProject() {
+  elements.projectMenu.hidePopover();
+  if (!project) return;
+  const body = el('div', { className: 'pack-dialog' });
+  body.append(
+    el('p', {}, `Biztosan törlöd a(z) „${project.title}” projektet?`),
+    el('p', { className: 'f-note' }, 'A projekt fájljai és saját képei véglegesen törlődnek.')
+  );
+  const actions = el('div', { className: 'row-inline' });
+  let handle = null;
+  actions.append(
+    button('Mégse', () => handle?.close(), 'btn btn-sm'),
+    button('Törlés', () => run(async () => {
+      if (store) await store.flush();
+      await projectStore.deleteProject(project.id);
+      if (packStore) await packStore.remove(previewKey(project.id)).catch(() => {});
+      setActiveProject(null);
+      location.reload();
+    }), 'btn btn-sm btn-danger')
+  );
+  body.append(actions);
+  handle = sheet({ title: 'Projekt törlése', body });
+}
+
+function buildBrowserContext() {
+  ctx = {
+    store,
+    navigate,
+    toast,
+    sheet,
+    browser: true,
+    transport,
+    projectStore,
+    projectId: project.id,
+    project,
+    packStore,
+    readOnly,
+    staticConfig,
+    openExport: (options) => openExportDialog(ctx, options),
+    startTutorial: () => tutorialHook.start(ctx),
+    onImported: (result) => {
+      try {
+        sessionStorage.setItem(IMPORT_NOTICE_KEY, JSON.stringify({
+          projectId: result.project.id,
+          title: result.project.title,
+          compatibility: result.compatibility
+        }));
+      } catch {
+        return;
+      }
+      setActiveProject(result.project.id);
+      location.reload();
+    }
+  };
+}
+
+function applyReadOnly() {
+  if (!readOnly) return;
+  elements.readonlyBanner.hidden = false;
+  elements.workspace.inert = true;
+  elements.workspace.classList.add('is-readonly');
+  elements.create.disabled = true;
+  elements.undo.disabled = true;
+  elements.redo.disabled = true;
+  elements.connection.textContent = 'Csak olvasható';
+  elements.connection.dataset.state = 'readonly';
+}
+
+function consumeImportNotice() {
+  let notice = null;
+  try {
+    const raw = sessionStorage.getItem(IMPORT_NOTICE_KEY);
+    if (raw) {
+      sessionStorage.removeItem(IMPORT_NOTICE_KEY);
+      notice = JSON.parse(raw);
+    }
+  } catch {
+    notice = null;
+  }
+  if (notice && notice.projectId === project.id) {
+    showCompatibility(ctx, { project, compatibility: notice.compatibility });
+  }
 }
 
 function bindStore() {
-  store.subscribe((_state, reason, detail) => {
+  unsubscribeStore?.();
+  unsubscribeStore = store.subscribe((_state, reason, detail) => {
     if (reason === 'notice') toast(detail.message, detail.tone);
     else if (reason === 'chat') chat?.onMessage(detail);
     else if (reason === 'dirty') {
@@ -301,6 +578,9 @@ function bindStore() {
       updateChrome();
       if (state.scope) gate.request();
     } else if (reason !== 'loaded' && reason !== 'scope') {
+      if (reason === 'connection' && !storageError && persistError && store.connectionState() === 'saved') {
+        persistError = '';
+      }
       updateChrome();
     }
   });
@@ -310,7 +590,7 @@ async function run(task) {
   try {
     await task();
   } catch (error) {
-    toast(error.message, 'err');
+    toast(error instanceof Error ? error.message : String(error), 'err');
   }
 }
 
@@ -335,11 +615,13 @@ function bindListeners() {
   window.addEventListener('keydown', (event) => {
     if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') return;
     if (isTextTarget(event.target) || document.querySelector('dialog[open]')) return;
+    if (readOnly) return;
     event.preventDefault();
     run(() => (event.shiftKey ? store.redo() : store.undo()));
   });
 
   window.addEventListener('hashchange', () => {
+    if (!state?.scope) return;
     const next = resolveLocation({ hash: location.hash, stored: null, scopes: allScopes(tree()) });
     if (next.scope !== state.scope || (next.view && next.view !== viewId)) go(next.scope, next.view ?? viewId);
   });
@@ -359,13 +641,17 @@ function bindListeners() {
   elements.view.addEventListener('compositionend', () => gate.compose(false));
   window.addEventListener('blur', () => gate.pointer(false));
   window.addEventListener('beforeunload', (event) => {
-    if (!store.hasUnsaved()) return;
+    if (!store?.hasUnsaved()) return;
     event.preventDefault();
     event.returnValue = '';
   });
   elements.view.addEventListener('pointerdown', () => gate.pointer(true), true);
   window.addEventListener('pointerup', () => gate.pointer(false));
   window.addEventListener('pointercancel', () => gate.pointer(false));
+  window.addEventListener('pagehide', () => projectLock?.release?.());
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && projectLock) location.reload();
+  });
 }
 
 async function start() {
@@ -381,25 +667,95 @@ async function start() {
   go(first.scope, first.view);
 }
 
-async function init() {
-  const setup = await buildTransport();
-  transport = setup.transport;
-  store = createStore({ transport });
-  state = store.state;
-  ctx = { store, navigate, toast, sheet };
+function wireCommon() {
   installPickCell(ctx);
-  if (setup.browser) {
+  if (browserMode) {
     elements.chat.hidden = true;
     elements.chat.style.display = 'none';
     elements.chat.setAttribute('aria-hidden', 'true');
+    elements.projectButton.hidden = false;
+    refreshProjectMenu();
   } else {
     chat = createChatPanel(ctx);
+    elements.projectButton.hidden = true;
   }
-  const errorCollector = createEditorErrorCollector(window, window.console);
-  installEditorBugReport({ store, view: () => viewId, button: elements.bugReport, errorCollector });
   bindStore();
   bindListeners();
+  installHelpShell({ ctx, navigate });
+}
+
+async function initBrowser() {
+  document.body.classList.remove('is-welcome');
+  projects = await safeListProjects();
+  const wanted = new URLSearchParams(location.search).get('project') ?? storedActiveProject();
+  project = projects.find((item) => item.id === wanted) ?? projects[0] ?? null;
+  if (!project) {
+    showWelcome(projects);
+    return;
+  }
+  setActiveProject(project.id);
+  projectLock = await acquireProjectLock(project.id);
+  readOnly = !projectLock.acquired;
+  transport = browserTransportFor(project.id);
+  packStore = globalThis.indexedDB ? createPackStore({ indexedDB: globalThis.indexedDB }) : createMemoryPackStore();
+  store = createStore({ transport });
+  state = store.state;
+  buildBrowserContext();
+  wireCommon();
   await start();
+  await requestPersistentStorage();
+  applyReadOnly();
+  consumeImportNotice();
+}
+
+async function initServer() {
+  document.body.classList.remove('is-welcome');
+  transport = createTransport({ clientId: crypto.randomUUID() });
+  store = createStore({ transport });
+  state = store.state;
+  ctx = { store, navigate, toast, sheet };
+  wireCommon();
+  await start();
+}
+
+async function detectBrowserMode() {
+  const mode = new URLSearchParams(location.search).get('mode');
+  if (mode === 'browser') return true;
+  if (mode === 'server') return false;
+  if (location.pathname.includes('/missions/editor')) return false;
+  return staticConfig?.available === true;
+}
+
+const errorCollector = createEditorErrorCollector(window, window.console);
+
+function installBugReport() {
+  installEditorBugReport({
+    get store() {
+      return store;
+    },
+    view: () => viewId,
+    button: elements.bugReport,
+    errorCollector,
+    staticInfo: staticConfig,
+    bugReportUrl: editorBugReportUrl(staticConfig)
+  });
+}
+
+async function init() {
+  staticConfig = await loadStaticConfig().catch(() => ({ available: false, communityHubUrl: null }));
+  installBugReport();
+  browserMode = await detectBrowserMode();
+  if (!browserMode) {
+    await initServer();
+    return;
+  }
+  projectStore = globalThis.indexedDB
+    ? createIdbStore({ indexedDB: globalThis.indexedDB })
+    : createMemoryProjectStore();
+  if (!globalThis.indexedDB) {
+    storageError = 'Az IndexedDB nem érhető el (privát mód?). A módosítások nem maradnak meg a böngésző bezárása után.';
+  }
+  await initBrowser();
 }
 
 init();

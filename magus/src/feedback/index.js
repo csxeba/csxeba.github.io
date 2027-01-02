@@ -7,6 +7,7 @@ import {
   normalizeBuild,
   sanitizeClientInfo,
 } from "./bundle.js";
+import { createCrashOffer } from "./crash.js";
 import { sanitizeValue } from "./sanitize.js";
 
 const TEXT_LIMIT = 20000;
@@ -232,6 +233,7 @@ export function createFeedback(options = {}) {
     journal,
     snapshotValue,
     stateValue,
+    description = "",
   }) {
     const proxyUrl = resolveProxyUrl();
     const endpoint = resolveEndpoint();
@@ -265,6 +267,7 @@ export function createFeedback(options = {}) {
       shotRow.append(note);
     }
     const textarea = make(doc, "textarea", "feedback-text");
+    textarea.value = description;
     textarea.setAttribute("rows", "7");
     textarea.setAttribute("maxlength", String(TEXT_LIMIT));
     textarea.setAttribute("required", "");
@@ -282,7 +285,9 @@ export function createFeedback(options = {}) {
       doc,
       "p",
       "feedback-privacy",
-      "A csomag automatikusan eltávolítja a tokeneket és a helyi elérési utakat.",
+      proxyUrl !== null
+        ? "A leírás és a játék állapota nyilvánosan megjelenik a GitHubon. Ne írj bele személyes adatot; a tokeneket és a helyi elérési utakat a program eltávolítja."
+        : "A csomag automatikusan eltávolítja a tokeneket és a helyi elérési utakat.",
     );
     const hint = make(
       doc,
@@ -576,10 +581,11 @@ export function createFeedback(options = {}) {
     textarea.focus?.();
   }
 
-  async function open() {
+  async function open({ description = "" } = {}) {
     if (!visible || busy || dialog !== null) {
       return;
     }
+    crashOffer.close();
     busy = true;
     let blob = null;
     let captureMode = "failed";
@@ -644,8 +650,17 @@ export function createFeedback(options = {}) {
       journal,
       snapshotValue,
       stateValue,
+      description,
     });
   }
+
+  const crashOffer = createCrashOffer({
+    document: doc,
+    isBusy: () => !visible || busy || dialog !== null,
+    onReport: (text) => {
+      void open({ description: sanitizeValue(text) });
+    },
+  });
 
   function onKeydown(event) {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) {
@@ -673,6 +688,7 @@ export function createFeedback(options = {}) {
 
   function dispose() {
     closeDialog();
+    crashOffer.close();
     win?.removeEventListener?.("keydown", onKeydown, true);
     button.removeEventListener?.("click", triggerHandler);
     if (createButton) {
@@ -700,6 +716,7 @@ export function createFeedback(options = {}) {
     button,
     toast,
     open,
+    offerCrashReport: crashOffer.offer,
     close: closeDialog,
     isOpen: () => dialog !== null,
     setVisible,

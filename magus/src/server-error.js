@@ -11,10 +11,11 @@ export function serverErrorReply() {
   };
 }
 
-export function engineReply(run) {
+export function engineReply(run, onError = () => {}) {
   try {
     return run();
-  } catch {
+  } catch (error) {
+    onError(error);
     return JSON.stringify([serverErrorReply()]);
   }
 }

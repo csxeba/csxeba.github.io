@@ -1,0 +1,134 @@
+.image-crop-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.image-crop-fields {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.image-crop-fields .field {
+  flex: 1 1 180px;
+  margin-bottom: 0;
+}
+
+.crop-upload,
+.crop-save {
+  flex-shrink: 0;
+}
+
+.crop-meta,
+.crop-size,
+.crop-message {
+  margin: 0;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.crop-message[data-tone="warn"] {
+  color: #f1cf88;
+}
+
+.crop-message[data-tone="err"] {
+  color: #f5a6a6;
+}
+
+.crop-message[data-tone="ok"] {
+  color: #b9e8c4;
+}
+
+.crop-workspace {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: start;
+}
+
+.crop-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.crop-stage {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: #120d08;
+  cursor: grab;
+  touch-action: none;
+}
+
+.crop-stage:active {
+  cursor: grabbing;
+}
+
+.crop-stage:focus-visible {
+  outline: 2px solid var(--accent-brass);
+  outline-offset: 2px;
+}
+
+.crop-controls {
+  display: flex;
+  gap: 4px;
+}
+
+.crop-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.crop-preview,
+.crop-current {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: #120d08;
+}
+
+
+.crop-prompts {
+  padding: 8px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+}
+
+.crop-prompts summary {
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 12px;
+  color: var(--accent-brass);
+}
+
+.crop-prompts[open] summary {
+  margin-bottom: 8px;
+}
+
+.crop-prompt-text {
+  width: 100%;
+  min-height: 110px;
+  margin: 6px 0;
+  font-family: var(--font-ui);
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .crop-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

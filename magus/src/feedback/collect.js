@@ -1,3 +1,5 @@
+import { CRASH_EVENT, isCrash } from "./crash.js";
+
 export const ERROR_LIMIT = 50;
 const IGNORED_ERRORS = [/static\.json/i];
 
@@ -23,6 +25,27 @@ function formatValue(value) {
 
 export function createErrorCollector(target = globalThis, logger = target?.console) {
   const errors = [];
+  let crashHandler = null;
+  let waitingCrash = null;
+  function crash(text) {
+    add(text);
+    if (!isCrash(text)) {
+      return;
+    }
+    if (crashHandler === null) {
+      waitingCrash ??= text;
+      return;
+    }
+    crashHandler(text);
+  }
+  function onCrash(handler) {
+    crashHandler = handler;
+    if (waitingCrash !== null) {
+      const text = waitingCrash;
+      waitingCrash = null;
+      handler(text);
+    }
+  }
   function add(entry) {
     const text = formatValue(entry).trim();
     if (text === "" || IGNORED_ERRORS.some((pattern) => pattern.test(text))) {
@@ -46,7 +69,7 @@ export function createErrorCollector(target = globalThis, logger = target?.conso
     try {
       logger.error = wrapped;
     } catch {
-      return { add, list: () => [...errors], dispose: () => {} };
+      return { add, onCrash, list: () => [...errors], dispose: () => {} };
     }
   }
   const onError = (event) => {
@@ -62,17 +85,25 @@ export function createErrorCollector(target = globalThis, logger = target?.conso
       typeof event?.error?.stack === "string" && event.error.stack !== message
         ? `\n${event.error.stack}`
         : "";
-    add(`${message}${where}${stack}`);
+    crash(`${message}${where}${stack}`);
   };
   const onRejection = (event) => {
-    add(`Elutasított ígéret: ${formatValue(event?.reason ?? "")}`);
+    const reason = event?.reason;
+    const name = typeof reason?.name === "string" ? reason.name : "";
+    const text = formatValue(reason ?? "");
+    crash(`Elutasított ígéret: ${text.includes(name) ? text : `${name}: ${text}`}`);
+  };
+  const onReported = (event) => {
+    crash(formatValue(event?.detail ?? ""));
   };
   if (typeof target?.addEventListener === "function") {
     target.addEventListener("error", onError);
     target.addEventListener("unhandledrejection", onRejection);
+    target.addEventListener(CRASH_EVENT, onReported);
   }
   return {
     add,
+    onCrash,
     list: () => [...errors],
     dispose() {
       if (logger && typeof original === "function") {
@@ -84,6 +115,7 @@ export function createErrorCollector(target = globalThis, logger = target?.conso
       }
       target?.removeEventListener?.("error", onError);
       target?.removeEventListener?.("unhandledrejection", onRejection);
+      target?.removeEventListener?.(CRASH_EVENT, onReported);
     },
   };
 }

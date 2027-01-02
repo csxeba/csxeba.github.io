@@ -157,3 +157,104 @@ export function campaignMetaParts(entry) {
   }
   return parts;
 }
+
+const COMPATIBILITY_LABELS = {
+  ok: "Kompatibilis",
+  warning: "Figyelmeztetés",
+  incompatible: "Nem kompatibilis",
+};
+
+export function compatibilityBadge(entry) {
+  if (entry?.valid === false) {
+    return {
+      status: "incompatible",
+      tone: "err",
+      label: "Hibás csomag",
+      message: typeof entry.validation_error === "string" ? entry.validation_error : "",
+    };
+  }
+  const status = entry?.compatibility?.status;
+  const normalized = status === "warning" || status === "incompatible" ? status : "ok";
+  return {
+    status: normalized,
+    tone: normalized === "incompatible" ? "err" : normalized === "warning" ? "warn" : "ok",
+    label: COMPATIBILITY_LABELS[normalized],
+    message:
+      typeof entry?.compatibility?.message === "string" ? entry.compatibility.message : "",
+  };
+}
+
+function categoryOf(entry) {
+  return entry?.source === "community" || entry?.category === "community"
+    ? "community"
+    : entry?.category === "official"
+      ? "official"
+      : "test";
+}
+
+export function groupCampaignBlocks(entries) {
+  const blocks = [];
+  const packs = new Map();
+  for (const entry of list(entries)) {
+    if (!isObject(entry)) {
+      continue;
+    }
+    const pack = isObject(entry.pack) && typeof entry.pack.id === "string" ? entry.pack : null;
+    if (pack === null) {
+      blocks.push({ kind: "campaign", id: entry.id, entry, entries: [entry] });
+      continue;
+    }
+    const existing = packs.get(pack.id);
+    if (existing !== undefined) {
+      existing.entries.push(entry);
+      continue;
+    }
+    const block = {
+      kind: "pack",
+      id: pack.id,
+      pack,
+      entry,
+      entries: [entry],
+    };
+    packs.set(pack.id, block);
+    blocks.push(block);
+  }
+  for (const block of blocks) {
+    if (block.kind !== "pack") {
+      continue;
+    }
+    block.entries.sort((a, b) => {
+      const left = Number.isInteger(a?.pack?.index) ? a.pack.index : 0;
+      const right = Number.isInteger(b?.pack?.index) ? b.pack.index : 0;
+      return left - right;
+    });
+  }
+  return blocks;
+}
+
+export function campaignBlockGroups(entries) {
+  const groups = { official: [], test: [], community: [] };
+  for (const block of groupCampaignBlocks(entries)) {
+    groups[categoryOf(block.entry)].push(block);
+  }
+  return groups;
+}
+
+export function blockCompatibility(block) {
+  const order = { ok: 0, warning: 1, incompatible: 2 };
+  let worst = compatibilityBadge(block.entry);
+  for (const entry of block.entries) {
+    const badge = compatibilityBadge(entry);
+    if (order[badge.status] > order[worst.status]) {
+      worst = badge;
+    }
+  }
+  return worst;
+}
+
+export function deleteEntryTitle(entry) {
+  if (entry?.pack && typeof entry.pack.title === "string" && entry.pack.title !== "") {
+    return entry.pack.title;
+  }
+  return typeof entry?.title === "string" && entry.title !== "" ? entry.title : (entry?.id ?? "");
+}
